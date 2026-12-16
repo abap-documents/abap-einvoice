@@ -507,6 +507,20 @@ CLASS zabaputil_cl_util_einv_context DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! True if the text is an IBAN: country, two check digits and up to 30
+    "! letters and digits, the check digits right (ISO 13616, modulo 97) and
+    "! the length the one of the country where it is one of the SEPA area.
+    "! Blanks are ignored. Says nothing about whether the account exists.
+    "! A country that is not in the list of fixed lengths is checked for
+    "! 15 to 34 characters and for its check digits. Never raises.
+    "! @parameter val    | the IBAN; upper or lower case, with or without blanks between its groups
+    "! @parameter result | abap_false also for a character that is no letter or digit, a hyphen included
+    CLASS-METHODS check_is_iban
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
   PROTECTED SECTION.
 
     " Whether an elementary type can carry more significant digits than the
@@ -2906,6 +2920,65 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
       INSERT lv_part INTO TABLE lt_part.
     ENDWHILE.
     result = concat_lines_of( lt_part ).
+
+  ENDMETHOD.
+
+  METHOD check_is_iban.
+
+    CONSTANTS lc_alpha   TYPE string VALUE `ABCDEFGHIJKLMNOPQRSTUVWXYZ`.
+    CONSTANTS lc_digits  TYPE string VALUE `0123456789`.
+    " the length of an IBAN of the countries of the SEPA area that fix it
+    CONSTANTS lc_lengths TYPE string
+      VALUE `AT20BE16BG22CH21CY28CZ24DE22DK18EE20ES24FI18FR27GB22GR27HR21HU28IE22IT27LI21LT20LU20LV21MT31NL18NO15PL28PT25RO24SE24SI19SK24`.
+
+    DATA lv_rest     TYPE i.
+    DATA lv_num      TYPE i.
+    DATA lv_expected TYPE i.
+    DATA lv_off      TYPE i.
+    DATA lv_char     TYPE string.
+
+    DATA(lv_iban) = to_upper( replace( val  = CONV string( val )
+                                       sub  = ` `
+                                       with = ``
+                                       occ  = 0 ) ).
+    DATA(lv_len) = strlen( lv_iban ).
+    IF lv_len < 15 OR lv_len > 34.
+      RETURN.
+    ENDIF.
+    IF lv_iban(2) CN lc_alpha OR lv_iban+2(2) CN lc_digits OR lv_iban CN |{ lc_alpha }{ lc_digits }|.
+      RETURN.
+    ENDIF.
+
+    DATA(lv_country) = lv_iban(2).
+    DATA(lv_pos) = find( val = lc_lengths
+                         sub = lv_country ).
+    IF lv_pos >= 0.
+      lv_off = lv_pos + 2.
+      lv_expected = lc_lengths+lv_off(2).
+      IF lv_len <> lv_expected.
+        RETURN.
+      ENDIF.
+    ENDIF.
+
+    " the account with the country and its check digits moved behind it,
+    " a letter as its place in the alphabet plus 9, modulo 97 - digit by
+    " digit, as the whole number has up to 68 of them
+    DATA(lv_text) = lv_iban+4 && lv_iban(4).
+    CLEAR lv_off.
+    WHILE lv_off < lv_len.
+      lv_char = lv_text+lv_off(1).
+      lv_off = lv_off + 1.
+      IF lv_char CO lc_digits.
+        lv_num  = lv_char.
+        lv_rest = ( lv_rest * 10 + lv_num ) MOD 97.
+      ELSE.
+        lv_num  = find( val = lc_alpha
+                        sub = lv_char ) + 10.
+        lv_rest = ( lv_rest * 100 + lv_num ) MOD 97.
+      ENDIF.
+    ENDWHILE.
+
+    result = xsdbool( lv_rest = 1 ).
 
   ENDMETHOD.
 

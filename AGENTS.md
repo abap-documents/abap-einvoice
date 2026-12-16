@@ -72,6 +72,23 @@ for the words "Reverse charge" (they may be in any language). BR-B-01 reads "dom
 Italian" as seller and buyer in Italy. The measure of 6.4 shows where the reference
 validator decides otherwise.
 
+**The rules of XRechnung.** `zabaputil_cl_util_einv_rule_de=>check( invoice )`: the rules
+the validator configuration for XRechnung 3.0.2 (release 2026-08-31) checks beyond EN 16931 -
+BR-DE-1 to -11, -15 to -28, -30, -31, BR-DE-TMP-32, BR-TMP-2 and the rules of Peppol it takes
+over (PEPPOL-EN16931-R001, -R005, -R010, -R020, -R040 to -R042, -R046, -R055, -R061, -R110,
+-R111, -R120, -R121, -R130) - graded as it grades them: BR-DE-17, -19, -20, -21, -26, -27,
+-28 and R120 are warnings, the rest errors; BR-DE-TMP-32, "information" there, is a warning
+here (the model has two severities). Not here:
+
+- held by the model: BR-DE-14 (the rate, a number), BR-TMP-3 (one price base quantity),
+  BR-TMP-4, -5 (one description, one attached document per supporting document);
+- only the XML can break them, and the writers never do: BR-TMP-7 (dates of the format
+  102), PEPPOL-EN16931-R008 (empty elements), -R043 (indicator true or false), -R044 (a
+  charge on the price), -R053, -R054 (one VAT total per currency), -R101 (other referenced
+  documents);
+- the extension and the CVD of XRechnung (BR-DEX-*, BR-DE-CVD-*, BR-TMP-CVD-01): their
+  specification identifiers are not profiles of this repository.
+
 **Not decidable on data.** BR-CO-05 to BR-CO-08 ask that the reason code and the reason
 text of an allowance or a charge mean the same - no program can tell; they have no method.
 

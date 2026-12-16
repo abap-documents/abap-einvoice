@@ -186,7 +186,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
      `BR-O-*`, and the remaining categories).
 
   *Done when:* every rule has a test with an invoice that breaks it and one that does not.
-- [ ] **6.2 `zabaputil_cl_util_einv_rule_de=>check( invoice )`**: the rules of XRechnung
+- [x] **6.2 `zabaputil_cl_util_einv_rule_de=>check( invoice )`**: the rules of XRechnung
   (`BR-DE-*` and the ones that follow them), with errors and warnings as that specification
   says.
 - [ ] **6.3 `zabaputil_cl_util_einv=>validate( xml profile )`** reads the XML and runs the rules
