@@ -23,6 +23,24 @@ The names are fixed by TODO.md; do not invent others. A class name has at most 3
 characters. The prefix can be swapped as a whole (`npm run rename` checks that every class
 still lints after the swap `zabaputil_<type>_util_` -> `znamespace_<type>_`).
 
+## Validation
+
+`zabaputil_cl_util_einv_rule=>check( invoice )` checks the business rules of EN 16931 on
+the model, so the same rules hold for both syntaxes. One private method per rule, named
+after it (`br_01`, `br_co_10`, `br_s_08`); its ABAP Doc says in one sentence of this
+repository what the rule demands, its message is this repository's own. The rules are
+written from the standard - **the Schematron of CEN (EUPL 1.2) is not translated, its
+texts are not copied.** The tests build one invoice that breaks no rule and, for every
+rule, one that breaks it.
+
+**Held by the model.** Some rules cannot be broken by data of the model, and have no
+method:
+
+- The presence of a number - an amount, a quantity, a price or a rate is a packed number,
+  never missing, and the writers write it: BR-12 (BT-106), BR-13 (BT-109), BR-14 (BT-112),
+  BR-15 (BT-115), BR-22 (BT-129), BR-24 (BT-131), BR-26 (BT-146), BR-31 (BT-92), BR-36
+  (BT-99), BR-41 (BT-136), BR-43 (BT-141), BR-45 (BT-116), BR-46 (BT-117), BR-48 (BT-119).
+
 ## The model
 
 `zabaputil_cl_util_einv=>ty_s_invoice` is the invoice: one deep structure, its fields named

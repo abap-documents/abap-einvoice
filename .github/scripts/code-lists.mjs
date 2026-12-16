@@ -38,6 +38,13 @@ const LISTS = [
   ['electronic_address_scheme', 'BR-CL-25', 'Electronic address schemes - EAS'],
   ['allowance_reason', 'BR-CL-19', 'Allowance reason codes - UNTDID 5189'],
   ['charge_reason', 'BR-CL-20', 'Charge reason codes - UNTDID 7161'],
+  ['tax_point_code', 'BR-CL-06', 'VAT point date codes - UNTDID 2005, as CII has them'],
+  ['object_scheme', 'BR-CL-07', 'Reference qualifiers of an invoiced object - UNTDID 1153'],
+  ['note_subject', 'BR-CL-08', 'Text subject qualifiers of a note - UNTDID 4451'],
+  ['identifier_scheme', 'BR-CL-10', 'Identifier schemes - ISO 6523 ICD'],
+  ['classification', 'BR-CL-13', 'Item classification schemes - UNTDID 7143'],
+  ['exemption_reason', 'BR-CL-22', 'VAT exemption reason codes - VATEX'],
+  ['mime_code', 'BR-CL-24', 'MIME codes of an attached document'],
 ];
 
 const text = fs.readFileSync(file, 'latin1');
@@ -45,7 +52,9 @@ function values(id) {
   for (const m of text.matchAll(/<assert\b([^>]*)>/g)) {
     if (!new RegExp(`\\bid="${id}"`).test(m[1])) continue;
     const test = /test="([^"]*)"/.exec(m[1])[1];
-    const codes = [...test.matchAll(/contains\('\s([^']*)\s'/g)].flatMap((v) => v[1].trim().split(/\s+/));
+    let codes = [...test.matchAll(/contains\('\s([^']*)\s'/g)].flatMap((v) => v[1].trim().split(/\s+/));
+    // a list written as comparisons (the MIME codes): @mimeCode = 'value' or ...
+    if (!codes.length) codes = [...test.matchAll(/=\s*'([^'\s]+)'/g)].map((v) => v[1]);
     if (!codes.length) throw new Error(`${id}: no values`);
     return [...new Set(codes)];
   }

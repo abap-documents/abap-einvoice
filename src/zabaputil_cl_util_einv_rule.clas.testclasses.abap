@@ -1,0 +1,266 @@
+"! The rules of EN 16931: an invoice that breaks none, and for every rule one that
+"! breaks it
+CLASS ltcl_rule DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+
+  PUBLIC SECTION.
+
+    "! An invoice that breaks none of the rules: one line at 19 %, a credit transfer
+    CLASS-METHODS valid
+      RETURNING
+        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+
+  PRIVATE SECTION.
+    METHODS valid_breaks_none  FOR TESTING.
+    METHODS presence_document  FOR TESTING.
+    METHODS presence_parties   FOR TESTING.
+    METHODS presence_lines     FOR TESTING.
+    METHODS presence_charges   FOR TESTING.
+    METHODS presence_payment   FOR TESTING.
+    METHODS presence_other     FOR TESTING.
+
+    "! The invoice breaks the rule - and that rule is reported
+    CLASS-METHODS assert_breaks
+      IMPORTING
+        invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice
+        rule    TYPE string.
+
+ENDCLASS.
+
+
+CLASS ltcl_rule IMPLEMENTATION.
+
+  METHOD valid.
+
+    result = VALUE #(
+      number           = `RE-2027-0001`
+      issue_date       = `20270115`
+      type_code        = `380`
+      currency         = `EUR`
+      due_date         = `20270214`
+      buyer_reference  = `04011000-12345-34`
+      business_process = `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`
+      specification_id = `urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0`
+      seller           = VALUE #(
+        name               = `ACME GmbH`
+        vat_id             = `DE123456789`
+        electronic_address = VALUE #( id = `invoice@acme.example` scheme = `EM` )
+        address            = VALUE #( line1 = `Example Street 1` city = `Berlin` post_code = `10115` country = `DE` )
+        contact            = VALUE #( name = `Accounts receivable` phone = `+49 30 1234567`
+                                      email = `ar@acme.example` ) )
+      buyer            = VALUE #(
+        name               = `Example AG`
+        electronic_address = VALUE #( id = `invoices@example.example` scheme = `EM` )
+        address            = VALUE #( line1 = `Sample Road 2` city = `Hamburg` post_code = `20095` country = `DE` ) )
+      delivery         = VALUE #( date = `20270110` )
+      payment          = VALUE #( means_code = `58`
+                                  t_account  = VALUE #( ( id = `DE91100000000123456789` ) )
+                                  terms      = `Payable within 30 days net` )
+      totals           = VALUE #( line_total = `1200.00` net_total = `1200.00` vat_total = `228.00`
+                                  gross_total = `1428.00` due = `1428.00` )
+      t_vat            = VALUE #( ( taxable_amount = `1200.00` tax_amount = `228.00` category = `S` rate = 19 ) )
+      t_line           = VALUE #( ( id = `1` name = `Pump` quantity = 12 unit = `C62` net_price = `100.00`
+                                    net_amount = `1200.00` vat_category = `S` vat_rate = 19 ) ) ).
+
+  ENDMETHOD.
+
+  METHOD assert_breaks.
+
+    DATA(lt_finding) = zabaputil_cl_util_einv_rule=>check( invoice ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( line_exists( lt_finding[ rule = rule ] ) )
+                                      msg = |{ rule } is not reported| ).
+
+  ENDMETHOD.
+
+  METHOD valid_breaks_none.
+
+    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule=>check( valid( ) ) ).
+
+  ENDMETHOD.
+
+  METHOD presence_document.
+
+    DATA(ls_invoice) = valid( ).
+    CLEAR ls_invoice-specification_id.
+    assert_breaks( invoice = ls_invoice rule = `BR-01` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-number.
+    assert_breaks( invoice = ls_invoice rule = `BR-02` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-issue_date.
+    assert_breaks( invoice = ls_invoice rule = `BR-03` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-type_code.
+    assert_breaks( invoice = ls_invoice rule = `BR-04` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-currency.
+    assert_breaks( invoice = ls_invoice rule = `BR-05` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-t_line.
+    assert_breaks( invoice = ls_invoice rule = `BR-16` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-period_start = `20270131`.
+    ls_invoice-period_end = `20270101`.
+    assert_breaks( invoice = ls_invoice rule = `BR-29` ).
+
+  ENDMETHOD.
+
+  METHOD presence_parties.
+
+    DATA(ls_invoice) = valid( ).
+    CLEAR ls_invoice-seller-name.
+    assert_breaks( invoice = ls_invoice rule = `BR-06` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-buyer-name.
+    assert_breaks( invoice = ls_invoice rule = `BR-07` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-seller-address.
+    assert_breaks( invoice = ls_invoice rule = `BR-08` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-seller-address-country.
+    assert_breaks( invoice = ls_invoice rule = `BR-09` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-buyer-address.
+    assert_breaks( invoice = ls_invoice rule = `BR-10` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-buyer-address-country.
+    assert_breaks( invoice = ls_invoice rule = `BR-11` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-payee-t_id = VALUE #( ( id = `P-1` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-17` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-tax_representative-vat_id = `DE111111111`.
+    assert_breaks( invoice = ls_invoice rule = `BR-18` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-19` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-tax_representative = VALUE #( name = `Rep` address = VALUE #( city = `Munich` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-20` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-56` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-seller-electronic_address-scheme.
+    assert_breaks( invoice = ls_invoice rule = `BR-62` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-buyer-electronic_address-scheme.
+    assert_breaks( invoice = ls_invoice rule = `BR-63` ).
+
+  ENDMETHOD.
+
+  METHOD presence_lines.
+
+    DATA(ls_invoice) = valid( ).
+    CLEAR ls_invoice-t_line[ 1 ]-id.
+    assert_breaks( invoice = ls_invoice rule = `BR-21` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-t_line[ 1 ]-unit.
+    assert_breaks( invoice = ls_invoice rule = `BR-23` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-t_line[ 1 ]-name.
+    assert_breaks( invoice = ls_invoice rule = `BR-25` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-net_price = -1.
+    assert_breaks( invoice = ls_invoice rule = `BR-27` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-gross_price = -1.
+    assert_breaks( invoice = ls_invoice rule = `BR-28` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-period_start = `20270131`.
+    ls_invoice-t_line[ 1 ]-period_end = `20270101`.
+    assert_breaks( invoice = ls_invoice rule = `BR-30` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-t_attribute = VALUE #( ( name = `Colour` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-54` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-standard_id-id = `4012345000009`.
+    assert_breaks( invoice = ls_invoice rule = `BR-64` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-t_classification = VALUE #( ( id = `42121500` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-65` ).
+
+  ENDMETHOD.
+
+  METHOD presence_charges.
+
+    DATA(ls_invoice) = valid( ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false amount = 1 ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-32` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-33` ).
+
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_true amount = 1 ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-37` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-38` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-t_allowance_charge = VALUE #( ( charge = abap_false amount = 1 ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-42` ).
+
+    ls_invoice-t_line[ 1 ]-t_allowance_charge = VALUE #( ( charge = abap_true amount = 1 ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-44` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-t_vat[ 1 ]-category.
+    assert_breaks( invoice = ls_invoice rule = `BR-47` ).
+
+  ENDMETHOD.
+
+  METHOD presence_payment.
+
+    DATA(ls_invoice) = valid( ).
+    CLEAR ls_invoice-payment-means_code.
+    assert_breaks( invoice = ls_invoice rule = `BR-49` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-payment-t_account = VALUE #( ( name = `ACME GmbH` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-50` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-61` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-payment-card-holder = `Example Person`.
+    assert_breaks( invoice = ls_invoice rule = `BR-51` ).
+
+  ENDMETHOD.
+
+  METHOD presence_other.
+
+    DATA(ls_invoice) = valid( ).
+    ls_invoice-t_attachment = VALUE #( ( description = `Timesheet` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-52` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-tax_currency = `USD`.
+    assert_breaks( invoice = ls_invoice rule = `BR-53` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_preceding = VALUE #( ( issue_date = `20261201` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-55` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-delivery-address-city = `Hamburg`.
+    assert_breaks( invoice = ls_invoice rule = `BR-57` ).
+
+  ENDMETHOD.
+
+ENDCLASS.

@@ -33,6 +33,20 @@ CLASS zabaputil_cl_util_einv_code DEFINITION
         allowance_reason          TYPE string VALUE `ALLOWANCE_REASON`,
         "! Charge reason codes - UNTDID 7161
         charge_reason             TYPE string VALUE `CHARGE_REASON`,
+        "! VAT point date codes - UNTDID 2005, as CII has them
+        tax_point_code            TYPE string VALUE `TAX_POINT_CODE`,
+        "! Reference qualifiers of an invoiced object - UNTDID 1153
+        object_scheme             TYPE string VALUE `OBJECT_SCHEME`,
+        "! Text subject qualifiers of a note - UNTDID 4451
+        note_subject              TYPE string VALUE `NOTE_SUBJECT`,
+        "! Identifier schemes - ISO 6523 ICD
+        identifier_scheme         TYPE string VALUE `IDENTIFIER_SCHEME`,
+        "! Item classification schemes - UNTDID 7143
+        classification            TYPE string VALUE `CLASSIFICATION`,
+        "! VAT exemption reason codes - VATEX
+        exemption_reason          TYPE string VALUE `EXEMPTION_REASON`,
+        "! MIME codes of an attached document
+        mime_code                 TYPE string VALUE `MIME_CODE`,
       END OF list.
 
     "! Is the code a value of the list?
@@ -92,6 +106,27 @@ CLASS zabaputil_cl_util_einv_code DEFINITION
     CLASS-METHODS get_charge_reason
       RETURNING
         VALUE(result) TYPE string.
+    CLASS-METHODS get_tax_point_code
+      RETURNING
+        VALUE(result) TYPE string.
+    CLASS-METHODS get_object_scheme
+      RETURNING
+        VALUE(result) TYPE string.
+    CLASS-METHODS get_note_subject
+      RETURNING
+        VALUE(result) TYPE string.
+    CLASS-METHODS get_identifier_scheme
+      RETURNING
+        VALUE(result) TYPE string.
+    CLASS-METHODS get_classification
+      RETURNING
+        VALUE(result) TYPE string.
+    CLASS-METHODS get_exemption_reason
+      RETURNING
+        VALUE(result) TYPE string.
+    CLASS-METHODS get_mime_code
+      RETURNING
+        VALUE(result) TYPE string.
 
 ENDCLASS.
 
@@ -134,6 +169,20 @@ CLASS zabaputil_cl_util_einv_code IMPLEMENTATION.
         lv_codes = get_allowance_reason( ).
       WHEN list-charge_reason.
         lv_codes = get_charge_reason( ).
+      WHEN list-tax_point_code.
+        lv_codes = get_tax_point_code( ).
+      WHEN list-object_scheme.
+        lv_codes = get_object_scheme( ).
+      WHEN list-note_subject.
+        lv_codes = get_note_subject( ).
+      WHEN list-identifier_scheme.
+        lv_codes = get_identifier_scheme( ).
+      WHEN list-classification.
+        lv_codes = get_classification( ).
+      WHEN list-exemption_reason.
+        lv_codes = get_exemption_reason( ).
+      WHEN list-mime_code.
+        lv_codes = get_mime_code( ).
       WHEN OTHERS.
         RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
           EXPORTING
@@ -334,6 +383,146 @@ CLASS zabaputil_cl_util_einv_code IMPLEMENTATION.
     result = result && ` DAP DAQ DL EG EP ER FAA FAB FAC FC FH FI GAA HAA HD HH IAA IAB ID IF IR IS KO L1 LA LAA`.
     result = result && ` LAB LF MAE MI ML NAA OA PA PAA PC PL PRV RAB RAC RAD RAF RE RF RH RV SA SAA SAD SAE SAI SG`.
     result = result && ` SH SM SU TAB TAC TT TV V1 V2 WH XAA YY ZZZ`.
+
+  ENDMETHOD.
+
+  METHOD get_tax_point_code.
+
+    " 3 values, read from BR-CL-06 of validation-1.3.16
+    result = `5 29 72`.
+
+  ENDMETHOD.
+
+  METHOD get_object_scheme.
+
+    " 818 values, read from BR-CL-07 of validation-1.3.16
+    result = `AAA AAB AAC AAD AAE AAF AAG AAH AAI AAJ AAK AAL AAM AAN AAO AAP AAQ AAR AAS AAT AAU AAV`.
+    result = result && ` AAW AAX AAY AAZ ABA ABB ABC ABD ABE ABF ABG ABH ABI ABJ ABK ABL ABM ABN ABO ABP ABQ ABR`.
+    result = result && ` ABS ABT ABU ABV ABW ABX ABY ABZ AC ACA ACB ACC ACD ACE ACF ACG ACH ACI ACJ ACK ACL ACN ACO`.
+    result = result && ` ACP ACQ ACR ACT ACU ACV ACW ACX ACY ACZ ADA ADB ADC ADD ADE ADF ADG ADI ADJ ADK ADL ADM`.
+    result = result && ` ADN ADO ADP ADQ ADT ADU ADV ADW ADX ADY ADZ AE AEA AEB AEC AED AEE AEF AEG AEH AEI AEJ AEK`.
+    result = result && ` AEL AEM AEN AEO AEP AEQ AER AES AET AEU AEV AEW AEX AEY AEZ AF AFA AFB AFC AFD AFE AFF AFG`.
+    result = result && ` AFH AFI AFJ AFK AFL AFM AFN AFO AFP AFQ AFR AFS AFT AFU AFV AFW AFX AFY AFZ AGA AGB AGC`.
+    result = result && ` AGD AGE AGF AGG AGH AGI AGJ AGK AGL AGM AGN AGO AGP AGQ AGR AGS AGT AGU AGV AGW AGX AGY`.
+    result = result && ` AGZ AHA AHB AHC AHD AHE AHF AHG AHH AHI AHJ AHK AHL AHM AHN AHO AHP AHQ AHR AHS AHT AHU`.
+    result = result && ` AHV AHX AHY AHZ AIA AIB AIC AID AIE AIF AIG AIH AII AIJ AIK AIL AIM AIN AIO AIP AIQ AIR`.
+    result = result && ` AIS AIT AIU AIV AIW AIX AIY AIZ AJA AJB AJC AJD AJE AJF AJG AJH AJI AJJ AJK AJL AJM AJN`.
+    result = result && ` AJO AJP AJQ AJR AJS AJT AJU AJV AJW AJX AJY AJZ AKA AKB AKC AKD AKE AKF AKG AKH AKI AKJ`.
+    result = result && ` AKK AKL AKM AKN AKO AKP AKQ AKR AKS AKT AKU AKV AKW AKX AKY AKZ ALA ALB ALC ALD ALE ALF`.
+    result = result && ` ALG ALH ALI ALJ ALK ALL ALM ALN ALO ALP ALQ ALR ALS ALT ALU ALV ALW ALX ALY ALZ AMA AMB`.
+    result = result && ` AMC AMD AME AMF AMG AMH AMI AMJ AMK AML AMM AMN AMO AMP AMQ AMR AMS AMT AMU AMV AMW AMX`.
+    result = result && ` AMY AMZ ANA ANB ANC AND ANE ANF ANG ANH ANI ANJ ANK ANL ANM ANN ANO ANP ANQ ANR ANS ANT`.
+    result = result && ` ANU ANV ANW ANX ANY AOA AOD AOE AOF AOG AOH AOI AOJ AOK AOL AOM AON AOO AOP AOQ AOR AOS`.
+    result = result && ` AOT AOU AOV AOW AOX AOY AOZ AP APA APB APC APD APE APF APG APH API APJ APK APL APM APN APO`.
+    result = result && ` APP APQ APR APS APT APU APV APW APX APY APZ AQA AQB AQC AQD AQE AQF AQG AQH AQI AQJ AQK`.
+    result = result && ` AQL AQM AQN AQO AQP AQQ AQR AQS AQT AQU AQV AQW AQX AQY AQZ ARA ARB ARC ARD ARE ARF ARG`.
+    result = result && ` ARH ARI ARJ ARK ARL ARM ARN ARO ARP ARQ ARR ARS ART ARU ARV ARW ARX ARY ARZ ASA ASB ASC`.
+    result = result && ` ASD ASE ASF ASG ASH ASI ASJ ASK ASL ASM ASN ASO ASP ASQ ASR ASS AST ASU ASV ASW ASX ASY`.
+    result = result && ` ASZ ATA ATB ATC ATD ATE ATF ATG ATH ATI ATJ ATK ATL ATM ATN ATO ATP ATQ ATR ATS ATT ATU`.
+    result = result && ` ATV ATW ATX ATY ATZ AU AUA AUB AUC AUD AUE AUF AUG AUH AUI AUJ AUK AUL AUM AUN AUO AUP AUQ`.
+    result = result && ` AUR AUS AUT AUU AUV AUW AUX AUY AUZ AV AVA AVB AVC AVD AVE AVF AVG AVH AVI AVJ AVK AVL AVM`.
+    result = result && ` AVN AVO AVP AVQ AVR AVS AVT AVU AVV AVW AVX AVY AVZ AWA AWB AWC AWD AWE AWF AWG AWH AWI`.
+    result = result && ` AWJ AWK AWL AWM AWN AWO AWP AWQ AWR AWS AWT AWU AWV AWW AWX AWY AWZ AXA AXB AXC AXD AXE`.
+    result = result && ` AXF AXG AXH AXI AXJ AXK AXL AXM AXN AXO AXP AXQ AXR AXS AXU BA BC BD BE BH BM BN BO BR BT`.
+    result = result && ` BTP BW CAS CAT CAU CAV CAW CAX CAY CAZ CBA CBB CD CEC CED CFE CFF CFO CG CH CK CKN CM CMR`.
+    result = result && ` CN CNO COF CP CR CRN CS CST CT CU CV CW CZ DA DAN DB DI DL DM DQ DR EA EB ED EE EEP EI EN`.
+    result = result && ` EQ ER ERN ET EX FC FF FI FLW FN FO FS FT FV FX GA GC GD GDN GN HS HWB IA IB ICA ICE ICO II`.
+    result = result && ` IL INB INN INO IP IS IT IV JB JE LA LAN LAR LB LC LI LO LRC LS MA MB MF MG MH MR MRN MS`.
+    result = result && ` MSS MWB NA NF OH OI ON OP OR PB PC PD PE PF PI PK PL POR PP PQ PR PS PW PY RA RC RCN RE`.
+    result = result && ` REN RF RR RT SA SB SD SE SEA SF SH SI SM SN SP SQ SRN SS STA SW SZ TB TCR TE TF TI TIN TL`.
+    result = result && ` TN TP UAR UC UCN UN UO URI VA VC VGR VM VN VON VOR VP VR VS VT VV WE WM WN WR WS WY XA XC`.
+    result = result && ` XP ZZZ`.
+
+  ENDMETHOD.
+
+  METHOD get_note_subject.
+
+    " 401 values, read from BR-CL-08 of validation-1.3.16
+    result = `AAA AAB AAC AAD AAE AAF AAG AAI AAJ AAK AAL AAM AAN AAO AAP AAQ AAR AAS AAT AAU AAV AAW`.
+    result = result && ` AAX AAY AAZ ABA ABB ABC ABD ABE ABF ABG ABH ABI ABJ ABK ABL ABM ABN ABO ABP ABQ ABR ABS`.
+    result = result && ` ABT ABU ABV ABW ABX ABZ ACA ACB ACC ACD ACE ACF ACG ACH ACI ACJ ACK ACL ACM ACN ACO ACP`.
+    result = result && ` ACQ ACR ACS ACT ACU ACV ACW ACX ACY ACZ ADA ADB ADC ADD ADE ADF ADG ADH ADI ADJ ADK ADL`.
+    result = result && ` ADM ADN ADO ADP ADQ ADR ADS ADT ADU ADV ADW ADX ADY ADZ AEA AEB AEC AED AEE AEF AEG AEH`.
+    result = result && ` AEI AEJ AEK AEL AEM AEN AEO AEP AEQ AER AES AET AEU AEV AEW AEX AEY AEZ AFA AFB AFC AFD`.
+    result = result && ` AFE AFF AFG AFH AFI AFJ AFK AFL AFM AFN AFO AFP AFQ AFR AFS AFT AFU AFV AFW AFX AFY AFZ`.
+    result = result && ` AGA AGB AGC AGD AGE AGF AGG AGH AGI AGJ AGK AGL AGM AGN AGO AGP AGQ AGR AGS AGT AGU AGV`.
+    result = result && ` AGW AGX AGY AGZ AHA AHB AHC AHD AHE AHF AHG AHH AHI AHJ AHK AHL AHM AHN AHO AHP AHQ AHR`.
+    result = result && ` AHS AHT AHU AHV AHW AHX AHY AHZ AIA AIB AIC AID AIE AIF AIG AIH AII AIJ AIK AIL AIM AIN`.
+    result = result && ` AIO AIP AIQ AIR AIS AIT AIU AIV AIW AIX AIY AIZ AJA AJB ALC ALD ALE ALF ALG ALH ALI ALJ`.
+    result = result && ` ALK ALL ALM ALN ALO ALP ALQ ARR ARS AUT AUU AUV AUW AUX AUY AUZ AVA AVB AVC AVD AVE AVF`.
+    result = result && ` BAG BAH BAI BAJ BAK BAL BAM BAN BAO BAP BAQ BAR BAS BAT BAU BAV BAW BAX BAY BAZ BBA BBB`.
+    result = result && ` BLC BLD BLE BLF BLG BLH BLI BLJ BLK BLL BLM BLN BLO BLP BLQ BLR BLS BLT BLU BLV BLW BLX`.
+    result = result && ` BLY BLZ BMA BMB BMC BMD BME BMF BMG BMH CCI CCJ CCK CCL CCM CCN CCO CEX CHG CIP CLP CLR`.
+    result = result && ` COI CUR CUS DAR DCL DEL DIN DOC DUT EUR FBC GBL GEN GS7 HAN HAZ ICN IIN IMI IND INS INV`.
+    result = result && ` IRP ITR ITS LAN LIN LOI MCO MDH MKS ORI OSI PAC PAI PAY PKG PKT PMD PMT PRD PRF PRI PUR`.
+    result = result && ` QIN QQD QUT RAH REG RET REV RQR SAF SIC SIN SLR SPA SPG SPH SPP SPT SRN SSR SUR TCA TDT`.
+    result = result && ` TRA TRR TXD WHI ZZZ`.
+
+  ENDMETHOD.
+
+  METHOD get_identifier_scheme.
+
+    " 243 values, read from BR-CL-10 of validation-1.3.16
+    result = `0002 0003 0004 0005 0006 0007 0008 0009 0010 0011 0012 0013 0014 0015 0016 0017 0018 0019`.
+    result = result && ` 0020 0021 0022 0023 0024 0025 0026 0027 0028 0029 0030 0031 0032 0033 0034 0035 0036 0037`.
+    result = result && ` 0038 0039 0040 0041 0042 0043 0044 0045 0046 0047 0048 0049 0050 0051 0052 0053 0054 0055`.
+    result = result && ` 0056 0057 0058 0059 0060 0061 0062 0063 0064 0065 0066 0067 0068 0069 0070 0071 0072 0073`.
+    result = result && ` 0074 0075 0076 0077 0078 0079 0080 0081 0082 0083 0084 0085 0086 0087 0088 0089 0090 0091`.
+    result = result && ` 0093 0094 0095 0096 0097 0098 0099 0100 0101 0102 0104 0105 0106 0107 0108 0109 0110 0111`.
+    result = result && ` 0112 0113 0114 0115 0116 0117 0118 0119 0120 0121 0122 0123 0124 0125 0126 0127 0128 0129`.
+    result = result && ` 0130 0131 0132 0133 0134 0135 0136 0137 0138 0139 0140 0141 0142 0143 0144 0145 0146 0147`.
+    result = result && ` 0148 0149 0150 0151 0152 0153 0154 0155 0156 0157 0158 0159 0160 0161 0162 0163 0164 0165`.
+    result = result && ` 0166 0167 0168 0169 0170 0171 0172 0173 0174 0175 0176 0177 0178 0179 0180 0183 0184 0185`.
+    result = result && ` 0186 0187 0188 0189 0190 0191 0192 0193 0194 0195 0196 0197 0198 0199 0200 0201 0202 0203`.
+    result = result && ` 0204 0205 0206 0207 0208 0209 0210 0211 0212 0213 0214 0215 0216 0217 0218 0219 0220 0221`.
+    result = result && ` 0222 0223 0224 0225 0226 0227 0228 0229 0230 0231 0232 0233 0234 0235 0236 0237 0238 0239`.
+    result = result && ` 0240 0241 0242 0243 0244 0245 0246 0247 0248`.
+
+  ENDMETHOD.
+
+  METHOD get_classification.
+
+    " 185 values, read from BR-CL-13 of validation-1.3.16
+    result = `AA AB AC AD AE AF AG AH AI AJ AK AL AM AN AO AP AQ AR AS AT AU AV AW AX AY AZ BA BB BC BD`.
+    result = result && ` BE BF BG BH BI BJ BK BL BM BN BO BP BQ BR BS BT BU BV BW BX BY BZ CC CG CL CR CV DR DW EC`.
+    result = result && ` EF EMD EN FS GB GN GMN GS HS IB IN IS IT IZ MA MF MN MP NB ON PD PL PO PPI PV QS RC RN RU`.
+    result = result && ` RY SA SG SK SN SRS SRT SRU SRV SRW SRX SRY SRZ SS SSA SSB SSC SSD SSE SSF SSG SSH SSI SSJ`.
+    result = result && ` SSK SSL SSM SSN SSO SSP SSQ SSR SSS SST SSU SSV SSW SSX SSY SSZ ST STA STB STC STD STE STF`.
+    result = result && ` STG STH STI STJ STK STL STM STN STO STP STQ STR STS STT STU STV STW STX STY STZ SUA SUB`.
+    result = result && ` SUC SUD SUE SUF SUG SUH SUI SUJ SUK SUL SUM TG TSN TSO TSP TSQ TSR TSS TST TSU UA UP VN VP`.
+    result = result && ` VS VX ZZZ`.
+
+  ENDMETHOD.
+
+  METHOD get_exemption_reason.
+
+    " 88 values, read from BR-CL-22 of validation-1.3.16
+    result = `VATEX-EU-79-C VATEX-EU-132 VATEX-EU-132-1A VATEX-EU-132-1B VATEX-EU-132-1C VATEX-EU-132-1D`.
+    result = result && ` VATEX-EU-132-1E VATEX-EU-132-1F VATEX-EU-132-1G VATEX-EU-132-1H VATEX-EU-132-1I`.
+    result = result && ` VATEX-EU-132-1J VATEX-EU-132-1K VATEX-EU-132-1L VATEX-EU-132-1M VATEX-EU-132-1N`.
+    result = result && ` VATEX-EU-132-1O VATEX-EU-132-1P VATEX-EU-132-1Q VATEX-EU-135-1 VATEX-EU-143`.
+    result = result && ` VATEX-EU-143-1A VATEX-EU-143-1B VATEX-EU-143-1C VATEX-EU-143-1D VATEX-EU-143-1E`.
+    result = result && ` VATEX-EU-143-1F VATEX-EU-143-1FA VATEX-EU-143-1G VATEX-EU-143-1H VATEX-EU-143-1I`.
+    result = result && ` VATEX-EU-143-1J VATEX-EU-143-1K VATEX-EU-143-1L VATEX-EU-144 VATEX-EU-146-1E VATEX-EU-159`.
+    result = result && ` VATEX-EU-309 VATEX-EU-148 VATEX-EU-148-A VATEX-EU-148-B VATEX-EU-148-C VATEX-EU-148-D`.
+    result = result && ` VATEX-EU-148-E VATEX-EU-148-F VATEX-EU-148-G VATEX-EU-151 VATEX-EU-151-1A VATEX-EU-151-1AA`.
+    result = result && ` VATEX-EU-151-1B VATEX-EU-151-1C VATEX-EU-151-1D VATEX-EU-151-1E VATEX-EU-G VATEX-EU-O`.
+    result = result && ` VATEX-EU-IC VATEX-EU-AE VATEX-EU-D VATEX-EU-F VATEX-EU-I VATEX-EU-J VATEX-FR-FRANCHISE`.
+    result = result && ` VATEX-FR-CNWVAT VATEX-EU-153 VATEX-FR-CGI261-1 VATEX-FR-CGI261-2 VATEX-FR-CGI261-3`.
+    result = result && ` VATEX-FR-CGI261-4 VATEX-FR-CGI261-5 VATEX-FR-CGI261-7 VATEX-FR-CGI261-8 VATEX-FR-CGI261A`.
+    result = result && ` VATEX-FR-CGI261B VATEX-FR-CGI261C-1 VATEX-FR-CGI261C-2 VATEX-FR-CGI261C-3`.
+    result = result && ` VATEX-FR-CGI261D-1 VATEX-FR-CGI261D-1BIS VATEX-FR-CGI261D-2 VATEX-FR-CGI261D-3`.
+    result = result && ` VATEX-FR-CGI261D-4 VATEX-FR-CGI261E-1 VATEX-FR-CGI261E-2 VATEX-FR-CGI277A VATEX-FR-CGI275`.
+    result = result && ` VATEX-FR-298SEXDECIESA VATEX-FR-CGI295 VATEX-FR-AE`.
+
+  ENDMETHOD.
+
+  METHOD get_mime_code.
+
+    " 6 values, read from BR-CL-24 of validation-1.3.16
+    result = `application/pdf image/png image/jpeg text/csv`.
+    result = result && ` application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`.
+    result = result && ` application/vnd.oasis.opendocument.spreadsheet`.
 
   ENDMETHOD.
 
