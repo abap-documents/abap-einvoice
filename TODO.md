@@ -165,7 +165,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 5 - UBL
 
-- [ ] **5.1 `zabaputil_cl_util_einv_ubl=>write( invoice profile )`**: root `Invoice` for an
+- [x] **5.1 `zabaputil_cl_util_einv_ubl=>write( invoice profile )`**: root `Invoice` for an
   invoice, `CreditNote` for a credit note, with their namespaces, customization and profile
   identifier. Only the profiles that exist in UBL: `EN 16931` and `XRECHNUNG`; the profiles of
   ZUGFeRD raise.

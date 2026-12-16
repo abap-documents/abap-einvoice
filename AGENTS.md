@@ -307,6 +307,23 @@ Choices TODO.md left open, and what was taken.
   `ram:GlobalID`. CII holds one preceding invoice (BG-3): the first one is written.
   BT-149/BT-150 go into the net price and, when there is one, the gross price. BT-11 gets
   the name `Project reference` (the schema asks for a name).
+- **Writing UBL (5.1)**: built like the CII writer (text, indented, UTF-8 through the
+  context class), with its own small helpers - the class names are fixed, so there is no
+  shared writer class. `Invoice` for 380, `CreditNote` for 381 with `CreditNoteLine` and
+  `CreditedQuantity`; profiles EN 16931 and XRECHNUNG only, the ZUGFeRD profiles raise.
+  BT-24 is the same identifier as in CII, BT-23 the same default for XRECHNUNG. Every
+  amount carries `currencyID` (BT-5; BT-111 that of BT-6); dates are `YYYY-MM-DD`. A note
+  with a subject code is written `#code#text`. BT-8 is held in the model with the codes of
+  CII (5, 29, 72) and written with those of UBL (3, 35, 432). BT-14 without BT-13 writes the
+  order identifier `NA` (the schema asks for one). BT-90 is a `PartyIdentification` with
+  `schemeID="SEPA"` of the payee, or of the seller when there is no payee. BT-32 is a
+  `PartyTaxScheme` with the scheme `FC`. A card (BG-18) gets the network `mapped-from-cii`
+  (UBL asks for one, the model has none). In a credit note BT-9 is the `PaymentDueDate` of
+  the first payment means (there is no `DueDate`), BT-11 an `AdditionalDocumentReference`
+  of type 50 (there is no `ProjectReference`). BT-148 is the base amount of the price's
+  allowance, written whenever there is a gross price. The UBL unit tests assert parts of
+  the XML and the round trip (5.2); there are no expected files for UBL - the reference
+  validators check the files of 3.1 in both syntaxes (5.3).
 - **The round trip (4.3)**: compared field by field after `read( )`, initial values
   left out; BT-24 is not compared (the writer writes that of its profile), nor a BT-23 the
   first file did not have (XRECHNUNG adds it). The profile to write in: XRECHNUNG when BT-24
@@ -377,6 +394,16 @@ Choices TODO.md left open, and what was taken.
   configuration `v2026-08-31`, which its scenarios match.
 - **Business process (BT-23)** `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`: the value of
   every XRechnung test instance `v2026-08-31` that carries one.
+- **UBL namespaces** (`Invoice-2`, `CreditNote-2`, `CommonAggregateComponents-2`,
+  `CommonBasicComponents-2`): `scenarios.xml` of the XRechnung validator configuration
+  `v2026-08-31`; the element order: the UBL 2.1 schema it ships (`resources/ubl/2.1/xsd`).
+- **UBL bindings that differ from CII**: BT-9 of a credit note in
+  `cac:PaymentMeans/cbc:PaymentDueDate` and BT-11 of a credit note as a document of type
+  50 - the paths `EN16931-UBL-validation.xsl` of the configuration checks; the codes of BT-8
+  in UBL (3, 35, 432) - BR-CL-06 of the UBL code lists of `validation-1.3.16`.
+- **UBL values from the instances**: `TaxScheme/ID` `FC` for BT-32 (29 instances of 3.3),
+  `schemeID="SEPA"` for BT-90 and the card network `mapped-from-cii` (XRechnung test suite
+  `v2026-08-31`), `#code#text` for BT-21 (XRechnung test suite, `01.01_comprehensive_test_ubl.xml`).
 - **Document type codes** 916 (an attachment, BG-24), 50 (BT-17), 130 (BT-18, BT-128) and
   the tax scheme identifiers `VA` (BT-31, BT-48, BT-63) and `FC` (BT-32): the XRechnung test
   instances `v2026-08-31` (`technical-cases/cius/01.0x_comprehensive_test_uncefact.xml`).
