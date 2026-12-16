@@ -55,10 +55,39 @@ DATA(lt_finding) = zabaputil_cl_util_einv=>validate( lv_xml ).
 " and back
 DATA(ls_read) = zabaputil_cl_util_einv=>read( lv_xml ).
 
-" a ZUGFeRD file: abap-pdf prints the invoice and embeds the XML
-lo_pdf->attach_invoice( xml   = lv_xml
-                        level = `EN 16931` ).
 ```
+
+## A ZUGFeRD file
+
+ZUGFeRD and Factur-X are a PDF/A-3 with the invoice XML embedded. This repository writes the XML;
+[abap-pdf](https://github.com/abap-util/abap-pdf) prints the invoice and embeds it:
+
+```abap
+" the XML of the invoice - CII, as ZUGFeRD asks for
+DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+                                              profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+
+" the invoice printed - PDF/A wants every font embedded: a TrueType font
+DATA(lo_pdf) = zabaputil_cl_util_pdf=>create( unit = `mm` ).
+DATA(lo_font) = lo_pdf->font_ttf( lv_ttf ).
+lo_pdf->add_page( )->set_font( font = lo_font
+                               size = 16 )->text( x   = 20
+                                                  y   = 25
+                                                  val = |Invoice { ls_invoice-number }| ).
+" ... seller, buyer, lines, totals - as the layout of the company asks for
+
+" the XML embedded: PDF/A-3b, factur-x.xml, the XMP of Factur-X
+lo_pdf->attach_invoice( xml   = lv_xml
+                        level = zabaputil_cl_util_einv=>profiles-en16931 ).
+DATA(lv_file) = lo_pdf->render( ).
+```
+
+The profile of `write( )` and the level of `attach_invoice( )` are the same text for every
+profile: `MINIMUM`, `BASIC WL`, `BASIC`, `EN 16931`, `EXTENDED` and `XRECHNUNG` (the file is
+then called `xrechnung.xml`). The workflow `zugferd_pdf` does this for one invoice of each
+profile, with abap-pdf at a pinned commit, and has Mustang validate every file as a whole.
+Reading the XML out of a received PDF is not possible yet: abap-pdf has no method that returns
+the attachments of a file.
 
 ## ZUGFeRD EXTENDED: what is not supported
 
