@@ -220,6 +220,21 @@ and the ZUGFeRD corpus (commit `031269e9`) into `test/instances/`, which git ign
 is pinned by its commit id. They are never committed; the tasks that read them take them
 from there. To move a version, change the commit in the script.
 
+**The round trip.** `npm run roundtrip` (after `npm run instances` and
+`npm run auto_transpile`) reads every valid CII instance of `test/instances/`, writes it in
+the profile its BT-24 names and reads it again, and prints `n of m with the same data`.
+Last result: **52 of 55** (XRechnung test suite `v2026-08-31`, ZUGFeRD corpus `031269e9`).
+The three that differ cannot be written - their document type is not one the writer
+supports yet (380 and 381 only, task 2.1):
+
+| Instance | Why |
+| --- | --- |
+| `xrechnung-testsuite/.../standard/01.18a-INVOICE_uncefact.xml` | type code 384 (corrected invoice) |
+| `xrechnung-testsuite/.../standard/01.20a-INVOICE_uncefact.xml` | type code 389 (self-billed invoice) |
+| `zugferd-corpus/ZUGFeRDv2/correct/Mustangproject/testout-ZF2PushCorrection.xml` | type code 384 |
+
+Raise the number here whenever a change improves it.
+
 `npm run downport` rewrites `src/` in place: run it on a copy, or restore `src/` with git
 afterwards.
 
@@ -292,6 +307,14 @@ Choices TODO.md left open, and what was taken.
   `ram:GlobalID`. CII holds one preceding invoice (BG-3): the first one is written.
   BT-149/BT-150 go into the net price and, when there is one, the gross price. BT-11 gets
   the name `Project reference` (the schema asks for a name).
+- **The round trip (4.3)**: compared field by field after `read( )`, initial values
+  left out; BT-24 is not compared (the writer writes that of its profile), nor a BT-23 the
+  first file did not have (XRECHNUNG adds it). The profile to write in: XRECHNUNG when BT-24
+  names XRechnung, else EN 16931. Valid CII instances: all CII files of the XRechnung test
+  suite, those of the ZUGFeRD corpus under `XML-Rechnung/CII` (without the one named
+  `not_validating_*`) and `ZUGFeRDv2/correct` - PDFs are not read (that needs abap-pdf,
+  task 8.3). The unit tests run the round trip for every sample of `ltcl_samples` and for
+  the full invoice of the model test.
 - **The facade read( ) (4.2)**: the syntax is the local name of the root element -
   `CrossIndustryInvoice` CII, `Invoice` or `CreditNote` UBL (raises until 5.2), any other
   raises. What was left out is asked from `zabaputil_cl_util_einv_cii=>skipped( )`.

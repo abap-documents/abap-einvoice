@@ -22,7 +22,8 @@
     "check": "npm run lint && npm run lint:cloud && npm run rename && node .github/scripts/test-expected.mjs --check",
     "test": "npm run check && npm run auto_transpile && npm run unit",
     "expected": "node .github/scripts/test-expected.mjs",
-    "instances": "node .github/scripts/test-instances.mjs"
+    "instances": "node .github/scripts/test-instances.mjs",
+    "roundtrip": "node .github/scripts/einvoice-roundtrip.mjs"
   },
   "devDependencies": {
     "@abaplint/cli": "^2.120.125",

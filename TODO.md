@@ -157,7 +157,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   skipped: `read( )` returns the invoice, a second method `skipped( )` the list of what was left
   out.
 - [x] **4.2 `zabaputil_cl_util_einv=>read( xml )`** detects the syntax from the root element.
-- [ ] **4.3 Round trip.** Written, read, the same data - for every invoice of the unit tests.
+- [x] **4.3 Round trip.** Written, read, the same data - for every invoice of the unit tests.
   Read, written, read again, the same data - for every valid CII instance of 3.3; the script
   prints how many of how many.
   *Done when:* the second number is written into `AGENTS.md` with the instances that differ and

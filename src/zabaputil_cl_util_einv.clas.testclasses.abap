@@ -16,6 +16,7 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS calculate_document_charges FOR TESTING.
     METHODS calculate_prepaid          FOR TESTING.
     METHODS read_cii                   FOR TESTING.
+    METHODS round_trip_full_invoice    FOR TESTING.
     METHODS read_ubl_raises            FOR TESTING.
     METHODS read_other_root_raises     FOR TESTING.
 
@@ -426,6 +427,24 @@ CLASS ltcl_einv IMPLEMENTATION.
   METHOD read_other_root_raises.
 
     cl_abap_unit_assert=>assert_true( read_raises( `<Order><ID>1</ID></Order>` ) ).
+
+  ENDMETHOD.
+
+  METHOD round_trip_full_invoice.
+
+    DATA(ls_invoice) = full_invoice( ).
+
+    DATA(ls_read) = zabaputil_cl_util_einv=>read( zabaputil_cl_util_einv=>write(
+                                                      invoice = ls_invoice
+                                                      profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+
+    " what the writer adds or leaves out: BT-24 of the profile; BT-111 is written only
+    " when the VAT accounting currency differs from the invoice currency
+    ls_invoice-specification_id = zabaputil_cl_util_einv_cii=>guideline-en16931.
+    CLEAR ls_invoice-totals-vat_total_tax_currency.
+    cl_abap_unit_assert=>assert_equals( exp = ls_invoice
+                                        act = ls_read ).
+    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_cii=>skipped( ) ).
 
   ENDMETHOD.
 

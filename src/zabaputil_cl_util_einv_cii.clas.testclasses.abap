@@ -726,6 +726,7 @@ CLASS ltcl_cii DEFINITION FINAL
     METHODS read_not_a_number        FOR TESTING.
     METHODS read_wrong_root          FOR TESTING.
     METHODS read_not_well_formed     FOR TESTING.
+    METHODS round_trip_samples       FOR TESTING.
 
     "! The bytes of a text
     CLASS-METHODS bytes
@@ -944,6 +945,29 @@ CLASS ltcl_cii IMPLEMENTATION.
         cl_abap_unit_assert=>fail( `XML that is not well-formed raises` ).
       CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD round_trip_samples.
+
+    LOOP AT ltcl_samples=>samples( ) INTO DATA(ls_sample).
+      " what the writer adds: the specification identifier, for XRECHNUNG a business process
+      DATA(ls_expected) = ls_sample-invoice.
+      ls_expected-specification_id = zabaputil_cl_util_einv_cii=>guideline_id( ls_sample-profile ).
+      IF ls_expected-business_process IS INITIAL AND ls_sample-profile = zabaputil_cl_util_einv=>profiles-xrechnung.
+        ls_expected-business_process = zabaputil_cl_util_einv_cii=>business_process_xrechnung.
+      ENDIF.
+
+      DATA(ls_read) = zabaputil_cl_util_einv_cii=>read( zabaputil_cl_util_einv_cii=>write(
+                                                            invoice = ls_sample-invoice
+                                                            profile = ls_sample-profile ) ).
+
+      cl_abap_unit_assert=>assert_equals( exp = ls_expected
+                                          act = ls_read
+                                          msg = |written and read: { ls_sample-name }| ).
+      cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_cii=>skipped( )
+                                           msg = |skipped: { ls_sample-name }| ).
+    ENDLOOP.
 
   ENDMETHOD.
 
