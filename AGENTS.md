@@ -90,11 +90,15 @@ here (the model has two severities). Not here:
   specification identifiers are not profiles of this repository.
 
 **validate( ).** `zabaputil_cl_util_einv=>validate( xml profile )` reads the XML, takes the
-findings of reading (BR-DEC) and runs `validate_invoice( )`; without a profile it takes
-XRECHNUNG when BT-24 names XRechnung, else EN 16931. `validate_invoice( invoice profile )`
-fills an empty BT-24 from the profile (as `write( )` would) and runs the rules of EN 16931,
-for XRECHNUNG also those of XRechnung - and grades BR-CL-21 and BR-CL-23 as warnings there,
-as the custom levels of the XRechnung configuration do.
+findings of reading (BR-DEC) and runs `validate_invoice( )`; without a profile it takes the
+one BT-24 names - a profile of ZUGFeRD by its identifier, XRECHNUNG when BT-24 names
+XRechnung, else EN 16931. `validate_invoice( invoice profile )` fills an empty BT-24 from the
+profile (as `write( )` would; then, for XRECHNUNG, an empty BT-23 too - an invoice read from
+an XML has the BT-24 of the file, so this is for data not written yet) and runs the rules of EN 16931, for XRECHNUNG also those of
+XRechnung - and grades BR-CL-21 and BR-CL-23 as warnings there, as the custom levels of the
+XRechnung configuration do. For the profiles of ZUGFeRD see "The subsets of ZUGFeRD (7.1)"
+below. The example of README.md is the unit test `readme_example` of the facade: change
+both together.
 
 **Graded as the reference validator grades.** The tax amount of a VAT breakdown row
 (BR-CO-17 and BR-S-09, BR-AF-09, BR-AG-09) is an error only when it is one unit of the

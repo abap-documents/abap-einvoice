@@ -568,7 +568,7 @@ CLASS zabaputil_cl_util_einv DEFINITION
 
     "! What is wrong with an invoice as data: the rules the profile asks for. An empty
     "! specification identifier (BT-24) is taken as the one of the profile, as write( )
-    "! writes it. EN16931: the rules of EN 16931. XRECHNUNG: those and the rules of
+    "! writes it - and then, for XRECHNUNG, an empty business process (BT-23) as well. EN16931: the rules of EN 16931. XRECHNUNG: those and the rules of
     "! XRechnung; BR-CL-21 and BR-CL-23 are warnings, as the validator configuration of
     "! XRechnung grades them. BASIC and EXTENDED: the rules of EN 16931. MINIMUM and
     "! BASIC WL are no invoices in the sense of EN 16931, its rules are not checked.
@@ -738,8 +738,12 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
 
     DATA(lv_profile) = to_upper( profile ).
     DATA(ls_invoice) = invoice.
+    " data not written yet: BT-24, and for XRECHNUNG BT-23, as write( ) fills them
     IF ls_invoice-specification_id IS INITIAL.
       ls_invoice-specification_id = zabaputil_cl_util_einv_cii=>guideline_id( lv_profile ).
+      IF ls_invoice-business_process IS INITIAL AND lv_profile = profiles-xrechnung.
+        ls_invoice-business_process = zabaputil_cl_util_einv_cii=>business_process_xrechnung.
+      ENDIF.
     ENDIF.
 
     CASE lv_profile.
