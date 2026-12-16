@@ -16,6 +16,7 @@ commit messages, documentation.
 | Rules | `zabaputil_cl_util_einv_rule` | The business rules of EN 16931 |
 | German rules | `zabaputil_cl_util_einv_rule_de` | The rules of XRechnung |
 | Code lists | `zabaputil_cl_util_einv_code` | Currencies, countries, units, VAT categories, document types |
+| Demo | `zabaputil_cl_util_einv_demo` | `invoice( )`: a complete sample invoice to try the classes with |
 | Context | `zabaputil_cl_util_einv_context` | Copy of the context class of abap-util/technical-api |
 | Exception | `zabaputil_cx_util_einv_error` | Copy of the exception of abap-util/technical-api |
 

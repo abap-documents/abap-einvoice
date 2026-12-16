@@ -15,6 +15,7 @@
  *                          one more per profile and document type
  *   xrechnung-calculated.xml
  *                          an invoice whose amounts calculate( ) filled
+ *   demo.xml               the invoice of zabaputil_cl_util_einv_demo=>invoice( )
  *
  * The samples are those of ltcl_samples=>samples( ), the local test class of
  * zabaputil_cl_util_einv_cii - one place for the unit tests and for this

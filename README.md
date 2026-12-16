@@ -49,6 +49,7 @@ goes through `zabaputil_cl_util_einv_context`, a copy of the context class of
 | `zabaputil_cl_util_einv_cii`, `_ubl` | Writer and reader of CII and UBL |
 | `zabaputil_cl_util_einv_rule`, `_rule_de` | The rules of EN 16931 and of XRechnung |
 | `zabaputil_cl_util_einv_code` | The code lists: currencies, countries, units, VAT categories, ... |
+| `zabaputil_cl_util_einv_demo` | `invoice( )`: a complete sample invoice to try the classes with |
 
 ## Create
 
@@ -96,6 +97,16 @@ DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
 profile, a syntax or a document type it does not support. It does not check the invoice - that is
 `validate( )`. For `MINIMUM`, `BASIC WL` and `BASIC` it leaves out what the profile has no place
 for; `zabaputil_cl_util_einv_cii=>left_out( )` lists it.
+
+To try the classes without filling a structure first, `zabaputil_cl_util_einv_demo=>invoice( )`
+returns a complete invoice - three lines at 19 % and 7 %, a discount, a freight charge, a SEPA
+credit transfer - that breaks no rule; the workflow `einvoice_validate` hands it to the
+reference validators:
+
+```abap
+DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = zabaputil_cl_util_einv_demo=>invoice( )
+                                              profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+```
 
 ## Read
 

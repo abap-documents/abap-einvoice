@@ -98,6 +98,11 @@ CLASS ltcl_samples IMPLEMENTATION.
                     profile = zabaputil_cl_util_einv=>profiles-xrechnung
                     invoice = zabaputil_cl_util_einv=>calculate( ls_invoice ) ) INTO TABLE result.
 
+    " the invoice of zabaputil_cl_util_einv_demo, so the reference validators check it
+    INSERT VALUE #( name    = `demo`
+                    profile = zabaputil_cl_util_einv=>profiles-xrechnung
+                    invoice = zabaputil_cl_util_einv_demo=>invoice( ) ) INTO TABLE result.
+
   ENDMETHOD.
 
   METHOD zugferd.

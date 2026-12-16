@@ -227,5 +227,5 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 - [x] **9.1 README.** Replace the plan by the documentation of what exists: create, read,
   validate, the profiles and syntaxes supported, what is not supported, the note that no
   conformity with the law is assured.
-- [ ] **9.2 A sample invoice.** `zabaputil_cl_util_einv_demo=>invoice( )` returns a complete
+- [x] **9.2 A sample invoice.** `zabaputil_cl_util_einv_demo=>invoice( )` returns a complete
   invoice to try the classes with.
