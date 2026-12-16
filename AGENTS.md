@@ -355,6 +355,17 @@ both two files broken on purpose and fails unless both reject them. Files and re
 the artifact `einvoice-validate`. To move a validator: change version, URL and sha256 in
 the `env` of the workflow together, and say so in the change.
 
+`zugferd_pdf` (pull request and push to `main`) checks ZUGFeRD files as a whole: it checks
+out abap-pdf (abap-util/abap-pdf, MIT) at the commit `ABAP_PDF_COMMIT` of its `env` into
+`.abap-pdf/`, and `.github/scripts/zugferd-pdf.mjs` transpiles its classes together with
+those of `src/` into `node/zugferd/` (ignored by git). For one sample per profile the
+script prints the invoice on a PDF/A-3b page (DejaVu Sans embedded) and attaches the XML
+with `attach_invoice( level = <profile> )`; Mustang-CLI 2.27.0 then has to find each file
+PDF/A compliant (veraPDF) with three parts valid and nothing invalid, and has to reject a
+file whose XML is broken on purpose (BR-CO-16). abap-pdf is no part of this repository and
+nothing of it is copied. To move it: change `ABAP_PDF_COMMIT` to a commit of its `main` and
+say so in the change.
+
 What runs without an SAP system proves that the code parses, lints and runs under the
 transpiler - not that a system activates it. Say which checks ran.
 

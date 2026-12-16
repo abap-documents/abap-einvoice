@@ -213,7 +213,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 8 - Together with abap-pdf
 
-- [ ] **8.1 A ZUGFeRD file in the workflow.** A script outside `src/` checks out abap-pdf at a
+- [x] **8.1 A ZUGFeRD file in the workflow.** A script outside `src/` checks out abap-pdf at a
   pinned commit, prints an invoice as a PDF with it, embeds the XML of this repository with
   `attach_invoice( )` and has Mustang validate the whole file.
   *Done when:* the workflow is green for the profiles `EN 16931` and `XRECHNUNG`.
