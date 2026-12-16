@@ -102,7 +102,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   every business term to its field.
 - [x] **1.2 `ty_s_finding` / `ty_t_finding`**: rule id, severity (error, warning), the business
   term, the path of the field in the model, the text.
-- [ ] **1.3 `zabaputil_cl_util_einv_code`.** The code lists the rules check against: currency,
+- [x] **1.3 `zabaputil_cl_util_einv_code`.** The code lists the rules check against: currency,
   country, unit of measure, VAT category, document type, payment means, electronic address
   scheme, allowance and charge reason. One method `exists( list code )` and one constant per
   list. The values are in the class; write into `AGENTS.md` which release of the lists they

@@ -112,6 +112,28 @@ is relative to `ty_s_invoice`; `id` / `scheme` are the components of `ty_s_id`.
 There is no BT-4 in the model of the standard. Fields of `ty_s_party` that a role does not
 have (a trading name of the payee, an address of the payee) are not written.
 
+## The code lists
+
+`zabaputil_cl_util_einv_code=>exists( list code )` answers whether a code is a value of a
+list; `list` is one of the constants of `zabaputil_cl_util_einv_code=>list`: `currency`
+(ISO 4217), `country` (ISO 3166-1 alpha-2), `unit` (UN/ECE Rec 20 and 21), `vat_category`
+(UNTDID 5305), `document_type` (UNTDID 1001), `payment_means` (UNTDID 4461),
+`electronic_address_scheme` (EAS), `allowance_reason` (UNTDID 5189) and `charge_reason`
+(UNTDID 7161).
+
+- **Release**: the values are those the reference validator accepts - the CEN validation
+  artefacts **`validation-1.3.16`** of ConnectingEurope/eInvoicing-EN16931, the release the
+  XRechnung validator configuration `v2026-08-31` uses. The constant
+  `zabaputil_cl_util_einv_code=>release` names it.
+- **Only the code values are taken**: the codes of the ISO, UN/ECE and UNTDID lists as far
+  as EN 16931 admits them. No rule, test or message text of the Schematron (EUPL 1.2) is in
+  the class.
+- **How they are updated**: the class is generated - never change it by hand. Clone the
+  release the XRechnung validator configuration names in its `CHANGELOG.md`, move `RELEASE`
+  in `.github/scripts/code-lists.mjs` to its tag and run
+  `node .github/scripts/code-lists.mjs <checkout of eInvoicing-EN16931>`; then
+  `npm test`.
+
 ## What it needs: the context class
 
 The classes reach the system only through a context class and raise one exception - both
@@ -222,9 +244,17 @@ Choices TODO.md left open, and what was taken.
   buyer, payee and tax representative. Allowances and charges in one table each (document,
   line) with a flag `charge`, as CII carries them. Quantities and unit prices take 6
   decimals, percentages 2.
+- **The code lists (1.3)**: the nine lists TODO 1.3 names (allowance and charge reasons
+  as two). The values are kept as text in one generated method per list and loaded into
+  a hashed table on the first `exists( )` for that list. An unknown list raises. Codes are
+  compared case-sensitively, the name of the list is not.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant
   called `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
 ## Where the identifiers come from
 
-- (none yet)
+- **Code values** of `zabaputil_cl_util_einv_code`: read by `.github/scripts/code-lists.mjs`
+  from `cii/schematron/codelist/EN16931-CII-codes.sch` of eInvoicing-EN16931 at the tag
+  `validation-1.3.16` (the assertions BR-CL-01, -04, -14, -16, -18, -19, -20, -23, -25 name
+  the list each set belongs to). The release is the one the XRechnung validator
+  configuration `v2026-08-31` names in its `CHANGELOG.md`.
