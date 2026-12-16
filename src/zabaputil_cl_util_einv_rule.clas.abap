@@ -172,6 +172,61 @@ CLASS zabaputil_cl_util_einv_rule DEFINITION
     "! The seller has an identifier (BT-29), a legal registration identifier (BT-30) or a VAT identifier (BT-31)
     METHODS br_co_26.
 
+    " ---- the code lists ----
+    "! The type code of the invoice (BT-3) is one of UNTDID 1001 for invoices and credit notes
+    METHODS br_cl_01.
+    "! The currency (BT-5) is one of ISO 4217
+    METHODS br_cl_04.
+    "! The VAT accounting currency (BT-6) is one of ISO 4217
+    METHODS br_cl_05.
+    "! The VAT point date code (BT-8) is one of UNTDID 2005 as EN 16931 admits it
+    METHODS br_cl_06.
+    "! The scheme of an invoiced object (BT-18-1, BT-128-1) is one of UNTDID 1153
+    METHODS br_cl_07.
+    "! The subject code of a note (BT-21) is one of UNTDID 4451
+    METHODS br_cl_08.
+    "! The scheme of a party identifier (BT-29-1, BT-46-1, BT-60-1) is one of ISO 6523 ICD
+    METHODS br_cl_10.
+    "! The scheme of a legal registration identifier (BT-30-1, BT-47-1, BT-61-1) is one of ISO 6523 ICD
+    METHODS br_cl_11.
+    "! The scheme of an item classification (BT-158-1) is one of UNTDID 7143
+    METHODS br_cl_13.
+    "! A country code of an address (BT-40, BT-55, BT-69, BT-80) is one of ISO 3166-1
+    METHODS br_cl_14.
+    "! The country of origin of an item (BT-159) is one of ISO 3166-1
+    METHODS br_cl_15.
+    "! The payment means code (BT-81) is one of UNTDID 4461
+    METHODS br_cl_16.
+    "! The VAT category of an allowance or a charge (BT-95, BT-102) is one of UNTDID 5305 as EN 16931 admits it
+    METHODS br_cl_17.
+    "! The VAT category of a line (BT-151) and of the breakdown (BT-118) is one of UNTDID 5305 as EN 16931 admits it
+    METHODS br_cl_18.
+    "! The reason code of an allowance (BT-98, BT-140) is one of UNTDID 5189
+    METHODS br_cl_19.
+    "! The reason code of a charge (BT-105, BT-145) is one of UNTDID 7161
+    METHODS br_cl_20.
+    "! The scheme of a standard item identifier (BT-157-1) is one of ISO 6523 ICD
+    METHODS br_cl_21.
+    "! A VAT exemption reason code (BT-121) is one of the VATEX list
+    METHODS br_cl_22.
+    "! A unit of measure (BT-130, BT-150) is one of UN/ECE Recommendation 20 and 21
+    METHODS br_cl_23.
+    "! The MIME code of an attached document (BT-125-1) is one the standard admits
+    METHODS br_cl_24.
+    "! The scheme of an electronic address (BT-34-1, BT-49-1) is one of the EAS list
+    METHODS br_cl_25.
+    "! The scheme of a deliver-to location identifier (BT-71-1) is one of ISO 6523 ICD
+    METHODS br_cl_26.
+
+    "! A code that is not in its list: a finding - nothing for an empty code
+    METHODS code
+      IMPORTING
+        list TYPE string
+        code TYPE string
+        rule TYPE string
+        term TYPE string
+        path TYPE string.
+
     "! True when the VAT identifier starts with the code of a country (or EL, Greece)
     CLASS-METHODS has_country_prefix
       IMPORTING
@@ -261,6 +316,28 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
     lo_rule->br_co_24( ).
     lo_rule->br_co_25( ).
     lo_rule->br_co_26( ).
+    lo_rule->br_cl_01( ).
+    lo_rule->br_cl_04( ).
+    lo_rule->br_cl_05( ).
+    lo_rule->br_cl_06( ).
+    lo_rule->br_cl_07( ).
+    lo_rule->br_cl_08( ).
+    lo_rule->br_cl_10( ).
+    lo_rule->br_cl_11( ).
+    lo_rule->br_cl_13( ).
+    lo_rule->br_cl_14( ).
+    lo_rule->br_cl_15( ).
+    lo_rule->br_cl_16( ).
+    lo_rule->br_cl_17( ).
+    lo_rule->br_cl_18( ).
+    lo_rule->br_cl_19( ).
+    lo_rule->br_cl_20( ).
+    lo_rule->br_cl_21( ).
+    lo_rule->br_cl_22( ).
+    lo_rule->br_cl_23( ).
+    lo_rule->br_cl_24( ).
+    lo_rule->br_cl_25( ).
+    lo_rule->br_cl_26( ).
 
     result = lo_rule->mt_finding.
 
@@ -910,6 +987,239 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
       add( rule = `BR-CO-26` term = `BT-31` path = `SELLER-VAT_ID`
            text = `The seller has no identifier, no legal registration identifier and no VAT identifier.` ).
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD code.
+
+    IF code IS NOT INITIAL AND zabaputil_cl_util_einv_code=>exists( list = list code = code ) = abap_false.
+      add( rule = rule term = term path = path text = |The code { code } is not one of the list it is taken from.| ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD br_cl_01.
+
+    code( list = zabaputil_cl_util_einv_code=>list-document_type code = ms_invoice-type_code rule = `BR-CL-01` term = `BT-3` path = `TYPE_CODE` ).
+
+  ENDMETHOD.
+
+  METHOD br_cl_04.
+
+    code( list = zabaputil_cl_util_einv_code=>list-currency code = ms_invoice-currency rule = `BR-CL-04` term = `BT-5` path = `CURRENCY` ).
+
+  ENDMETHOD.
+
+  METHOD br_cl_05.
+
+    code( list = zabaputil_cl_util_einv_code=>list-currency code = ms_invoice-tax_currency rule = `BR-CL-05` term = `BT-6` path = `TAX_CURRENCY` ).
+
+  ENDMETHOD.
+
+  METHOD br_cl_06.
+
+    code( list = zabaputil_cl_util_einv_code=>list-tax_point_code code = ms_invoice-tax_point_code
+          rule = `BR-CL-06` term = `BT-8` path = `TAX_POINT_CODE` ).
+
+  ENDMETHOD.
+
+  METHOD br_cl_07.
+
+    code( list = zabaputil_cl_util_einv_code=>list-object_scheme code = ms_invoice-object_id-scheme
+          rule = `BR-CL-07` term = `BT-18-1` path = `OBJECT_ID-SCHEME` ).
+    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
+      code( list = zabaputil_cl_util_einv_code=>list-object_scheme code = ls_line-object_id-scheme
+            rule = `BR-CL-07` term = `BT-128-1` path = |{ line_path( sy-tabix ) }-OBJECT_ID-SCHEME| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_cl_08.
+
+    LOOP AT ms_invoice-t_note INTO DATA(ls_note).
+      code( list = zabaputil_cl_util_einv_code=>list-note_subject code = ls_note-subject_code
+            rule = `BR-CL-08` term = `BT-21` path = |T_NOTE[{ sy-tabix }]-SUBJECT_CODE| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_cl_10.
+
+    DATA(lt_party) = VALUE string_table( ( `SELLER` ) ( `BUYER` ) ( `PAYEE` ) ).
+    DATA(lt_term) = VALUE string_table( ( `BT-29-1` ) ( `BT-46-1` ) ( `BT-60-1` ) ).
+    LOOP AT lt_party INTO DATA(lv_party).
+      DATA(lv_index) = sy-tabix.
+      DATA(lt_id) = SWITCH zabaputil_cl_util_einv=>ty_t_id( lv_index
+                      WHEN 1 THEN ms_invoice-seller-t_id
+                      WHEN 2 THEN ms_invoice-buyer-t_id
+                      ELSE ms_invoice-payee-t_id ).
+      LOOP AT lt_id INTO DATA(ls_id).
+        code( list = zabaputil_cl_util_einv_code=>list-identifier_scheme code = ls_id-scheme
+              rule = `BR-CL-10` term = lt_term[ lv_index ] path = |{ lv_party }-T_ID[{ sy-tabix }]-SCHEME| ).
+      ENDLOOP.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_cl_11.
+
+    code( list = zabaputil_cl_util_einv_code=>list-identifier_scheme code = ms_invoice-seller-legal_id-scheme
+          rule = `BR-CL-11` term = `BT-30-1` path = `SELLER-LEGAL_ID-SCHEME` ).
+    code( list = zabaputil_cl_util_einv_code=>list-identifier_scheme code = ms_invoice-buyer-legal_id-scheme
+          rule = `BR-CL-11` term = `BT-47-1` path = `BUYER-LEGAL_ID-SCHEME` ).
+    code( list = zabaputil_cl_util_einv_code=>list-identifier_scheme code = ms_invoice-payee-legal_id-scheme
+          rule = `BR-CL-11` term = `BT-61-1` path = `PAYEE-LEGAL_ID-SCHEME` ).
+
+  ENDMETHOD.
+
+  METHOD br_cl_13.
+
+    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
+      DATA(lv_line) = sy-tabix.
+      LOOP AT ls_line-t_classification INTO DATA(ls_class).
+        code( list = zabaputil_cl_util_einv_code=>list-classification code = ls_class-scheme rule = `BR-CL-13` term = `BT-158-1`
+              path = |{ line_path( lv_line ) }-T_CLASSIFICATION[{ sy-tabix }]-SCHEME| ).
+      ENDLOOP.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_cl_14.
+
+    code( list = zabaputil_cl_util_einv_code=>list-country code = ms_invoice-seller-address-country
+          rule = `BR-CL-14` term = `BT-40` path = `SELLER-ADDRESS-COUNTRY` ).
+    code( list = zabaputil_cl_util_einv_code=>list-country code = ms_invoice-buyer-address-country
+          rule = `BR-CL-14` term = `BT-55` path = `BUYER-ADDRESS-COUNTRY` ).
+    code( list = zabaputil_cl_util_einv_code=>list-country code = ms_invoice-tax_representative-address-country
+          rule = `BR-CL-14` term = `BT-69` path = `TAX_REPRESENTATIVE-ADDRESS-COUNTRY` ).
+    code( list = zabaputil_cl_util_einv_code=>list-country code = ms_invoice-delivery-address-country
+          rule = `BR-CL-14` term = `BT-80` path = `DELIVERY-ADDRESS-COUNTRY` ).
+
+  ENDMETHOD.
+
+  METHOD br_cl_15.
+
+    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
+      code( list = zabaputil_cl_util_einv_code=>list-country code = ls_line-origin_country
+            rule = `BR-CL-15` term = `BT-159` path = |{ line_path( sy-tabix ) }-ORIGIN_COUNTRY| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_cl_16.
+
+    code( list = zabaputil_cl_util_einv_code=>list-payment_means code = ms_invoice-payment-means_code
+          rule = `BR-CL-16` term = `BT-81` path = `PAYMENT-MEANS_CODE` ).
+
+  ENDMETHOD.
+
+  METHOD br_cl_17.
+
+    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge).
+      code( list = zabaputil_cl_util_einv_code=>list-vat_category code = ls_charge-vat_category rule = `BR-CL-17`
+            term = COND #( WHEN ls_charge-charge = abap_true THEN `BT-102` ELSE `BT-95` )
+            path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-VAT_CATEGORY| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_cl_18.
+
+    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
+      code( list = zabaputil_cl_util_einv_code=>list-vat_category code = ls_line-vat_category
+            rule = `BR-CL-18` term = `BT-151` path = |{ line_path( sy-tabix ) }-VAT_CATEGORY| ).
+    ENDLOOP.
+    LOOP AT ms_invoice-t_vat INTO DATA(ls_vat).
+      code( list = zabaputil_cl_util_einv_code=>list-vat_category code = ls_vat-category
+            rule = `BR-CL-18` term = `BT-118` path = |T_VAT[{ sy-tabix }]-CATEGORY| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_cl_19.
+
+    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge) WHERE charge = abap_false.
+      code( list = zabaputil_cl_util_einv_code=>list-allowance_reason code = ls_charge-reason_code
+            rule = `BR-CL-19` term = `BT-98` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON_CODE| ).
+    ENDLOOP.
+    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
+      DATA(lv_line) = sy-tabix.
+      LOOP AT ls_line-t_allowance_charge INTO DATA(ls_line_charge) WHERE charge = abap_false.
+        code( list = zabaputil_cl_util_einv_code=>list-allowance_reason code = ls_line_charge-reason_code rule = `BR-CL-19` term = `BT-140`
+              path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON_CODE| ).
+      ENDLOOP.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_cl_20.
+
+    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge) WHERE charge = abap_true.
+      code( list = zabaputil_cl_util_einv_code=>list-charge_reason code = ls_charge-reason_code
+            rule = `BR-CL-20` term = `BT-105` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON_CODE| ).
+    ENDLOOP.
+    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
+      DATA(lv_line) = sy-tabix.
+      LOOP AT ls_line-t_allowance_charge INTO DATA(ls_line_charge) WHERE charge = abap_true.
+        code( list = zabaputil_cl_util_einv_code=>list-charge_reason code = ls_line_charge-reason_code rule = `BR-CL-20` term = `BT-145`
+              path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON_CODE| ).
+      ENDLOOP.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_cl_21.
+
+    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
+      code( list = zabaputil_cl_util_einv_code=>list-identifier_scheme code = ls_line-standard_id-scheme
+            rule = `BR-CL-21` term = `BT-157-1` path = |{ line_path( sy-tabix ) }-STANDARD_ID-SCHEME| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_cl_22.
+
+    LOOP AT ms_invoice-t_vat INTO DATA(ls_vat).
+      code( list = zabaputil_cl_util_einv_code=>list-exemption_reason code = ls_vat-exemption_code
+            rule = `BR-CL-22` term = `BT-121` path = |T_VAT[{ sy-tabix }]-EXEMPTION_CODE| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_cl_23.
+
+    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
+      DATA(lv_line) = sy-tabix.
+      code( list = zabaputil_cl_util_einv_code=>list-unit code = ls_line-unit
+            rule = `BR-CL-23` term = `BT-130` path = |{ line_path( lv_line ) }-UNIT| ).
+      code( list = zabaputil_cl_util_einv_code=>list-unit code = ls_line-price_base_unit
+            rule = `BR-CL-23` term = `BT-150` path = |{ line_path( lv_line ) }-PRICE_BASE_UNIT| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_cl_24.
+
+    LOOP AT ms_invoice-t_attachment INTO DATA(ls_attachment).
+      code( list = zabaputil_cl_util_einv_code=>list-mime_code code = ls_attachment-mime_code
+            rule = `BR-CL-24` term = `BT-125-1` path = |T_ATTACHMENT[{ sy-tabix }]-MIME_CODE| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_cl_25.
+
+    code( list = zabaputil_cl_util_einv_code=>list-electronic_address_scheme code = ms_invoice-seller-electronic_address-scheme
+          rule = `BR-CL-25` term = `BT-34-1` path = `SELLER-ELECTRONIC_ADDRESS-SCHEME` ).
+    code( list = zabaputil_cl_util_einv_code=>list-electronic_address_scheme code = ms_invoice-buyer-electronic_address-scheme
+          rule = `BR-CL-25` term = `BT-49-1` path = `BUYER-ELECTRONIC_ADDRESS-SCHEME` ).
+
+  ENDMETHOD.
+
+  METHOD br_cl_26.
+
+    code( list = zabaputil_cl_util_einv_code=>list-identifier_scheme code = ms_invoice-delivery-location_id-scheme
+          rule = `BR-CL-26` term = `BT-71-1` path = `DELIVERY-LOCATION_ID-SCHEME` ).
 
   ENDMETHOD.
 

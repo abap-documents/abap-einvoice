@@ -20,6 +20,7 @@ CLASS ltcl_rule DEFINITION FINAL
     METHODS presence_other     FOR TESTING.
     METHODS conditions         FOR TESTING.
     METHODS calculations       FOR TESTING.
+    METHODS code_lists         FOR TESTING.
 
     "! The invoice breaks the rule - and that rule is reported
     CLASS-METHODS assert_breaks
@@ -353,6 +354,107 @@ CLASS ltcl_rule IMPLEMENTATION.
                                                vat_category = `S` vat_rate = 19 reason = `Discount` ) ).
     cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule=>check(
                                              zabaputil_cl_util_einv=>calculate( ls_invoice ) ) ).
+
+  ENDMETHOD.
+
+  METHOD code_lists.
+
+    DATA ls_invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+
+    ls_invoice = valid( ).
+    ls_invoice-type_code = `999`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-01` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-currency = `EURO`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-04` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-tax_currency = `ABC`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-05` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-tax_point_code = `3`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-06` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-object_id = VALUE #( id = `OBJ-9` scheme = `Q9Z` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-07` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_note = VALUE #( ( subject_code = `XYZ1` text = `Note` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-08` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-seller-t_id = VALUE #( ( id = `4000001123452` scheme = `9999` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-10` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-seller-legal_id = VALUE #( id = `HRB 12345` scheme = `HRB` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-11` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-t_classification = VALUE #( ( id = `42121500` scheme = `QQ` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-13` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-buyer-address-country = `XY`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-14` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-origin_country = `XY`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-15` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-payment-means_code = `999`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-16` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_true amount = 0 vat_category = `X` reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-17` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-vat_category = `X`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-18` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false amount = 0 vat_category = `S` vat_rate = 19 reason_code = `FC` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-19` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_true amount = 0 vat_category = `S` vat_rate = 19 reason_code = `95` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-20` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-standard_id = VALUE #( id = `4012345000009` scheme = `GTIN` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-21` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_vat[ 1 ]-exemption_code = `VATEX-XX`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-22` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-unit = `PIECE`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-23` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_attachment = VALUE #( ( id = `TS-1` mime_code = `application/zip` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-24` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-seller-electronic_address-scheme = `MAIL`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-25` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-delivery-location_id = VALUE #( id = `4000001987658` scheme = `GLN` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CL-26` ).
+
+    " a code of the list breaks none
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-unit = `H87`.
+    ls_invoice-seller-t_id = VALUE #( ( id = `4000001123452` scheme = `0088` ) ).
+    ls_invoice-t_note = VALUE #( ( subject_code = `AAI` text = `Note` ) ).
+    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule=>check( ls_invoice ) ).
 
   ENDMETHOD.
 

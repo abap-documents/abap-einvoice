@@ -51,6 +51,14 @@ round the amount silently - so the readers check them: an amount written with mo
 path being that of the element in the XML. `validate( xml )` (6.3) reports them with the
 findings of the rules.
 
+**The code lists (BR-CL).** Checked with `zabaputil_cl_util_einv_code=>exists( )`; an
+empty code is no finding (whether a code must be there is a rule of its own). BR-CL-03
+(the currency of an amount) has no method: an amount of the model is in BT-5 or, for
+BT-111, in BT-6 - BR-CL-04 and -05 check both. BT-8 is checked with the codes of CII the
+model holds (5, 29, 72). For the lists the BR-CL rules need beyond the nine of task 1.3
+the code lists class got `tax_point_code`, `object_scheme`, `note_subject`,
+`identifier_scheme`, `classification`, `exemption_reason` and `mime_code`.
+
 **Not decidable on data.** BR-CO-05 to BR-CO-08 ask that the reason code and the reason
 text of an allowance or a charge mean the same - no program can tell; they have no method.
 
@@ -325,7 +333,7 @@ Choices TODO.md left open, and what was taken.
   line) with a flag `charge`, as CII carries them. Quantities and unit prices take 6
   decimals, percentages 2.
 - **The code lists (1.3)**: the nine lists TODO 1.3 names (allowance and charge reasons
-  as two). The values are kept as text in one generated method per list and loaded into
+  as two); with task 6.1.4 seven more the rules of the group BR-CL check against. The values are kept as text in one generated method per list and loaded into
   a hashed table on the first `exists( )` for that list. An unknown list raises. Codes are
   compared case-sensitively, the name of the list is not.
 - **Writing CII (2.1)**: the XML is built as text, indented by two blanks, `\n` at the
