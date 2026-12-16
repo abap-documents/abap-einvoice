@@ -59,7 +59,7 @@ model holds (5, 29, 72). For the lists the BR-CL rules need beyond the nine of t
 the code lists class got `tax_point_code`, `object_scheme`, `note_subject`,
 `identifier_scheme`, `classification`, `exemption_reason` and `mime_code`.
 
-**The VAT rules per category.** S, Z, E, AE, K (BR-IC), G, O, L (BR-IG), M (BR-IP): rules
+**The VAT rules per category.** S, Z, E, AE, K (BR-IC), G, O, L (BR-AF), M (BR-AG): rules
 01 to 10 each, through shared helpers (`cat_breakdown`, `cat_identifiers`, `cat_rate`,
 `cat_taxable`, `cat_tax`, `cat_exemption`); BR-IC-11, -12, BR-O-11 to -14 and BR-B-01, -02
 (split payment) have methods of their own. Where the wording left room, this was taken:
@@ -95,6 +95,25 @@ XRECHNUNG when BT-24 names XRechnung, else EN 16931. `validate_invoice( invoice 
 fills an empty BT-24 from the profile (as `write( )` would) and runs the rules of EN 16931,
 for XRECHNUNG also those of XRechnung - and grades BR-CL-21 and BR-CL-23 as warnings there,
 as the custom levels of the XRechnung configuration do.
+
+**Graded as the reference validator grades.** The tax amount of a VAT breakdown row
+(BR-CO-17 and BR-S-09, BR-AF-09, BR-AG-09) is an error only when it is one unit of the
+currency or more off the rounded product - the validation artefacts of CEN accept less -
+and a warning when it is off by less but not the rounded product. BR-CO-25 is a warning:
+the artefacts of release 1.3.16 do not check it. BR-49 does not count BT-83 and BT-90 as
+payment instructions - in CII they stand outside the payment means.
+
+**The measure.** `.github/scripts/einvoice-measure.mjs` (in the workflow `einvoice_validate`)
+validates every XML instance of 3.3 below 2 MB with `validate( )` and with the KoSIT
+validator, in the profile of the validator's scenario (XRechnung or EN 16931; instances no
+scenario takes, and those of the extension or the CVD of XRechnung, are not measured), and
+compares the verdict - no error, or the validator's acceptance - and the rules that fired.
+The number is recorded in `.github/einvoice-measure.json`; the workflow fails when it falls
+below. **Raise it with every change that improves it.** Last result: **95 of 95** with the
+same verdict (XRechnung test suite `v2026-08-31`, ZUGFeRD corpus `031269e9`). The rules
+differ in one instance, both verdicts invalid: `zugferd-corpus/other/eicar.cii.xml` has
+empty `CountryID` elements - the validator reports BR-CL-14 and PEPPOL-EN16931-R008, the
+classes BR-09 and BR-11 (an empty element is no value in the model).
 
 **Not decidable on data.** BR-CO-05 to BR-CO-08 ask that the reason code and the reason
 text of an allowance or a charge mean the same - no program can tell; they have no method.
@@ -504,6 +523,11 @@ Choices TODO.md left open, and what was taken.
 - **UBL values from the instances**: `TaxScheme/ID` `FC` for BT-32 (29 instances of 3.3),
   `schemeID="SEPA"` for BT-90 and the card network `mapped-from-cii` (XRechnung test suite
   `v2026-08-31`), `#code#text` for BT-21 (XRechnung test suite, `01.01_comprehensive_test_ubl.xml`).
+- **Rule identifiers**: those of EN 16931 as the validation artefacts of CEN, release
+  `validation-1.3.16`, name them (`cii/schematron/abstract/EN16931-CII-model.sch`,
+  `codelist/EN16931-CII-codes.sch`) - the categories L and M are BR-AF and BR-AG there;
+  those of XRechnung as `XRechnung-CII-validation.xsl` of the configuration `v2026-08-31`
+  names them, with their flags (fatal, warning).
 - **Document type codes** 916 (an attachment, BG-24), 50 (BT-17), 130 (BT-18, BT-128) and
   the tax scheme identifiers `VA` (BT-31, BT-48, BT-63) and `FC` (BT-32): the XRechnung test
   instances `v2026-08-31` (`technical-cases/cius/01.0x_comprehensive_test_uncefact.xml`).

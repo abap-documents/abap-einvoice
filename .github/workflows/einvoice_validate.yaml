@@ -13,6 +13,10 @@ name: einvoice_validate
 # broken on purpose (one against the schema, one against a business rule) and
 # fails unless both reject them - the checks below cannot pass by accident.
 # The files and the reports are uploaded as the artifact einvoice-validate.
+#
+# Then the measure (task 6.4): every public test instance validated by the
+# classes and by the KoSIT validator; the workflow fails when the number of
+# instances with the same verdict falls below .github/einvoice-measure.json.
 
 on:
   push:
@@ -128,8 +132,29 @@ jobs:
           grep -q '<summary status="invalid"/>' "$(report "$xml")"
         done
 
+    # the measure: the verdict of the classes against that of the KoSIT validator,
+    # over the public test instances; fails when it falls below the number in
+    # .github/einvoice-measure.json
+    - name: The public test instances
+      run: |
+        node .github/scripts/test-instances.mjs "$RUNNER_TEMP/instances"
+        node .github/scripts/einvoice-measure.mjs prepare "$RUNNER_TEMP/instances" "$RUNNER_TEMP/measure/xml"
+
+    - name: The measure
+      run: |
+        tools="$RUNNER_TEMP/tools"
+        dir="$RUNNER_TEMP/measure"
+        mkdir -p "$dir/kosit"
+        # instances with an error are rejected - the exit code says nothing here
+        java -jar "$tools/kosit.jar" -s "$tools/xrechnung/scenarios.xml" -r "$tools/xrechnung" \
+          -o "$dir/kosit" "$dir"/xml/*.xml > "$dir/kosit.log" 2>&1 || true
+        tail -3 "$dir/kosit.log"
+        node .github/scripts/einvoice-measure.mjs compare "$dir/xml" "$dir/kosit" "$dir/differences.json"
+
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always()
       with:
         name: einvoice-validate
-        path: ${{ runner.temp }}/einvoice
+        path: |
+          ${{ runner.temp }}/einvoice
+          ${{ runner.temp }}/measure/differences.json
