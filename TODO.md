@@ -69,7 +69,9 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   rename check, the transpiled unit tests as `main` ships and after the downport, the push of
   the downport to the branch `702`, the lint of `702`. Every action pinned to a commit sha with
   the tag as a comment.
-  *Done when:* all workflows are green on a pull request.
+  *Done when:* all workflows that run on a pull request are green. `auto_downport` and
+  `ABAP_702` run only after a push to `main` (or to `702`) and cannot be checked on a pull
+  request.
 - [x] **0.3 The context class.** Take over `zabaputil_cl_util_einv_context` and
   `zabaputil_cx_util_einv_error` as copies from abap-util/technical-api, trimmed to the methods
   the classes here name - with `.github/scripts/vendor-context.mjs`, `.github/abap-util.json`
@@ -120,7 +122,9 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   - Document types in this task: invoice (380) and credit note (381).
 
   *Done when:* unit tests compare the XML of three invoices - minimal, with allowances and
-  charges, with several VAT rates - against expected files under `test/`.
+  charges, with several VAT rates - against expected files under `test/`. An ABAP unit test
+  cannot read a file of the repository (abapGit installs `src/` only): `npm run expected`
+  writes the files into the test class, and `npm test` fails when the two differ.
 - [x] **2.2 `zabaputil_cl_util_einv=>write( invoice syntax profile )`**: the facade; `syntax` is
   `CII` or `UBL` (UBL raises until 5.1), raises for an unknown profile.
 - [x] **2.3 The totals.** `zabaputil_cl_util_einv=>calculate( invoice )` fills line net amounts,
@@ -141,7 +145,10 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   *Done when:* the workflow is green, and a file broken on purpose in a test run makes it red.
 - [x] **3.3 The public test instances.** A script downloads the XRechnung test suite and the
   ZUGFeRD corpus at pinned versions into a folder that is ignored by git - they are not
-  committed. Later tasks read them from there.
+  committed. Later tasks read them from there. The XRechnung test suite holds valid
+  instances only; instances with a known error are in the ZUGFeRD corpus (and in the test
+  instances of the XRechnung validator configuration, Apache 2.0) - what 6.4 compares
+  verdicts on.
 
 ## 4 - Reading CII
 
