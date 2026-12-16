@@ -57,6 +57,8 @@ jobs:
       run: |
         tools="$RUNNER_TEMP/tools"
         mkdir -p "$tools/xrechnung"
+        # a download host may answer 429 or 503 for a while: curl tries again
+        curl() { command curl --retry 6 --retry-delay 20 "$@"; }
         curl -sSfL -o "$tools/kosit.jar" "https://repo1.maven.org/maven2/org/kosit/validator/$KOSIT_VERSION/validator-$KOSIT_VERSION-standalone.jar"
         echo "$KOSIT_SHA256  $tools/kosit.jar" | sha256sum -c -
         curl -sSfL -o "$tools/xrechnung.zip" "$XRECHNUNG_CONFIG_URL"
