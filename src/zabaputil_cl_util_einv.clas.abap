@@ -13,6 +13,33 @@ CLASS zabaputil_cl_util_einv DEFINITION
     "! The name of the package, for a caller that asks what is installed
     CONSTANTS product TYPE string VALUE `abap-einvoice`.
 
+    "! The syntaxes of write( )
+    CONSTANTS:
+      BEGIN OF syntaxes,
+        "! UN/CEFACT Cross Industry Invoice
+        cii TYPE string VALUE `CII`,
+        "! OASIS Universal Business Language
+        ubl TYPE string VALUE `UBL`,
+      END OF syntaxes.
+
+    "! The profiles of write( )
+    CONSTANTS:
+      BEGIN OF profiles,
+        "! EN 16931 - the core invoice of the European standard
+        en16931   TYPE string VALUE `EN 16931`,
+        "! XRechnung - the German CIUS of EN 16931
+        xrechnung TYPE string VALUE `XRECHNUNG`,
+      END OF profiles.
+
+    "! The document types of BT-3 the writers support
+    CONSTANTS:
+      BEGIN OF type_codes,
+        "! Commercial invoice
+        invoice     TYPE string VALUE `380`,
+        "! Credit note
+        credit_note TYPE string VALUE `381`,
+      END OF type_codes.
+
     "! An amount: 2 decimals
     TYPES ty_amount   TYPE p LENGTH 16 DECIMALS 2.
     "! A quantity: 6 decimals

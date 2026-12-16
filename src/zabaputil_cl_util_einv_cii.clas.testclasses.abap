@@ -1,0 +1,807 @@
+"! The sample invoices: the unit tests compare their XML with the expected files
+"! under test/cii/, .github/scripts/einvoice-validate.mjs writes them for the
+"! reference validators
+CLASS ltcl_samples DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+
+  PUBLIC SECTION.
+
+    TYPES:
+      BEGIN OF ty_s_sample,
+        "! The name of the file, without the extension
+        name    TYPE string,
+        profile TYPE string,
+        invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice,
+      END OF ty_s_sample.
+    TYPES ty_t_sample TYPE STANDARD TABLE OF ty_s_sample WITH EMPTY KEY.
+
+    "! Every sample, with the profile it is written in
+    CLASS-METHODS samples
+      RETURNING
+        VALUE(result) TYPE ty_t_sample.
+
+    "! The fields XRechnung asks for and one line - the smallest invoice it accepts
+    CLASS-METHODS minimal
+      RETURNING
+        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+
+    "! Allowances and charges on the lines and on the document, a price discount
+    CLASS-METHODS allowances_charges
+      RETURNING
+        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+
+    "! Lines at 19 %, at 7 % and exempt, a prepaid amount
+    CLASS-METHODS vat_rates
+      RETURNING
+        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+
+    "! The expected XML of a sample - generated from the file test/cii/&lt;name&gt;.xml
+    CLASS-METHODS expected
+      IMPORTING
+        name          TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+
+ENDCLASS.
+
+
+CLASS ltcl_samples IMPLEMENTATION.
+
+  METHOD samples.
+
+    result = VALUE #( profile = zabaputil_cl_util_einv=>profiles-xrechnung
+                      ( name = `minimal`            invoice = minimal( ) )
+                      ( name = `allowances-charges` invoice = allowances_charges( ) )
+                      ( name = `vat-rates`          invoice = vat_rates( ) ) ).
+
+  ENDMETHOD.
+
+  METHOD minimal.
+
+    result = VALUE #(
+      number          = `RE-2027-0001`
+      issue_date      = `20270115`
+      type_code       = zabaputil_cl_util_einv=>type_codes-invoice
+      currency        = `EUR`
+      due_date        = `20270214`
+      buyer_reference = `04011000-12345-34`
+      seller          = VALUE #(
+        name               = `ACME GmbH`
+        vat_id             = `DE123456789`
+        electronic_address = VALUE #( id = `invoice@acme.example` scheme = `EM` )
+        address            = VALUE #( line1 = `Example Street 1` city = `Berlin` post_code = `10115` country = `DE` )
+        contact            = VALUE #( name = `Accounts receivable` phone = `+49 30 1234567`
+                                      email = `ar@acme.example` ) )
+      buyer           = VALUE #(
+        name               = `Example AG`
+        electronic_address = VALUE #( id = `invoices@example.example` scheme = `EM` )
+        address            = VALUE #( line1 = `Sample Road 2` city = `Hamburg` post_code = `20095` country = `DE` ) )
+      delivery        = VALUE #( date = `20270110` )
+      payment         = VALUE #( means_code = `58`
+                                 t_account  = VALUE #( ( id = `DE91100000000123456789` ) )
+                                 terms      = `Payable within 30 days net` )
+      totals          = VALUE #( line_total = `1200.00` net_total = `1200.00` vat_total = `228.00`
+                                 gross_total = `1428.00` due = `1428.00` )
+      t_vat           = VALUE #( ( taxable_amount = `1200.00` tax_amount = `228.00` category = `S` rate = 19 ) )
+      t_line          = VALUE #( ( id = `1` name = `Pump` quantity = 12 unit = `C62` net_price = `100.00`
+                                   net_amount = `1200.00` vat_category = `S` vat_rate = 19 ) ) ).
+
+  ENDMETHOD.
+
+  METHOD allowances_charges.
+
+    result = minimal( ).
+    result-number = `RE-2027-0002`.
+    result-t_line = VALUE #(
+      ( id = `1` name = `Screw M8` description = `Steel, zinc plated` seller_item_id = `S-M8`
+        quantity = 10 unit = `H87` gross_price = `52.00` price_discount = `2.00` net_price = `50.00`
+        t_allowance_charge = VALUE #( ( charge = abap_false amount = `25.00` base_amount = `500.00` percent = 5
+                                        reason = `Volume discount` reason_code = `95` ) )
+        net_amount = `475.00` vat_category = `S` vat_rate = 19 )
+      ( id = `2` name = `Assembly` quantity = 2 unit = `HUR` net_price = `120.00`
+        t_allowance_charge = VALUE #( ( charge = abap_true amount = `10.00` reason = `Travel` reason_code = `ABK` ) )
+        net_amount = `250.00` vat_category = `S` vat_rate = 19 ) ).
+    result-t_allowance_charge = VALUE #(
+      ( charge = abap_false amount = `72.50` base_amount = `725.00` percent = 10 vat_category = `S` vat_rate = 19
+        reason = `Discount` reason_code = `95` )
+      ( charge = abap_true amount = `15.00` vat_category = `S` vat_rate = 19 reason = `Freight` reason_code = `FC` ) ).
+    result-totals = VALUE #( line_total = `725.00` allowance_total = `72.50` charge_total = `15.00`
+                             net_total = `667.50` vat_total = `126.83` gross_total = `794.33` due = `794.33` ).
+    result-t_vat = VALUE #( ( taxable_amount = `667.50` tax_amount = `126.83` category = `S` rate = 19 ) ).
+
+  ENDMETHOD.
+
+  METHOD vat_rates.
+
+    result = minimal( ).
+    result-number = `RE-2027-0003`.
+    result-t_line = VALUE #(
+      ( id = `1` name = `Pump` quantity = 1 unit = `C62` net_price = `100.00`
+        net_amount = `100.00` vat_category = `S` vat_rate = 19 )
+      ( id = `2` name = `Manual` quantity = 3 unit = `C62` net_price = `20.00`
+        net_amount = `60.00` vat_category = `S` vat_rate = 7 )
+      ( id = `3` name = `Training` quantity = 1 unit = `C62` net_price = `50.00`
+        net_amount = `50.00` vat_category = `E` vat_rate = 0 ) ).
+    result-t_vat = VALUE #(
+      ( taxable_amount = `100.00` tax_amount = `19.00` category = `S` rate = 19 )
+      ( taxable_amount = `60.00` tax_amount = `4.20` category = `S` rate = 7 )
+      ( taxable_amount = `50.00` tax_amount = `0.00` category = `E` rate = 0
+        exemption_reason = `Exempt training service` ) ).
+    result-totals = VALUE #( line_total = `210.00` net_total = `210.00` vat_total = `23.20`
+                             gross_total = `233.20` paid = `50.00` due = `183.20` ).
+
+  ENDMETHOD.
+
+  METHOD expected.
+
+    " BEGIN GENERATED - npm run expected writes this from test/cii/*.xml
+    CASE name.
+      WHEN `allowances-charges`.
+        result = `<?xml version="1.0" encoding="UTF-8"?>` && |\n|.
+        result = result && `<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:ram="urn:un:une`.
+        result = result && `ce:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100" xmlns:qdt="urn:un:unece:uncefact:data:standard`.
+        result = result && `:QualifiedDataType:100" xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">` && |\n|.
+        result = result && `  <rsm:ExchangedDocumentContext>` && |\n|.
+        result = result && `    <ram:BusinessProcessSpecifiedDocumentContextParameter>` && |\n|.
+        result = result && `      <ram:ID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</ram:ID>` && |\n|.
+        result = result && `    </ram:BusinessProcessSpecifiedDocumentContextParameter>` && |\n|.
+        result = result && `    <ram:GuidelineSpecifiedDocumentContextParameter>` && |\n|.
+        result = result && `      <ram:ID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</ram:ID>` && |\n|.
+        result = result && `    </ram:GuidelineSpecifiedDocumentContextParameter>` && |\n|.
+        result = result && `  </rsm:ExchangedDocumentContext>` && |\n|.
+        result = result && `  <rsm:ExchangedDocument>` && |\n|.
+        result = result && `    <ram:ID>RE-2027-0002</ram:ID>` && |\n|.
+        result = result && `    <ram:TypeCode>380</ram:TypeCode>` && |\n|.
+        result = result && `    <ram:IssueDateTime>` && |\n|.
+        result = result && `      <udt:DateTimeString format="102">20270115</udt:DateTimeString>` && |\n|.
+        result = result && `    </ram:IssueDateTime>` && |\n|.
+        result = result && `  </rsm:ExchangedDocument>` && |\n|.
+        result = result && `  <rsm:SupplyChainTradeTransaction>` && |\n|.
+        result = result && `    <ram:IncludedSupplyChainTradeLineItem>` && |\n|.
+        result = result && `      <ram:AssociatedDocumentLineDocument>` && |\n|.
+        result = result && `        <ram:LineID>1</ram:LineID>` && |\n|.
+        result = result && `      </ram:AssociatedDocumentLineDocument>` && |\n|.
+        result = result && `      <ram:SpecifiedTradeProduct>` && |\n|.
+        result = result && `        <ram:SellerAssignedID>S-M8</ram:SellerAssignedID>` && |\n|.
+        result = result && `        <ram:Name>Screw M8</ram:Name>` && |\n|.
+        result = result && `        <ram:Description>Steel, zinc plated</ram:Description>` && |\n|.
+        result = result && `      </ram:SpecifiedTradeProduct>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeAgreement>` && |\n|.
+        result = result && `        <ram:GrossPriceProductTradePrice>` && |\n|.
+        result = result && `          <ram:ChargeAmount>52</ram:ChargeAmount>` && |\n|.
+        result = result && `          <ram:AppliedTradeAllowanceCharge>` && |\n|.
+        result = result && `            <ram:ChargeIndicator>` && |\n|.
+        result = result && `              <udt:Indicator>false</udt:Indicator>` && |\n|.
+        result = result && `            </ram:ChargeIndicator>` && |\n|.
+        result = result && `            <ram:ActualAmount>2</ram:ActualAmount>` && |\n|.
+        result = result && `          </ram:AppliedTradeAllowanceCharge>` && |\n|.
+        result = result && `        </ram:GrossPriceProductTradePrice>` && |\n|.
+        result = result && `        <ram:NetPriceProductTradePrice>` && |\n|.
+        result = result && `          <ram:ChargeAmount>50</ram:ChargeAmount>` && |\n|.
+        result = result && `        </ram:NetPriceProductTradePrice>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeAgreement>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeDelivery>` && |\n|.
+        result = result && `        <ram:BilledQuantity unitCode="H87">10</ram:BilledQuantity>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeDelivery>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeSettlement>` && |\n|.
+        result = result && `        <ram:ApplicableTradeTax>` && |\n|.
+        result = result && `          <ram:TypeCode>VAT</ram:TypeCode>` && |\n|.
+        result = result && `          <ram:CategoryCode>S</ram:CategoryCode>` && |\n|.
+        result = result && `          <ram:RateApplicablePercent>19</ram:RateApplicablePercent>` && |\n|.
+        result = result && `        </ram:ApplicableTradeTax>` && |\n|.
+        result = result && `        <ram:SpecifiedTradeAllowanceCharge>` && |\n|.
+        result = result && `          <ram:ChargeIndicator>` && |\n|.
+        result = result && `            <udt:Indicator>false</udt:Indicator>` && |\n|.
+        result = result && `          </ram:ChargeIndicator>` && |\n|.
+        result = result && `          <ram:CalculationPercent>5</ram:CalculationPercent>` && |\n|.
+        result = result && `          <ram:BasisAmount>500.00</ram:BasisAmount>` && |\n|.
+        result = result && `          <ram:ActualAmount>25.00</ram:ActualAmount>` && |\n|.
+        result = result && `          <ram:ReasonCode>95</ram:ReasonCode>` && |\n|.
+        result = result && `          <ram:Reason>Volume discount</ram:Reason>` && |\n|.
+        result = result && `        </ram:SpecifiedTradeAllowanceCharge>` && |\n|.
+        result = result && `        <ram:SpecifiedTradeSettlementLineMonetarySummation>` && |\n|.
+        result = result && `          <ram:LineTotalAmount>475.00</ram:LineTotalAmount>` && |\n|.
+        result = result && `        </ram:SpecifiedTradeSettlementLineMonetarySummation>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeSettlement>` && |\n|.
+        result = result && `    </ram:IncludedSupplyChainTradeLineItem>` && |\n|.
+        result = result && `    <ram:IncludedSupplyChainTradeLineItem>` && |\n|.
+        result = result && `      <ram:AssociatedDocumentLineDocument>` && |\n|.
+        result = result && `        <ram:LineID>2</ram:LineID>` && |\n|.
+        result = result && `      </ram:AssociatedDocumentLineDocument>` && |\n|.
+        result = result && `      <ram:SpecifiedTradeProduct>` && |\n|.
+        result = result && `        <ram:Name>Assembly</ram:Name>` && |\n|.
+        result = result && `      </ram:SpecifiedTradeProduct>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeAgreement>` && |\n|.
+        result = result && `        <ram:NetPriceProductTradePrice>` && |\n|.
+        result = result && `          <ram:ChargeAmount>120</ram:ChargeAmount>` && |\n|.
+        result = result && `        </ram:NetPriceProductTradePrice>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeAgreement>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeDelivery>` && |\n|.
+        result = result && `        <ram:BilledQuantity unitCode="HUR">2</ram:BilledQuantity>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeDelivery>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeSettlement>` && |\n|.
+        result = result && `        <ram:ApplicableTradeTax>` && |\n|.
+        result = result && `          <ram:TypeCode>VAT</ram:TypeCode>` && |\n|.
+        result = result && `          <ram:CategoryCode>S</ram:CategoryCode>` && |\n|.
+        result = result && `          <ram:RateApplicablePercent>19</ram:RateApplicablePercent>` && |\n|.
+        result = result && `        </ram:ApplicableTradeTax>` && |\n|.
+        result = result && `        <ram:SpecifiedTradeAllowanceCharge>` && |\n|.
+        result = result && `          <ram:ChargeIndicator>` && |\n|.
+        result = result && `            <udt:Indicator>true</udt:Indicator>` && |\n|.
+        result = result && `          </ram:ChargeIndicator>` && |\n|.
+        result = result && `          <ram:ActualAmount>10.00</ram:ActualAmount>` && |\n|.
+        result = result && `          <ram:ReasonCode>ABK</ram:ReasonCode>` && |\n|.
+        result = result && `          <ram:Reason>Travel</ram:Reason>` && |\n|.
+        result = result && `        </ram:SpecifiedTradeAllowanceCharge>` && |\n|.
+        result = result && `        <ram:SpecifiedTradeSettlementLineMonetarySummation>` && |\n|.
+        result = result && `          <ram:LineTotalAmount>250.00</ram:LineTotalAmount>` && |\n|.
+        result = result && `        </ram:SpecifiedTradeSettlementLineMonetarySummation>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeSettlement>` && |\n|.
+        result = result && `    </ram:IncludedSupplyChainTradeLineItem>` && |\n|.
+        result = result && `    <ram:ApplicableHeaderTradeAgreement>` && |\n|.
+        result = result && `      <ram:BuyerReference>04011000-12345-34</ram:BuyerReference>` && |\n|.
+        result = result && `      <ram:SellerTradeParty>` && |\n|.
+        result = result && `        <ram:Name>ACME GmbH</ram:Name>` && |\n|.
+        result = result && `        <ram:DefinedTradeContact>` && |\n|.
+        result = result && `          <ram:PersonName>Accounts receivable</ram:PersonName>` && |\n|.
+        result = result && `          <ram:TelephoneUniversalCommunication>` && |\n|.
+        result = result && `            <ram:CompleteNumber>+49 30 1234567</ram:CompleteNumber>` && |\n|.
+        result = result && `          </ram:TelephoneUniversalCommunication>` && |\n|.
+        result = result && `          <ram:EmailURIUniversalCommunication>` && |\n|.
+        result = result && `            <ram:URIID>ar@acme.example</ram:URIID>` && |\n|.
+        result = result && `          </ram:EmailURIUniversalCommunication>` && |\n|.
+        result = result && `        </ram:DefinedTradeContact>` && |\n|.
+        result = result && `        <ram:PostalTradeAddress>` && |\n|.
+        result = result && `          <ram:PostcodeCode>10115</ram:PostcodeCode>` && |\n|.
+        result = result && `          <ram:LineOne>Example Street 1</ram:LineOne>` && |\n|.
+        result = result && `          <ram:CityName>Berlin</ram:CityName>` && |\n|.
+        result = result && `          <ram:CountryID>DE</ram:CountryID>` && |\n|.
+        result = result && `        </ram:PostalTradeAddress>` && |\n|.
+        result = result && `        <ram:URIUniversalCommunication>` && |\n|.
+        result = result && `          <ram:URIID schemeID="EM">invoice@acme.example</ram:URIID>` && |\n|.
+        result = result && `        </ram:URIUniversalCommunication>` && |\n|.
+        result = result && `        <ram:SpecifiedTaxRegistration>` && |\n|.
+        result = result && `          <ram:ID schemeID="VA">DE123456789</ram:ID>` && |\n|.
+        result = result && `        </ram:SpecifiedTaxRegistration>` && |\n|.
+        result = result && `      </ram:SellerTradeParty>` && |\n|.
+        result = result && `      <ram:BuyerTradeParty>` && |\n|.
+        result = result && `        <ram:Name>Example AG</ram:Name>` && |\n|.
+        result = result && `        <ram:PostalTradeAddress>` && |\n|.
+        result = result && `          <ram:PostcodeCode>20095</ram:PostcodeCode>` && |\n|.
+        result = result && `          <ram:LineOne>Sample Road 2</ram:LineOne>` && |\n|.
+        result = result && `          <ram:CityName>Hamburg</ram:CityName>` && |\n|.
+        result = result && `          <ram:CountryID>DE</ram:CountryID>` && |\n|.
+        result = result && `        </ram:PostalTradeAddress>` && |\n|.
+        result = result && `        <ram:URIUniversalCommunication>` && |\n|.
+        result = result && `          <ram:URIID schemeID="EM">invoices@example.example</ram:URIID>` && |\n|.
+        result = result && `        </ram:URIUniversalCommunication>` && |\n|.
+        result = result && `      </ram:BuyerTradeParty>` && |\n|.
+        result = result && `    </ram:ApplicableHeaderTradeAgreement>` && |\n|.
+        result = result && `    <ram:ApplicableHeaderTradeDelivery>` && |\n|.
+        result = result && `      <ram:ActualDeliverySupplyChainEvent>` && |\n|.
+        result = result && `        <ram:OccurrenceDateTime>` && |\n|.
+        result = result && `          <udt:DateTimeString format="102">20270110</udt:DateTimeString>` && |\n|.
+        result = result && `        </ram:OccurrenceDateTime>` && |\n|.
+        result = result && `      </ram:ActualDeliverySupplyChainEvent>` && |\n|.
+        result = result && `    </ram:ApplicableHeaderTradeDelivery>` && |\n|.
+        result = result && `    <ram:ApplicableHeaderTradeSettlement>` && |\n|.
+        result = result && `      <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>` && |\n|.
+        result = result && `      <ram:SpecifiedTradeSettlementPaymentMeans>` && |\n|.
+        result = result && `        <ram:TypeCode>58</ram:TypeCode>` && |\n|.
+        result = result && `        <ram:PayeePartyCreditorFinancialAccount>` && |\n|.
+        result = result && `          <ram:IBANID>DE91100000000123456789</ram:IBANID>` && |\n|.
+        result = result && `        </ram:PayeePartyCreditorFinancialAccount>` && |\n|.
+        result = result && `      </ram:SpecifiedTradeSettlementPaymentMeans>` && |\n|.
+        result = result && `      <ram:ApplicableTradeTax>` && |\n|.
+        result = result && `        <ram:CalculatedAmount>126.83</ram:CalculatedAmount>` && |\n|.
+        result = result && `        <ram:TypeCode>VAT</ram:TypeCode>` && |\n|.
+        result = result && `        <ram:BasisAmount>667.50</ram:BasisAmount>` && |\n|.
+        result = result && `        <ram:CategoryCode>S</ram:CategoryCode>` && |\n|.
+        result = result && `        <ram:RateApplicablePercent>19</ram:RateApplicablePercent>` && |\n|.
+        result = result && `      </ram:ApplicableTradeTax>` && |\n|.
+        result = result && `      <ram:SpecifiedTradeAllowanceCharge>` && |\n|.
+        result = result && `        <ram:ChargeIndicator>` && |\n|.
+        result = result && `          <udt:Indicator>false</udt:Indicator>` && |\n|.
+        result = result && `        </ram:ChargeIndicator>` && |\n|.
+        result = result && `        <ram:CalculationPercent>10</ram:CalculationPercent>` && |\n|.
+        result = result && `        <ram:BasisAmount>725.00</ram:BasisAmount>` && |\n|.
+        result = result && `        <ram:ActualAmount>72.50</ram:ActualAmount>` && |\n|.
+        result = result && `        <ram:ReasonCode>95</ram:ReasonCode>` && |\n|.
+        result = result && `        <ram:Reason>Discount</ram:Reason>` && |\n|.
+        result = result && `        <ram:CategoryTradeTax>` && |\n|.
+        result = result && `          <ram:TypeCode>VAT</ram:TypeCode>` && |\n|.
+        result = result && `          <ram:CategoryCode>S</ram:CategoryCode>` && |\n|.
+        result = result && `          <ram:RateApplicablePercent>19</ram:RateApplicablePercent>` && |\n|.
+        result = result && `        </ram:CategoryTradeTax>` && |\n|.
+        result = result && `      </ram:SpecifiedTradeAllowanceCharge>` && |\n|.
+        result = result && `      <ram:SpecifiedTradeAllowanceCharge>` && |\n|.
+        result = result && `        <ram:ChargeIndicator>` && |\n|.
+        result = result && `          <udt:Indicator>true</udt:Indicator>` && |\n|.
+        result = result && `        </ram:ChargeIndicator>` && |\n|.
+        result = result && `        <ram:ActualAmount>15.00</ram:ActualAmount>` && |\n|.
+        result = result && `        <ram:ReasonCode>FC</ram:ReasonCode>` && |\n|.
+        result = result && `        <ram:Reason>Freight</ram:Reason>` && |\n|.
+        result = result && `        <ram:CategoryTradeTax>` && |\n|.
+        result = result && `          <ram:TypeCode>VAT</ram:TypeCode>` && |\n|.
+        result = result && `          <ram:CategoryCode>S</ram:CategoryCode>` && |\n|.
+        result = result && `          <ram:RateApplicablePercent>19</ram:RateApplicablePercent>` && |\n|.
+        result = result && `        </ram:CategoryTradeTax>` && |\n|.
+        result = result && `      </ram:SpecifiedTradeAllowanceCharge>` && |\n|.
+        result = result && `      <ram:SpecifiedTradePaymentTerms>` && |\n|.
+        result = result && `        <ram:Description>Payable within 30 days net</ram:Description>` && |\n|.
+        result = result && `        <ram:DueDateDateTime>` && |\n|.
+        result = result && `          <udt:DateTimeString format="102">20270214</udt:DateTimeString>` && |\n|.
+        result = result && `        </ram:DueDateDateTime>` && |\n|.
+        result = result && `      </ram:SpecifiedTradePaymentTerms>` && |\n|.
+        result = result && `      <ram:SpecifiedTradeSettlementHeaderMonetarySummation>` && |\n|.
+        result = result && `        <ram:LineTotalAmount>725.00</ram:LineTotalAmount>` && |\n|.
+        result = result && `        <ram:ChargeTotalAmount>15.00</ram:ChargeTotalAmount>` && |\n|.
+        result = result && `        <ram:AllowanceTotalAmount>72.50</ram:AllowanceTotalAmount>` && |\n|.
+        result = result && `        <ram:TaxBasisTotalAmount>667.50</ram:TaxBasisTotalAmount>` && |\n|.
+        result = result && `        <ram:TaxTotalAmount currencyID="EUR">126.83</ram:TaxTotalAmount>` && |\n|.
+        result = result && `        <ram:GrandTotalAmount>794.33</ram:GrandTotalAmount>` && |\n|.
+        result = result && `        <ram:DuePayableAmount>794.33</ram:DuePayableAmount>` && |\n|.
+        result = result && `      </ram:SpecifiedTradeSettlementHeaderMonetarySummation>` && |\n|.
+        result = result && `    </ram:ApplicableHeaderTradeSettlement>` && |\n|.
+        result = result && `  </rsm:SupplyChainTradeTransaction>` && |\n|.
+        result = result && `</rsm:CrossIndustryInvoice>` && |\n|.
+      WHEN `minimal`.
+        result = `<?xml version="1.0" encoding="UTF-8"?>` && |\n|.
+        result = result && `<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:ram="urn:un:une`.
+        result = result && `ce:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100" xmlns:qdt="urn:un:unece:uncefact:data:standard`.
+        result = result && `:QualifiedDataType:100" xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">` && |\n|.
+        result = result && `  <rsm:ExchangedDocumentContext>` && |\n|.
+        result = result && `    <ram:BusinessProcessSpecifiedDocumentContextParameter>` && |\n|.
+        result = result && `      <ram:ID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</ram:ID>` && |\n|.
+        result = result && `    </ram:BusinessProcessSpecifiedDocumentContextParameter>` && |\n|.
+        result = result && `    <ram:GuidelineSpecifiedDocumentContextParameter>` && |\n|.
+        result = result && `      <ram:ID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</ram:ID>` && |\n|.
+        result = result && `    </ram:GuidelineSpecifiedDocumentContextParameter>` && |\n|.
+        result = result && `  </rsm:ExchangedDocumentContext>` && |\n|.
+        result = result && `  <rsm:ExchangedDocument>` && |\n|.
+        result = result && `    <ram:ID>RE-2027-0001</ram:ID>` && |\n|.
+        result = result && `    <ram:TypeCode>380</ram:TypeCode>` && |\n|.
+        result = result && `    <ram:IssueDateTime>` && |\n|.
+        result = result && `      <udt:DateTimeString format="102">20270115</udt:DateTimeString>` && |\n|.
+        result = result && `    </ram:IssueDateTime>` && |\n|.
+        result = result && `  </rsm:ExchangedDocument>` && |\n|.
+        result = result && `  <rsm:SupplyChainTradeTransaction>` && |\n|.
+        result = result && `    <ram:IncludedSupplyChainTradeLineItem>` && |\n|.
+        result = result && `      <ram:AssociatedDocumentLineDocument>` && |\n|.
+        result = result && `        <ram:LineID>1</ram:LineID>` && |\n|.
+        result = result && `      </ram:AssociatedDocumentLineDocument>` && |\n|.
+        result = result && `      <ram:SpecifiedTradeProduct>` && |\n|.
+        result = result && `        <ram:Name>Pump</ram:Name>` && |\n|.
+        result = result && `      </ram:SpecifiedTradeProduct>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeAgreement>` && |\n|.
+        result = result && `        <ram:NetPriceProductTradePrice>` && |\n|.
+        result = result && `          <ram:ChargeAmount>100</ram:ChargeAmount>` && |\n|.
+        result = result && `        </ram:NetPriceProductTradePrice>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeAgreement>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeDelivery>` && |\n|.
+        result = result && `        <ram:BilledQuantity unitCode="C62">12</ram:BilledQuantity>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeDelivery>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeSettlement>` && |\n|.
+        result = result && `        <ram:ApplicableTradeTax>` && |\n|.
+        result = result && `          <ram:TypeCode>VAT</ram:TypeCode>` && |\n|.
+        result = result && `          <ram:CategoryCode>S</ram:CategoryCode>` && |\n|.
+        result = result && `          <ram:RateApplicablePercent>19</ram:RateApplicablePercent>` && |\n|.
+        result = result && `        </ram:ApplicableTradeTax>` && |\n|.
+        result = result && `        <ram:SpecifiedTradeSettlementLineMonetarySummation>` && |\n|.
+        result = result && `          <ram:LineTotalAmount>1200.00</ram:LineTotalAmount>` && |\n|.
+        result = result && `        </ram:SpecifiedTradeSettlementLineMonetarySummation>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeSettlement>` && |\n|.
+        result = result && `    </ram:IncludedSupplyChainTradeLineItem>` && |\n|.
+        result = result && `    <ram:ApplicableHeaderTradeAgreement>` && |\n|.
+        result = result && `      <ram:BuyerReference>04011000-12345-34</ram:BuyerReference>` && |\n|.
+        result = result && `      <ram:SellerTradeParty>` && |\n|.
+        result = result && `        <ram:Name>ACME GmbH</ram:Name>` && |\n|.
+        result = result && `        <ram:DefinedTradeContact>` && |\n|.
+        result = result && `          <ram:PersonName>Accounts receivable</ram:PersonName>` && |\n|.
+        result = result && `          <ram:TelephoneUniversalCommunication>` && |\n|.
+        result = result && `            <ram:CompleteNumber>+49 30 1234567</ram:CompleteNumber>` && |\n|.
+        result = result && `          </ram:TelephoneUniversalCommunication>` && |\n|.
+        result = result && `          <ram:EmailURIUniversalCommunication>` && |\n|.
+        result = result && `            <ram:URIID>ar@acme.example</ram:URIID>` && |\n|.
+        result = result && `          </ram:EmailURIUniversalCommunication>` && |\n|.
+        result = result && `        </ram:DefinedTradeContact>` && |\n|.
+        result = result && `        <ram:PostalTradeAddress>` && |\n|.
+        result = result && `          <ram:PostcodeCode>10115</ram:PostcodeCode>` && |\n|.
+        result = result && `          <ram:LineOne>Example Street 1</ram:LineOne>` && |\n|.
+        result = result && `          <ram:CityName>Berlin</ram:CityName>` && |\n|.
+        result = result && `          <ram:CountryID>DE</ram:CountryID>` && |\n|.
+        result = result && `        </ram:PostalTradeAddress>` && |\n|.
+        result = result && `        <ram:URIUniversalCommunication>` && |\n|.
+        result = result && `          <ram:URIID schemeID="EM">invoice@acme.example</ram:URIID>` && |\n|.
+        result = result && `        </ram:URIUniversalCommunication>` && |\n|.
+        result = result && `        <ram:SpecifiedTaxRegistration>` && |\n|.
+        result = result && `          <ram:ID schemeID="VA">DE123456789</ram:ID>` && |\n|.
+        result = result && `        </ram:SpecifiedTaxRegistration>` && |\n|.
+        result = result && `      </ram:SellerTradeParty>` && |\n|.
+        result = result && `      <ram:BuyerTradeParty>` && |\n|.
+        result = result && `        <ram:Name>Example AG</ram:Name>` && |\n|.
+        result = result && `        <ram:PostalTradeAddress>` && |\n|.
+        result = result && `          <ram:PostcodeCode>20095</ram:PostcodeCode>` && |\n|.
+        result = result && `          <ram:LineOne>Sample Road 2</ram:LineOne>` && |\n|.
+        result = result && `          <ram:CityName>Hamburg</ram:CityName>` && |\n|.
+        result = result && `          <ram:CountryID>DE</ram:CountryID>` && |\n|.
+        result = result && `        </ram:PostalTradeAddress>` && |\n|.
+        result = result && `        <ram:URIUniversalCommunication>` && |\n|.
+        result = result && `          <ram:URIID schemeID="EM">invoices@example.example</ram:URIID>` && |\n|.
+        result = result && `        </ram:URIUniversalCommunication>` && |\n|.
+        result = result && `      </ram:BuyerTradeParty>` && |\n|.
+        result = result && `    </ram:ApplicableHeaderTradeAgreement>` && |\n|.
+        result = result && `    <ram:ApplicableHeaderTradeDelivery>` && |\n|.
+        result = result && `      <ram:ActualDeliverySupplyChainEvent>` && |\n|.
+        result = result && `        <ram:OccurrenceDateTime>` && |\n|.
+        result = result && `          <udt:DateTimeString format="102">20270110</udt:DateTimeString>` && |\n|.
+        result = result && `        </ram:OccurrenceDateTime>` && |\n|.
+        result = result && `      </ram:ActualDeliverySupplyChainEvent>` && |\n|.
+        result = result && `    </ram:ApplicableHeaderTradeDelivery>` && |\n|.
+        result = result && `    <ram:ApplicableHeaderTradeSettlement>` && |\n|.
+        result = result && `      <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>` && |\n|.
+        result = result && `      <ram:SpecifiedTradeSettlementPaymentMeans>` && |\n|.
+        result = result && `        <ram:TypeCode>58</ram:TypeCode>` && |\n|.
+        result = result && `        <ram:PayeePartyCreditorFinancialAccount>` && |\n|.
+        result = result && `          <ram:IBANID>DE91100000000123456789</ram:IBANID>` && |\n|.
+        result = result && `        </ram:PayeePartyCreditorFinancialAccount>` && |\n|.
+        result = result && `      </ram:SpecifiedTradeSettlementPaymentMeans>` && |\n|.
+        result = result && `      <ram:ApplicableTradeTax>` && |\n|.
+        result = result && `        <ram:CalculatedAmount>228.00</ram:CalculatedAmount>` && |\n|.
+        result = result && `        <ram:TypeCode>VAT</ram:TypeCode>` && |\n|.
+        result = result && `        <ram:BasisAmount>1200.00</ram:BasisAmount>` && |\n|.
+        result = result && `        <ram:CategoryCode>S</ram:CategoryCode>` && |\n|.
+        result = result && `        <ram:RateApplicablePercent>19</ram:RateApplicablePercent>` && |\n|.
+        result = result && `      </ram:ApplicableTradeTax>` && |\n|.
+        result = result && `      <ram:SpecifiedTradePaymentTerms>` && |\n|.
+        result = result && `        <ram:Description>Payable within 30 days net</ram:Description>` && |\n|.
+        result = result && `        <ram:DueDateDateTime>` && |\n|.
+        result = result && `          <udt:DateTimeString format="102">20270214</udt:DateTimeString>` && |\n|.
+        result = result && `        </ram:DueDateDateTime>` && |\n|.
+        result = result && `      </ram:SpecifiedTradePaymentTerms>` && |\n|.
+        result = result && `      <ram:SpecifiedTradeSettlementHeaderMonetarySummation>` && |\n|.
+        result = result && `        <ram:LineTotalAmount>1200.00</ram:LineTotalAmount>` && |\n|.
+        result = result && `        <ram:TaxBasisTotalAmount>1200.00</ram:TaxBasisTotalAmount>` && |\n|.
+        result = result && `        <ram:TaxTotalAmount currencyID="EUR">228.00</ram:TaxTotalAmount>` && |\n|.
+        result = result && `        <ram:GrandTotalAmount>1428.00</ram:GrandTotalAmount>` && |\n|.
+        result = result && `        <ram:DuePayableAmount>1428.00</ram:DuePayableAmount>` && |\n|.
+        result = result && `      </ram:SpecifiedTradeSettlementHeaderMonetarySummation>` && |\n|.
+        result = result && `    </ram:ApplicableHeaderTradeSettlement>` && |\n|.
+        result = result && `  </rsm:SupplyChainTradeTransaction>` && |\n|.
+        result = result && `</rsm:CrossIndustryInvoice>` && |\n|.
+      WHEN `vat-rates`.
+        result = `<?xml version="1.0" encoding="UTF-8"?>` && |\n|.
+        result = result && `<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:ram="urn:un:une`.
+        result = result && `ce:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100" xmlns:qdt="urn:un:unece:uncefact:data:standard`.
+        result = result && `:QualifiedDataType:100" xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">` && |\n|.
+        result = result && `  <rsm:ExchangedDocumentContext>` && |\n|.
+        result = result && `    <ram:BusinessProcessSpecifiedDocumentContextParameter>` && |\n|.
+        result = result && `      <ram:ID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</ram:ID>` && |\n|.
+        result = result && `    </ram:BusinessProcessSpecifiedDocumentContextParameter>` && |\n|.
+        result = result && `    <ram:GuidelineSpecifiedDocumentContextParameter>` && |\n|.
+        result = result && `      <ram:ID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</ram:ID>` && |\n|.
+        result = result && `    </ram:GuidelineSpecifiedDocumentContextParameter>` && |\n|.
+        result = result && `  </rsm:ExchangedDocumentContext>` && |\n|.
+        result = result && `  <rsm:ExchangedDocument>` && |\n|.
+        result = result && `    <ram:ID>RE-2027-0003</ram:ID>` && |\n|.
+        result = result && `    <ram:TypeCode>380</ram:TypeCode>` && |\n|.
+        result = result && `    <ram:IssueDateTime>` && |\n|.
+        result = result && `      <udt:DateTimeString format="102">20270115</udt:DateTimeString>` && |\n|.
+        result = result && `    </ram:IssueDateTime>` && |\n|.
+        result = result && `  </rsm:ExchangedDocument>` && |\n|.
+        result = result && `  <rsm:SupplyChainTradeTransaction>` && |\n|.
+        result = result && `    <ram:IncludedSupplyChainTradeLineItem>` && |\n|.
+        result = result && `      <ram:AssociatedDocumentLineDocument>` && |\n|.
+        result = result && `        <ram:LineID>1</ram:LineID>` && |\n|.
+        result = result && `      </ram:AssociatedDocumentLineDocument>` && |\n|.
+        result = result && `      <ram:SpecifiedTradeProduct>` && |\n|.
+        result = result && `        <ram:Name>Pump</ram:Name>` && |\n|.
+        result = result && `      </ram:SpecifiedTradeProduct>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeAgreement>` && |\n|.
+        result = result && `        <ram:NetPriceProductTradePrice>` && |\n|.
+        result = result && `          <ram:ChargeAmount>100</ram:ChargeAmount>` && |\n|.
+        result = result && `        </ram:NetPriceProductTradePrice>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeAgreement>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeDelivery>` && |\n|.
+        result = result && `        <ram:BilledQuantity unitCode="C62">1</ram:BilledQuantity>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeDelivery>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeSettlement>` && |\n|.
+        result = result && `        <ram:ApplicableTradeTax>` && |\n|.
+        result = result && `          <ram:TypeCode>VAT</ram:TypeCode>` && |\n|.
+        result = result && `          <ram:CategoryCode>S</ram:CategoryCode>` && |\n|.
+        result = result && `          <ram:RateApplicablePercent>19</ram:RateApplicablePercent>` && |\n|.
+        result = result && `        </ram:ApplicableTradeTax>` && |\n|.
+        result = result && `        <ram:SpecifiedTradeSettlementLineMonetarySummation>` && |\n|.
+        result = result && `          <ram:LineTotalAmount>100.00</ram:LineTotalAmount>` && |\n|.
+        result = result && `        </ram:SpecifiedTradeSettlementLineMonetarySummation>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeSettlement>` && |\n|.
+        result = result && `    </ram:IncludedSupplyChainTradeLineItem>` && |\n|.
+        result = result && `    <ram:IncludedSupplyChainTradeLineItem>` && |\n|.
+        result = result && `      <ram:AssociatedDocumentLineDocument>` && |\n|.
+        result = result && `        <ram:LineID>2</ram:LineID>` && |\n|.
+        result = result && `      </ram:AssociatedDocumentLineDocument>` && |\n|.
+        result = result && `      <ram:SpecifiedTradeProduct>` && |\n|.
+        result = result && `        <ram:Name>Manual</ram:Name>` && |\n|.
+        result = result && `      </ram:SpecifiedTradeProduct>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeAgreement>` && |\n|.
+        result = result && `        <ram:NetPriceProductTradePrice>` && |\n|.
+        result = result && `          <ram:ChargeAmount>20</ram:ChargeAmount>` && |\n|.
+        result = result && `        </ram:NetPriceProductTradePrice>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeAgreement>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeDelivery>` && |\n|.
+        result = result && `        <ram:BilledQuantity unitCode="C62">3</ram:BilledQuantity>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeDelivery>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeSettlement>` && |\n|.
+        result = result && `        <ram:ApplicableTradeTax>` && |\n|.
+        result = result && `          <ram:TypeCode>VAT</ram:TypeCode>` && |\n|.
+        result = result && `          <ram:CategoryCode>S</ram:CategoryCode>` && |\n|.
+        result = result && `          <ram:RateApplicablePercent>7</ram:RateApplicablePercent>` && |\n|.
+        result = result && `        </ram:ApplicableTradeTax>` && |\n|.
+        result = result && `        <ram:SpecifiedTradeSettlementLineMonetarySummation>` && |\n|.
+        result = result && `          <ram:LineTotalAmount>60.00</ram:LineTotalAmount>` && |\n|.
+        result = result && `        </ram:SpecifiedTradeSettlementLineMonetarySummation>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeSettlement>` && |\n|.
+        result = result && `    </ram:IncludedSupplyChainTradeLineItem>` && |\n|.
+        result = result && `    <ram:IncludedSupplyChainTradeLineItem>` && |\n|.
+        result = result && `      <ram:AssociatedDocumentLineDocument>` && |\n|.
+        result = result && `        <ram:LineID>3</ram:LineID>` && |\n|.
+        result = result && `      </ram:AssociatedDocumentLineDocument>` && |\n|.
+        result = result && `      <ram:SpecifiedTradeProduct>` && |\n|.
+        result = result && `        <ram:Name>Training</ram:Name>` && |\n|.
+        result = result && `      </ram:SpecifiedTradeProduct>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeAgreement>` && |\n|.
+        result = result && `        <ram:NetPriceProductTradePrice>` && |\n|.
+        result = result && `          <ram:ChargeAmount>50</ram:ChargeAmount>` && |\n|.
+        result = result && `        </ram:NetPriceProductTradePrice>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeAgreement>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeDelivery>` && |\n|.
+        result = result && `        <ram:BilledQuantity unitCode="C62">1</ram:BilledQuantity>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeDelivery>` && |\n|.
+        result = result && `      <ram:SpecifiedLineTradeSettlement>` && |\n|.
+        result = result && `        <ram:ApplicableTradeTax>` && |\n|.
+        result = result && `          <ram:TypeCode>VAT</ram:TypeCode>` && |\n|.
+        result = result && `          <ram:CategoryCode>E</ram:CategoryCode>` && |\n|.
+        result = result && `          <ram:RateApplicablePercent>0</ram:RateApplicablePercent>` && |\n|.
+        result = result && `        </ram:ApplicableTradeTax>` && |\n|.
+        result = result && `        <ram:SpecifiedTradeSettlementLineMonetarySummation>` && |\n|.
+        result = result && `          <ram:LineTotalAmount>50.00</ram:LineTotalAmount>` && |\n|.
+        result = result && `        </ram:SpecifiedTradeSettlementLineMonetarySummation>` && |\n|.
+        result = result && `      </ram:SpecifiedLineTradeSettlement>` && |\n|.
+        result = result && `    </ram:IncludedSupplyChainTradeLineItem>` && |\n|.
+        result = result && `    <ram:ApplicableHeaderTradeAgreement>` && |\n|.
+        result = result && `      <ram:BuyerReference>04011000-12345-34</ram:BuyerReference>` && |\n|.
+        result = result && `      <ram:SellerTradeParty>` && |\n|.
+        result = result && `        <ram:Name>ACME GmbH</ram:Name>` && |\n|.
+        result = result && `        <ram:DefinedTradeContact>` && |\n|.
+        result = result && `          <ram:PersonName>Accounts receivable</ram:PersonName>` && |\n|.
+        result = result && `          <ram:TelephoneUniversalCommunication>` && |\n|.
+        result = result && `            <ram:CompleteNumber>+49 30 1234567</ram:CompleteNumber>` && |\n|.
+        result = result && `          </ram:TelephoneUniversalCommunication>` && |\n|.
+        result = result && `          <ram:EmailURIUniversalCommunication>` && |\n|.
+        result = result && `            <ram:URIID>ar@acme.example</ram:URIID>` && |\n|.
+        result = result && `          </ram:EmailURIUniversalCommunication>` && |\n|.
+        result = result && `        </ram:DefinedTradeContact>` && |\n|.
+        result = result && `        <ram:PostalTradeAddress>` && |\n|.
+        result = result && `          <ram:PostcodeCode>10115</ram:PostcodeCode>` && |\n|.
+        result = result && `          <ram:LineOne>Example Street 1</ram:LineOne>` && |\n|.
+        result = result && `          <ram:CityName>Berlin</ram:CityName>` && |\n|.
+        result = result && `          <ram:CountryID>DE</ram:CountryID>` && |\n|.
+        result = result && `        </ram:PostalTradeAddress>` && |\n|.
+        result = result && `        <ram:URIUniversalCommunication>` && |\n|.
+        result = result && `          <ram:URIID schemeID="EM">invoice@acme.example</ram:URIID>` && |\n|.
+        result = result && `        </ram:URIUniversalCommunication>` && |\n|.
+        result = result && `        <ram:SpecifiedTaxRegistration>` && |\n|.
+        result = result && `          <ram:ID schemeID="VA">DE123456789</ram:ID>` && |\n|.
+        result = result && `        </ram:SpecifiedTaxRegistration>` && |\n|.
+        result = result && `      </ram:SellerTradeParty>` && |\n|.
+        result = result && `      <ram:BuyerTradeParty>` && |\n|.
+        result = result && `        <ram:Name>Example AG</ram:Name>` && |\n|.
+        result = result && `        <ram:PostalTradeAddress>` && |\n|.
+        result = result && `          <ram:PostcodeCode>20095</ram:PostcodeCode>` && |\n|.
+        result = result && `          <ram:LineOne>Sample Road 2</ram:LineOne>` && |\n|.
+        result = result && `          <ram:CityName>Hamburg</ram:CityName>` && |\n|.
+        result = result && `          <ram:CountryID>DE</ram:CountryID>` && |\n|.
+        result = result && `        </ram:PostalTradeAddress>` && |\n|.
+        result = result && `        <ram:URIUniversalCommunication>` && |\n|.
+        result = result && `          <ram:URIID schemeID="EM">invoices@example.example</ram:URIID>` && |\n|.
+        result = result && `        </ram:URIUniversalCommunication>` && |\n|.
+        result = result && `      </ram:BuyerTradeParty>` && |\n|.
+        result = result && `    </ram:ApplicableHeaderTradeAgreement>` && |\n|.
+        result = result && `    <ram:ApplicableHeaderTradeDelivery>` && |\n|.
+        result = result && `      <ram:ActualDeliverySupplyChainEvent>` && |\n|.
+        result = result && `        <ram:OccurrenceDateTime>` && |\n|.
+        result = result && `          <udt:DateTimeString format="102">20270110</udt:DateTimeString>` && |\n|.
+        result = result && `        </ram:OccurrenceDateTime>` && |\n|.
+        result = result && `      </ram:ActualDeliverySupplyChainEvent>` && |\n|.
+        result = result && `    </ram:ApplicableHeaderTradeDelivery>` && |\n|.
+        result = result && `    <ram:ApplicableHeaderTradeSettlement>` && |\n|.
+        result = result && `      <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>` && |\n|.
+        result = result && `      <ram:SpecifiedTradeSettlementPaymentMeans>` && |\n|.
+        result = result && `        <ram:TypeCode>58</ram:TypeCode>` && |\n|.
+        result = result && `        <ram:PayeePartyCreditorFinancialAccount>` && |\n|.
+        result = result && `          <ram:IBANID>DE91100000000123456789</ram:IBANID>` && |\n|.
+        result = result && `        </ram:PayeePartyCreditorFinancialAccount>` && |\n|.
+        result = result && `      </ram:SpecifiedTradeSettlementPaymentMeans>` && |\n|.
+        result = result && `      <ram:ApplicableTradeTax>` && |\n|.
+        result = result && `        <ram:CalculatedAmount>19.00</ram:CalculatedAmount>` && |\n|.
+        result = result && `        <ram:TypeCode>VAT</ram:TypeCode>` && |\n|.
+        result = result && `        <ram:BasisAmount>100.00</ram:BasisAmount>` && |\n|.
+        result = result && `        <ram:CategoryCode>S</ram:CategoryCode>` && |\n|.
+        result = result && `        <ram:RateApplicablePercent>19</ram:RateApplicablePercent>` && |\n|.
+        result = result && `      </ram:ApplicableTradeTax>` && |\n|.
+        result = result && `      <ram:ApplicableTradeTax>` && |\n|.
+        result = result && `        <ram:CalculatedAmount>4.20</ram:CalculatedAmount>` && |\n|.
+        result = result && `        <ram:TypeCode>VAT</ram:TypeCode>` && |\n|.
+        result = result && `        <ram:BasisAmount>60.00</ram:BasisAmount>` && |\n|.
+        result = result && `        <ram:CategoryCode>S</ram:CategoryCode>` && |\n|.
+        result = result && `        <ram:RateApplicablePercent>7</ram:RateApplicablePercent>` && |\n|.
+        result = result && `      </ram:ApplicableTradeTax>` && |\n|.
+        result = result && `      <ram:ApplicableTradeTax>` && |\n|.
+        result = result && `        <ram:CalculatedAmount>0.00</ram:CalculatedAmount>` && |\n|.
+        result = result && `        <ram:TypeCode>VAT</ram:TypeCode>` && |\n|.
+        result = result && `        <ram:ExemptionReason>Exempt training service</ram:ExemptionReason>` && |\n|.
+        result = result && `        <ram:BasisAmount>50.00</ram:BasisAmount>` && |\n|.
+        result = result && `        <ram:CategoryCode>E</ram:CategoryCode>` && |\n|.
+        result = result && `        <ram:RateApplicablePercent>0</ram:RateApplicablePercent>` && |\n|.
+        result = result && `      </ram:ApplicableTradeTax>` && |\n|.
+        result = result && `      <ram:SpecifiedTradePaymentTerms>` && |\n|.
+        result = result && `        <ram:Description>Payable within 30 days net</ram:Description>` && |\n|.
+        result = result && `        <ram:DueDateDateTime>` && |\n|.
+        result = result && `          <udt:DateTimeString format="102">20270214</udt:DateTimeString>` && |\n|.
+        result = result && `        </ram:DueDateDateTime>` && |\n|.
+        result = result && `      </ram:SpecifiedTradePaymentTerms>` && |\n|.
+        result = result && `      <ram:SpecifiedTradeSettlementHeaderMonetarySummation>` && |\n|.
+        result = result && `        <ram:LineTotalAmount>210.00</ram:LineTotalAmount>` && |\n|.
+        result = result && `        <ram:TaxBasisTotalAmount>210.00</ram:TaxBasisTotalAmount>` && |\n|.
+        result = result && `        <ram:TaxTotalAmount currencyID="EUR">23.20</ram:TaxTotalAmount>` && |\n|.
+        result = result && `        <ram:GrandTotalAmount>233.20</ram:GrandTotalAmount>` && |\n|.
+        result = result && `        <ram:TotalPrepaidAmount>50.00</ram:TotalPrepaidAmount>` && |\n|.
+        result = result && `        <ram:DuePayableAmount>183.20</ram:DuePayableAmount>` && |\n|.
+        result = result && `      </ram:SpecifiedTradeSettlementHeaderMonetarySummation>` && |\n|.
+        result = result && `    </ram:ApplicableHeaderTradeSettlement>` && |\n|.
+        result = result && `  </rsm:SupplyChainTradeTransaction>` && |\n|.
+        result = result && `</rsm:CrossIndustryInvoice>` && |\n|.
+    ENDCASE.
+    " END GENERATED
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+CLASS ltcl_cii DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+
+  PRIVATE SECTION.
+    METHODS write_minimal            FOR TESTING.
+    METHODS write_allowances_charges FOR TESTING.
+    METHODS write_vat_rates          FOR TESTING.
+    METHODS write_credit_note        FOR TESTING.
+    METHODS write_en16931            FOR TESTING.
+    METHODS write_escapes_text       FOR TESTING.
+    METHODS write_unknown_profile    FOR TESTING.
+    METHODS write_unknown_type_code  FOR TESTING.
+    METHODS guideline_id             FOR TESTING.
+
+    "! The XML of a sample as text
+    CLASS-METHODS xml
+      IMPORTING
+        invoice       TYPE zabaputil_cl_util_einv=>ty_s_invoice
+        profile       TYPE string DEFAULT zabaputil_cl_util_einv=>profiles-xrechnung
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The sample, written, against its expected file
+    CLASS-METHODS assert_sample
+      IMPORTING
+        name TYPE string.
+
+ENDCLASS.
+
+
+CLASS ltcl_cii IMPLEMENTATION.
+
+  METHOD xml.
+
+    result = zabaputil_cl_util_einv_context=>conv_get_string_by_xstring(
+                 zabaputil_cl_util_einv_cii=>write( invoice = invoice
+                                                    profile = profile ) ).
+
+  ENDMETHOD.
+
+  METHOD assert_sample.
+
+    DATA(lt_sample) = ltcl_samples=>samples( ).
+    DATA(ls_sample) = lt_sample[ name = name ].
+    cl_abap_unit_assert=>assert_equals( exp = ltcl_samples=>expected( name )
+                                        act = xml( invoice = ls_sample-invoice
+                                                   profile = ls_sample-profile )
+                                        msg = |test/cii/{ name }.xml| ).
+
+  ENDMETHOD.
+
+  METHOD write_minimal.
+
+    assert_sample( `minimal` ).
+
+  ENDMETHOD.
+
+  METHOD write_allowances_charges.
+
+    assert_sample( `allowances-charges` ).
+
+  ENDMETHOD.
+
+  METHOD write_vat_rates.
+
+    assert_sample( `vat-rates` ).
+
+  ENDMETHOD.
+
+  METHOD write_credit_note.
+
+    DATA(ls_invoice) = ltcl_samples=>minimal( ).
+    ls_invoice-type_code = zabaputil_cl_util_einv=>type_codes-credit_note.
+
+    cl_abap_unit_assert=>assert_char_cp( exp = `*<ram:TypeCode>381</ram:TypeCode>*`
+                                         act = xml( ls_invoice ) ).
+
+  ENDMETHOD.
+
+  METHOD write_en16931.
+
+    DATA(lv_xml) = xml( invoice = ltcl_samples=>minimal( )
+                        profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+
+    cl_abap_unit_assert=>assert_char_cp( exp = `*<ram:ID>urn:cen.eu:en16931:2017</ram:ID>*`
+                                         act = lv_xml ).
+
+  ENDMETHOD.
+
+  METHOD write_escapes_text.
+
+    DATA(ls_invoice) = ltcl_samples=>minimal( ).
+    ls_invoice-seller-name = `Smith & Sons <Ltd>`.
+
+    cl_abap_unit_assert=>assert_char_cp( exp = `*<ram:Name>Smith &amp; Sons &lt;Ltd&gt;</ram:Name>*`
+                                         act = xml( ls_invoice ) ).
+
+  ENDMETHOD.
+
+  METHOD write_unknown_profile.
+
+    TRY.
+        zabaputil_cl_util_einv_cii=>write( invoice = ltcl_samples=>minimal( )
+                                           profile = `NO PROFILE` ).
+        cl_abap_unit_assert=>fail( `an unknown profile raises` ).
+      CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD write_unknown_type_code.
+
+    DATA(ls_invoice) = ltcl_samples=>minimal( ).
+    ls_invoice-type_code = `326`.
+
+    TRY.
+        zabaputil_cl_util_einv_cii=>write( invoice = ls_invoice
+                                           profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+        cl_abap_unit_assert=>fail( `a document type other than 380 and 381 raises` ).
+      CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD guideline_id.
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = `urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0`
+        act = zabaputil_cl_util_einv_cii=>guideline_id( zabaputil_cl_util_einv=>profiles-xrechnung ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `urn:cen.eu:en16931:2017`
+        act = zabaputil_cl_util_einv_cii=>guideline_id( `en 16931` ) ).
+
+  ENDMETHOD.
+
+ENDCLASS.

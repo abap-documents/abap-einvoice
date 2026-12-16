@@ -110,7 +110,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 2 - Writing CII
 
-- [ ] **2.1 `zabaputil_cl_util_einv_cii=>write( invoice profile )`** returns the XML as an
+- [x] **2.1 `zabaputil_cl_util_einv_cii=>write( invoice profile )`** returns the XML as an
   `xstring` in UTF-8: the root `CrossIndustryInvoice` with its namespaces, the document context
   with the guideline identifier of the profile, the exchanged document, the supply chain trade
   transaction with lines, agreement, delivery and settlement. Element order as the schema

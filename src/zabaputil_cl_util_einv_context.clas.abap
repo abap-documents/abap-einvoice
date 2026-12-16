@@ -296,6 +296,41 @@ CLASS zabaputil_cl_util_einv_context DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! Encodes binary as base64 text.
+    "! Never raises: where the system has no base64 class the text is
+    "! built in plain ABAP.
+    "! @parameter val    | the bytes to encode; no bytes give an empty text
+    "! @parameter result | the base64 text, filled with = to full groups of four characters
+    CLASS-METHODS conv_encode_x_base64
+      IMPORTING
+        val           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! Converts UTF-8 binary to text.
+    "! Raises when the bytes are no valid UTF-8 (INVALID_UTF8) and when
+    "! the system has no code page conversion class
+    "! (UNSUPPORTED_CODEPAGE_API).
+    "! @parameter val    | the bytes of a text in UTF-8
+    "! @parameter result | the text the bytes stand for; empty for no bytes
+    CLASS-METHODS conv_get_string_by_xstring
+      IMPORTING
+        val           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! Converts text to UTF-8 binary.
+    "! Raises only when neither CL_ABAP_CONV_CODEPAGE nor
+    "! CL_ABAP_CONV_OUT_CE can convert on the system
+    "! (UNSUPPORTED_CODEPAGE_API).
+    "! @parameter val    | the text; an empty text gives no bytes
+    "! @parameter result | the bytes of the text in UTF-8, without a byte order mark
+    CLASS-METHODS conv_get_xstring_by_string
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE xstring.
+
     " abap_true for values that can be rendered into a text without a
     " conversion dump - the elementary types. Anything structured (struct,
     " table, reference) must be excluded before a generic `|{ val }|`.
@@ -381,6 +416,23 @@ CLASS zabaputil_cl_util_einv_context DEFINITION
     "! @parameter val    | the text
     "! @parameter result | the text with the five characters escaped; a line break and every other character stay as they are
     CLASS-METHODS c_escape_html
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! Escape a text for an XML attribute value: `&`, `<`, `>`, `"` as
+    "! entities, LF, CR and TAB as character references (attribute-value
+    "! normalization would turn them into blanks), and the control
+    "! characters XML 1.0 forbids outright dropped. Degrades when the
+    "! codepage API is missing - see the method.
+    "! The two non-characters U+FFFE and U+FFFF are dropped as well.
+    "! Never raises: on a system without a codepage API the forbidden
+    "! characters are not dropped, everything else is escaped all the
+    "! same.
+    "! @parameter val    | the text
+    "! @parameter result | the escaped value, without quotes around it; the apostrophe stays as it is
+    CLASS-METHODS c_escape_xml
       IMPORTING
         val           TYPE clike
       RETURNING
@@ -616,6 +668,18 @@ CLASS zabaputil_cl_util_einv_context DEFINITION
 
   PRIVATE SECTION.
 
+    CLASS-METHODS conv_encode_x_base64_abap
+      IMPORTING
+        val           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE string.
+
+    " the character set c_escape_xml guards against, concatenated once per
+    " roll area instead of once per attribute value. Lazily filled on first
+    " use - a public class_constructor is the alternative and a known trap
+    CLASS-DATA gv_xml_escape_specials TYPE string.
+    CLASS-DATA gv_xml_escape_controls TYPE string.
+
     TYPES:
       BEGIN OF ty_s_attri_cache,
         absolute_name TYPE string,
@@ -650,6 +714,19 @@ CLASS zabaputil_cl_util_einv_context DEFINITION
         it_tab        TYPE ANY TABLE
       RETURNING
         VALUE(result) TYPE ty_t_msg.
+
+    " codepage: the IANA name CL_ABAP_CONV_CODEPAGE takes; encoding: the
+    " name or SAP code page number CL_ABAP_CONV_IN_CE takes. invalid is set
+    " when a converter ran and rejected the bytes; no converter at all
+    " raises UNSUPPORTED_CODEPAGE_API.
+    CLASS-METHODS conv_get_string_by_xstring_cp
+      IMPORTING
+        val      TYPE xstring
+        codepage TYPE string
+        encoding TYPE string
+      EXPORTING
+        result   TYPE string
+        invalid  TYPE abap_bool.
 
 ENDCLASS.
 
@@ -1549,6 +1626,113 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD conv_encode_x_base64.
+    DATA lv_web_http_name TYPE c LENGTH 19.
+    DATA classname        TYPE c LENGTH 15.
+
+    TRY.
+
+        lv_web_http_name = `CL_WEB_HTTP_UTILITY`.
+        CALL METHOD (lv_web_http_name)=>(`ENCODE_X_BASE64`)
+          EXPORTING
+            unencoded = val
+          RECEIVING
+            encoded   = result.
+        RETURN.
+
+      CATCH cx_root ##NO_HANDLER.
+        " not there - the classic class below
+    ENDTRY.
+
+    TRY.
+
+        classname = `CL_HTTP_UTILITY`.
+        CALL METHOD (classname)=>(`ENCODE_X_BASE64`)
+          EXPORTING
+            unencoded = val
+          RECEIVING
+            encoded   = result.
+        RETURN.
+      CATCH cx_root ##NO_HANDLER.
+        " neither (the transpiled runtime) - plain ABAP below
+    ENDTRY.
+
+    result = conv_encode_x_base64_abap( val ).
+
+  ENDMETHOD.
+
+  METHOD conv_get_string_by_xstring.
+
+    DATA lv_invalid TYPE abap_bool.
+
+    " UTF-8 through the code-page method: one implementation of the two
+    " conversion APIs and their fallback, not two
+    conv_get_string_by_xstring_cp( EXPORTING val      = val
+                                             codepage = `UTF-8`
+                                             encoding = `UTF-8`
+                                   IMPORTING result   = result
+                                             invalid  = lv_invalid ).
+    IF lv_invalid = abap_true.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+        EXPORTING
+          val = `INVALID_UTF8 - the bytes are no valid UTF-8`.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD conv_get_xstring_by_string.
+
+    DATA conv           TYPE REF TO object.
+    DATA conv_codepage  TYPE c LENGTH 21.
+    DATA conv_out_class TYPE c LENGTH 19.
+    DATA lx_first       TYPE REF TO cx_root.
+
+    TRY.
+
+        conv_codepage = `CL_ABAP_CONV_CODEPAGE`.
+        CALL METHOD (conv_codepage)=>create_out
+          RECEIVING
+            instance = conv.
+
+        CALL METHOD conv->(`IF_ABAP_CONV_OUT~CONVERT`)
+          EXPORTING
+            source = val
+          RECEIVING
+            result = result.
+        RETURN.
+
+      CATCH cx_root INTO lx_first ##NO_HANDLER.
+        " deliberate, same as conv_get_string_by_xstring: the capture is the
+        " handling, the fall-through is the point
+    ENDTRY.
+
+    " Guarded for the same reason as its counterpart above: an unguarded
+    " fallback let a raw dynamic-call exception out of a utility method.
+    TRY.
+
+        conv_out_class = `CL_ABAP_CONV_OUT_CE`.
+        CALL METHOD (conv_out_class)=>create
+          EXPORTING
+            encoding = `UTF-8`
+          RECEIVING
+            conv     = conv.
+
+        CALL METHOD conv->(`CONVERT`)
+          EXPORTING
+            data   = val
+          IMPORTING
+            buffer = result.
+
+      CATCH cx_root.
+        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+          EXPORTING
+            val      = |UNSUPPORTED_CODEPAGE_API - neither CL_ABAP_CONV_CODEPAGE | &&
+                       |nor CL_ABAP_CONV_OUT_CE could convert here|
+            previous = lx_first.
+    ENDTRY.
+
+  ENDMETHOD.
+
   METHOD uuid_get_c32.
     DATA lv_uuid      TYPE c LENGTH 32.
     DATA lv_classname TYPE string.
@@ -2193,6 +2377,98 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD c_escape_xml.
+
+    " one CA scan up front: replace( occ = 0 ) copies the whole string on
+    " every call even when nothing matches, and a value without any special
+    " character is the COMMON case - that made every attribute value pay for
+    " seven full copies. A value that does carry one still runs all seven
+    " replaces below, unchanged
+    IF gv_xml_escape_specials IS INITIAL.
+      " the XML-illegal control characters as one string, so the CA scan
+      " stays a single statement; built from their UTF-8 bytes. Behind them
+      " the two non-characters U+FFFE and U+FFFF (EF BF BE, EF BF BF): a
+      " legacy long text through a broken codepage conversion carries them,
+      " and the XMLView parser refuses the whole document for one of them
+      TRY.
+          gv_xml_escape_controls = conv_get_string_by_xstring(
+              CONV xstring( `000102030405060708` && `0B0C` && `0E0F101112131415161718191A1B1C1D1E1F`
+                            && `EFBFBE` && `EFBFBF` ) ).
+        CATCH zabaputil_cx_util_einv_error.
+          " No codepage API here (UNSUPPORTED_CODEPAGE_API). Degrade instead of
+          " failing: the set stays empty, the CA scan below then matches no
+          " control character and the drop loop never runs, while `&`, `<`, `>`,
+          " `"`, newline, CR and tab are escaped exactly as before. Dropping
+          " those 30 exotic bytes is a repair for legacy long texts, not a
+          " correctness requirement of the view - so losing it must not cost
+          " the render. Before this, a missing class raised out of the utility
+          " and took down every view on the first escape of the process.
+          CLEAR gv_xml_escape_controls.
+      ENDTRY.
+      gv_xml_escape_specials = |&<>"{ cv_char_util_newline }{ cv_char_util_cr_lf(1) }{ cv_char_util_horizontal_tab }| &&
+          gv_xml_escape_controls.
+    ENDIF.
+    result = val.
+    IF result NA gv_xml_escape_specials.
+      RETURN.
+    ENDIF.
+
+    result = replace( val  = result
+                      sub  = `&`
+                      with = `&amp;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = `<`
+                      with = `&lt;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = `>`
+                      with = `&gt;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = `"`
+                      with = `&quot;`
+                      occ  = 0 ).
+    " whitespace as character references - a literal LF/CR/TAB in an attribute
+    " value is turned into a plain space by XML attribute-value normalization,
+    " so line breaks (e.g. a two-line noDataText) would silently disappear
+    result = replace( val  = result
+                      sub  = cv_char_util_newline
+                      with = `&#xA;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = cv_char_util_cr_lf(1)
+                      with = `&#xD;`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = cv_char_util_horizontal_tab
+                      with = `&#x9;`
+                      occ  = 0 ).
+
+    " what is left of the control range is illegal in XML 1.0 outright -
+    " U+0000-U+0008, U+000B, U+000C, U+000E-U+001F cannot even be written
+    " as character references, and UI5's XMLView parser rejects the whole
+    " document over one such byte (a form feed or record separator out of a
+    " legacy long text blanks the view). They carry no meaning in an
+    " attribute value, so they are dropped. Only reached for a value that
+    " passed the CA scan above - see gv_xml_escape_specials
+    IF result CA gv_xml_escape_controls.
+      " one replace per character, no regex: [[:cntrl:]] is not a class every
+      " runtime this code runs on knows (the transpiled one left every byte
+      " in place), and this branch is the rare one
+      DATA(lv_off) = 0.
+      DATA(lv_len) = strlen( gv_xml_escape_controls ).
+      WHILE lv_off < lv_len.
+        result = replace( val  = result
+                          sub  = gv_xml_escape_controls+lv_off(1)
+                          with = ``
+                          occ  = 0 ).
+        lv_off = lv_off + 1.
+      ENDWHILE.
+    ENDIF.
+
+  ENDMETHOD.
+
   METHOD check_msg_container.
 
     DATA(lv_kind) = rtti_get_type_kind( val ).
@@ -2273,6 +2549,130 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
       WHEN `DISABLED`        THEN 4221
       WHEN `READONLY`        THEN 4222
       ELSE -1 ).
+
+  ENDMETHOD.
+
+  METHOD conv_get_string_by_xstring_cp.
+
+    DATA conv          TYPE REF TO object.
+    DATA conv_codepage TYPE c LENGTH 21.
+    DATA conv_in_class TYPE c LENGTH 18.
+    DATA lv_encoding   TYPE c LENGTH 20.
+    DATA lx_first      TYPE REF TO cx_root.
+
+    CLEAR result.
+    invalid = abap_false.
+
+    TRY.
+
+        conv_codepage = `CL_ABAP_CONV_CODEPAGE`.
+        CALL METHOD (conv_codepage)=>create_in
+          EXPORTING
+            codepage = codepage
+          RECEIVING
+            instance = conv.
+
+        CALL METHOD conv->(`IF_ABAP_CONV_IN~CONVERT`)
+          EXPORTING
+            source = val
+          RECEIVING
+            result = result.
+        RETURN.
+
+      CATCH cx_sy_conversion_codepage.
+        " the API is there and the bytes are not valid in this code page -
+        " the classic API would reject them too
+        CLEAR result.
+        invalid = abap_true.
+        RETURN.
+
+      CATCH cx_root INTO lx_first ##NO_HANDLER.
+        " deliberate: capturing the cause IS the handling - it is chained into
+        " UNSUPPORTED_CODEPAGE_API below if the classic API fails too. Falling
+        " through is the point; the modern class is absent on older releases,
+        " which is the whole reason both paths exist. A code page the modern
+        " class does not know (CX_PARAMETER_INVALID_RANGE) falls through too
+    ENDTRY.
+
+    " The classic API. Guarded by its own TRY since 2026-09: it used to be the
+    " BODY of the CATCH above, so when it failed too the dynamic-call
+    " exception left this method raw. On a release that has neither class -
+    " and in any runtime that is not an SAP system, where a dynamic
+    " CALL METHOD resolves nothing - that reached the caller as
+    " CX_SY_DYN_CALL_ILLEGAL_CLASS, which nothing here catches by name.
+    " The view builder is one of those callers and builds its
+    " control-character set through this method, so a missing codepage class
+    " took down every view render with an exception that named a kernel
+    " class rather than the framework.
+    TRY.
+
+        conv_in_class = `CL_ABAP_CONV_IN_CE`.
+        lv_encoding = encoding.
+        CALL METHOD (conv_in_class)=>create
+          EXPORTING
+            encoding = lv_encoding
+          RECEIVING
+            conv     = conv.
+
+        CALL METHOD conv->(`CONVERT`)
+          EXPORTING
+            input = val
+          IMPORTING
+            data  = result.
+
+      CATCH cx_sy_conversion_codepage.
+        CLEAR result.
+        invalid = abap_true.
+
+      CATCH cx_root.
+        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+          EXPORTING
+            val      = |UNSUPPORTED_CODEPAGE_API - neither CL_ABAP_CONV_CODEPAGE | &&
+                       |nor CL_ABAP_CONV_IN_CE could convert here|
+            previous = lx_first.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD conv_encode_x_base64_abap.
+
+    CONSTANTS lc_alphabet TYPE string VALUE `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/`.
+    DATA lt_part   TYPE string_table.
+    DATA lv_byte   TYPE x LENGTH 1.
+    DATA lv_off    TYPE i.
+    DATA lv_rest   TYPE i.
+    DATA lv_value  TYPE i.
+    DATA lv_triple TYPE i.
+    DATA lv_part   TYPE string.
+
+    DATA(lv_len) = xstrlen( val ).
+    WHILE lv_off < lv_len.
+      lv_rest = lv_len - lv_off.
+      lv_triple = 0.
+      DO 3 TIMES.
+        lv_triple = lv_triple * 256.
+        IF sy-index <= lv_rest.
+          lv_byte = val+lv_off(1).
+          lv_value = lv_byte.
+          lv_triple = lv_triple + lv_value.
+          lv_off = lv_off + 1.
+        ENDIF.
+      ENDDO.
+      lv_part = substring( val = lc_alphabet off = lv_triple DIV 262144 len = 1 )
+             && substring( val = lc_alphabet off = ( lv_triple DIV 4096 ) MOD 64 len = 1 ).
+      IF lv_rest > 1.
+        lv_part = lv_part && substring( val = lc_alphabet off = ( lv_triple DIV 64 ) MOD 64 len = 1 ).
+      ELSE.
+        lv_part = lv_part && `=`.
+      ENDIF.
+      IF lv_rest > 2.
+        lv_part = lv_part && substring( val = lc_alphabet off = lv_triple MOD 64 len = 1 ).
+      ELSE.
+        lv_part = lv_part && `=`.
+      ENDIF.
+      INSERT lv_part INTO TABLE lt_part.
+    ENDWHILE.
+    result = concat_lines_of( lt_part ).
 
   ENDMETHOD.
 

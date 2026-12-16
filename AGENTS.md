@@ -196,9 +196,17 @@ npm run lint:cloud            # ABAP Cloud
 npm run rename                # the prefix swap: zabaputil_<type>_util_ -> znamespace_<type>_, 0 issues
 npm run auto_transpile        # ABAP -> JS
 npm run unit                  # the unit tests in Node.js
-npm test                      # all of the above
+npm test                      # all of the above, and the expected files in sync
+npm run expected              # test/cii/*.xml into the test class of zabaputil_cl_util_einv_cii
 npm run downport              # rewrites src/ to 7.02 syntax - never commit the result
 ```
+
+**Expected files.** The unit tests of the writer compare its XML with files under
+`test/cii/`. An ABAP unit test cannot read them (abapGit installs `src/` only), so
+`npm run expected` writes them into `ltcl_samples=>expected( )` of the test class, between
+`" BEGIN GENERATED` and `" END GENERATED`; `npm test` fails when the two differ. A change
+of the writer that changes its XML changes a file under `test/cii/` - read the diff, have
+the reference validators accept the file, then `npm run expected`.
 
 `npm run downport` rewrites `src/` in place: run it on a copy, or restore `src/` with git
 afterwards.
@@ -248,6 +256,24 @@ Choices TODO.md left open, and what was taken.
   as two). The values are kept as text in one generated method per list and loaded into
   a hashed table on the first `exists( )` for that list. An unknown list raises. Codes are
   compared case-sensitively, the name of the list is not.
+- **Writing CII (2.1)**: the XML is built as text, indented by two blanks, `\n` at the
+  end of a line, and converted to UTF-8 by the context class. Profiles: the constants
+  `zabaputil_cl_util_einv=>profiles` (`EN 16931`, `XRECHNUNG`, case-insensitive); document
+  types 380 and 381 (`type_codes`), an empty type code is written as 380, any other raises.
+  For XRECHNUNG an empty BT-23 is written as `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`:
+  XRechnung 3.0 asks for it. Amounts are written with 2 decimals (`1200.00`); quantities,
+  prices and rates without trailing zeros (`12`, `19`, `5.5`). BT-107, BT-108 are written
+  when there is an allowance or charge or the amount is not zero; BT-113, BT-114 only when
+  not zero; BT-111 only when BT-6 differs from BT-5. BT-7 and BT-8 are written into every
+  VAT breakdown. The category `O` writes no rate. One payment means per credit transfer
+  account (BG-17), the first carries the card (BG-18) and the debited account (BT-91); BT-84
+  is written as `IBANID`. An identifier without scheme is a `ram:ID`, one with scheme a
+  `ram:GlobalID`. CII holds one preceding invoice (BG-3): the first one is written.
+  BT-149/BT-150 go into the net price and, when there is one, the gross price. BT-11 gets
+  the name `Project reference` (the schema asks for a name).
+- **The sample invoices (2.1)** are in the local test class `ltcl_samples` of
+  `zabaputil_cl_util_einv_cii`: the unit tests and `.github/scripts/einvoice-validate.mjs`
+  take them from there.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant
   called `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
@@ -258,3 +284,16 @@ Choices TODO.md left open, and what was taken.
   `validation-1.3.16` (the assertions BR-CL-01, -04, -14, -16, -18, -19, -20, -23, -25 name
   the list each set belongs to). The release is the one the XRechnung validator
   configuration `v2026-08-31` names in its `CHANGELOG.md`.
+- **CII namespaces** (`rsm`, `ram`, `qdt`, `udt` with the suffix `:100`): `scenarios.xml` of
+  the XRechnung validator configuration `v2026-08-31` (rsm, ram) and the XRechnung test
+  instances `v2026-08-31` (qdt, udt). The element order: the D16B CII schema the
+  configuration ships (`resources/cii/16b/xsd`).
+- **Specification identifiers (BT-24)**: `urn:cen.eu:en16931:2017` and
+  `urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0` - the properties
+  `cen.spec.id` and `xrechnung.spec.id` of `build.xml` of the XRechnung validator
+  configuration `v2026-08-31`, which its scenarios match.
+- **Business process (BT-23)** `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`: the value of
+  every XRechnung test instance `v2026-08-31` that carries one.
+- **Document type codes** 916 (an attachment, BG-24), 50 (BT-17), 130 (BT-18, BT-128) and
+  the tax scheme identifiers `VA` (BT-31, BT-48, BT-63) and `FC` (BT-32): the XRechnung test
+  instances `v2026-08-31` (`technical-cases/cius/01.0x_comprehensive_test_uncefact.xml`).
