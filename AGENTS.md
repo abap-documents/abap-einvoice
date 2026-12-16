@@ -43,6 +43,14 @@ method:
 - A period with neither start nor end is no period in the model: BR-CO-19 (BG-14), BR-CO-20
   (BG-26).
 
+**The decimals (BR-DEC).** An amount of the model has exactly 2 decimals, so the rules
+BR-DEC-01 to -28 cannot be broken by data. An XML can break them, and reading would
+round the amount silently - so the readers check them: an amount written with more than
+2 decimals goes into `findings( )` of `zabaputil_cl_util_einv_cii` / `_ubl` under its rule
+(BR-DEC-01, -02, -05, -06, -09 to -20, -23 to -25, -27, -28) and its business term, the
+path being that of the element in the XML. `validate( xml )` (6.3) reports them with the
+findings of the rules.
+
 **Not decidable on data.** BR-CO-05 to BR-CO-08 ask that the reason code and the reason
 text of an allowance or a charge mean the same - no program can tell; they have no method.
 

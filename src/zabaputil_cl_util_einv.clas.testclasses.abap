@@ -19,6 +19,14 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS round_trip_full_invoice    FOR TESTING.
     METHODS read_ubl                   FOR TESTING.
     METHODS both_syntaxes              FOR TESTING.
+    METHODS decimals                   FOR TESTING.
+
+    "! The XML with a third decimal behind every amount written with two
+    CLASS-METHODS third_decimal
+      IMPORTING
+        xml           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE xstring.
     METHODS read_other_root_raises     FOR TESTING.
 
     "! True when read( ) raises for the text
@@ -479,6 +487,68 @@ CLASS ltcl_einv IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = ls_invoice
                                         act = ls_read ).
     cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_cii=>skipped( ) ).
+
+  ENDMETHOD.
+
+  METHOD third_decimal.
+
+    SPLIT zabaputil_cl_util_einv_context=>conv_get_string_by_xstring( xml ) AT `<` INTO TABLE DATA(lt_part).
+    LOOP AT lt_part REFERENCE INTO DATA(lr_part).
+      DATA(lv_length) = strlen( lr_part->* ).
+      IF     lv_length > 3
+         AND substring( val = lr_part->* off = lv_length - 3 len = 1 ) = `.`
+         AND substring( val = lr_part->* off = lv_length - 2 ) CO `0123456789`.
+        lr_part->* = |{ lr_part->* }1|.
+      ENDIF.
+    ENDLOOP.
+    result = zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( concat_lines_of( table = lt_part
+                                                                                          sep   = `<` ) ).
+
+  ENDMETHOD.
+
+  METHOD decimals.
+
+    " every amount the rules BR-DEC-* are about
+    DATA(ls_invoice) = full_invoice( ).
+    ls_invoice-tax_currency = `USD`.
+    ls_invoice-totals-vat_total_tax_currency = `250.00`.
+    ls_invoice-totals-paid = `1.00`.
+    ls_invoice-totals-rounding = `0.01`.
+    ls_invoice-t_allowance_charge[ 2 ]-base_amount = `200.00`.
+    INSERT VALUE #( charge = abap_true amount = `5.00` base_amount = `50.00` reason = `Packing` )
+           INTO TABLE ls_invoice-t_line[ 1 ]-t_allowance_charge.
+    DATA(lt_rule) = VALUE string_table( ( `BR-DEC-01` ) ( `BR-DEC-02` ) ( `BR-DEC-05` ) ( `BR-DEC-06` )
+                                        ( `BR-DEC-09` ) ( `BR-DEC-10` ) ( `BR-DEC-11` ) ( `BR-DEC-12` )
+                                        ( `BR-DEC-13` ) ( `BR-DEC-14` ) ( `BR-DEC-15` ) ( `BR-DEC-16` )
+                                        ( `BR-DEC-17` ) ( `BR-DEC-18` ) ( `BR-DEC-19` ) ( `BR-DEC-20` )
+                                        ( `BR-DEC-23` ) ( `BR-DEC-24` ) ( `BR-DEC-25` ) ( `BR-DEC-27` )
+                                        ( `BR-DEC-28` ) ).
+
+    DO 2 TIMES.
+      DATA(lv_syntax) = COND string( WHEN sy-index = 1 THEN zabaputil_cl_util_einv=>syntaxes-cii
+                                     ELSE zabaputil_cl_util_einv=>syntaxes-ubl ).
+      DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+                                                    syntax  = lv_syntax
+                                                    profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+
+      " as written: 2 decimals, no finding
+      zabaputil_cl_util_einv=>read( lv_xml ).
+      DATA(lt_finding) = COND zabaputil_cl_util_einv=>ty_t_finding(
+                           WHEN sy-index = 1 THEN zabaputil_cl_util_einv_cii=>findings( )
+                           ELSE zabaputil_cl_util_einv_ubl=>findings( ) ).
+      cl_abap_unit_assert=>assert_initial( act = lt_finding
+                                           msg = lv_syntax ).
+
+      " 3 decimals: every rule
+      zabaputil_cl_util_einv=>read( third_decimal( lv_xml ) ).
+      lt_finding = COND #( WHEN lv_syntax = zabaputil_cl_util_einv=>syntaxes-cii
+                           THEN zabaputil_cl_util_einv_cii=>findings( )
+                           ELSE zabaputil_cl_util_einv_ubl=>findings( ) ).
+      LOOP AT lt_rule INTO DATA(lv_rule).
+        cl_abap_unit_assert=>assert_true( act = xsdbool( line_exists( lt_finding[ rule = lv_rule ] ) )
+                                          msg = |{ lv_syntax }: { lv_rule }| ).
+      ENDLOOP.
+    ENDDO.
 
   ENDMETHOD.
 

@@ -79,6 +79,13 @@ CLASS zabaputil_cl_util_einv_cii DEFINITION
       RETURNING
         VALUE(result) TYPE string_table.
 
+    "! What the last read( ) found that the model cannot hold: an amount written with more
+    "! than 2 decimals, under its rule BR-DEC-n; the path is that of the element in the XML
+    "! @parameter result | the findings, in the order of the document
+    CLASS-METHODS findings
+      RETURNING
+        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_t_finding.
+
   PROTECTED SECTION.
 
   PRIVATE SECTION.
@@ -185,6 +192,8 @@ CLASS zabaputil_cl_util_einv_cii DEFINITION
 
     "! What the last read( ) left out
     CLASS-DATA gt_skipped TYPE string_table.
+    "! What the last read( ) found
+    CLASS-DATA gt_finding TYPE zabaputil_cl_util_einv=>ty_t_finding.
 
     " ---- reading ----
     "! The invoice read so far
@@ -246,8 +255,12 @@ CLASS zabaputil_cl_util_einv_cii DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
-    "! The text as an amount; a text that is no number is noted in skipped( )
+    "! The text as an amount; a text that is no number is noted in skipped( ), more than
+    "! 2 decimals in findings( ) under the rule (BR-DEC-n) and the term given
     METHODS to_amount
+      IMPORTING
+        rule          TYPE string
+        term          TYPE string
       RETURNING
         VALUE(result) TYPE zabaputil_cl_util_einv=>ty_amount.
 
@@ -1053,7 +1066,7 @@ CLASS zabaputil_cl_util_einv_cii IMPLEMENTATION.
   METHOD read.
 
     DATA(lo_reader) = NEW zabaputil_cl_util_einv_cii( ).
-    CLEAR gt_skipped.
+    CLEAR: gt_skipped, gt_finding.
     lo_reader->parse( xml ).
     result = lo_reader->ms_invoice.
 
@@ -1062,6 +1075,12 @@ CLASS zabaputil_cl_util_einv_cii IMPLEMENTATION.
   METHOD skipped.
 
     result = gt_skipped.
+
+  ENDMETHOD.
+
+  METHOD findings.
+
+    result = gt_finding.
 
   ENDMETHOD.
 
@@ -1160,11 +1179,22 @@ CLASS zabaputil_cl_util_einv_cii IMPLEMENTATION.
 
   METHOD to_amount.
 
+    DATA(lv_text) = condense( mv_text ).
     TRY.
-        result = condense( mv_text ).
+        result = lv_text.
       CATCH cx_sy_conversion_error.
         INSERT |/CrossIndustryInvoice/{ mv_path } { mv_text }| INTO TABLE gt_skipped.
+        RETURN.
     ENDTRY.
+    " the decimals as they are written
+    DATA(lv_dot) = find( val = lv_text sub = `.` ).
+    IF lv_dot >= 0 AND strlen( lv_text ) - lv_dot - 1 > 2.
+      INSERT VALUE #( rule     = rule
+                      severity = zabaputil_cl_util_einv=>severity-error
+                      term     = term
+                      path     = |/CrossIndustryInvoice/{ mv_path }|
+                      text     = |The amount { lv_text } has more than 2 decimals.| ) INTO TABLE gt_finding.
+    ENDIF.
 
   ENDMETHOD.
 
@@ -1441,7 +1471,8 @@ CLASS zabaputil_cl_util_einv_cii IMPLEMENTATION.
 
       WHEN |{ lc_settlement }/ApplicableTradeTax/CalculatedAmount|.
         IF closing = abap_true.
-          mr_vat->tax_amount = to_amount( ).
+          mr_vat->tax_amount = to_amount( rule = `BR-DEC-20`
+                                          term = `BT-117` ).
         ENDIF.
       WHEN |{ lc_settlement }/ApplicableTradeTax/TypeCode|
         OR |{ lc_settlement }/SpecifiedTradeAllowanceCharge/CategoryTradeTax/TypeCode|.
@@ -1452,7 +1483,8 @@ CLASS zabaputil_cl_util_einv_cii IMPLEMENTATION.
         ENDIF.
       WHEN |{ lc_settlement }/ApplicableTradeTax/BasisAmount|.
         IF closing = abap_true.
-          mr_vat->taxable_amount = to_amount( ).
+          mr_vat->taxable_amount = to_amount( rule = `BR-DEC-19`
+                                              term = `BT-116` ).
         ENDIF.
       WHEN |{ lc_settlement }/ApplicableTradeTax/CategoryCode|.
         IF closing = abap_true.
@@ -1492,11 +1524,13 @@ CLASS zabaputil_cl_util_einv_cii IMPLEMENTATION.
         ENDIF.
       WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/BasisAmount|.
         IF closing = abap_true.
-          mr_charge->base_amount = to_amount( ).
+          mr_charge->base_amount = to_amount( rule = COND #( WHEN mr_charge->charge = abap_true THEN `BR-DEC-06` ELSE `BR-DEC-02` )
+                                              term = COND #( WHEN mr_charge->charge = abap_true THEN `BT-100` ELSE `BT-93` ) ).
         ENDIF.
       WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/ActualAmount|.
         IF closing = abap_true.
-          mr_charge->amount = to_amount( ).
+          mr_charge->amount = to_amount( rule = COND #( WHEN mr_charge->charge = abap_true THEN `BR-DEC-05` ELSE `BR-DEC-01` )
+                                         term = COND #( WHEN mr_charge->charge = abap_true THEN `BT-99` ELSE `BT-92` ) ).
         ENDIF.
       WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/ReasonCode|.
         IF closing = abap_true.
@@ -1530,44 +1564,54 @@ CLASS zabaputil_cl_util_einv_cii IMPLEMENTATION.
 
       WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/LineTotalAmount|.
         IF closing = abap_true.
-          ms_invoice-totals-line_total = to_amount( ).
+          ms_invoice-totals-line_total = to_amount( rule = `BR-DEC-09`
+                                                    term = `BT-106` ).
         ENDIF.
       WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/ChargeTotalAmount|.
         IF closing = abap_true.
-          ms_invoice-totals-charge_total = to_amount( ).
+          ms_invoice-totals-charge_total = to_amount( rule = `BR-DEC-11`
+                                                      term = `BT-108` ).
         ENDIF.
       WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/AllowanceTotalAmount|.
         IF closing = abap_true.
-          ms_invoice-totals-allowance_total = to_amount( ).
+          ms_invoice-totals-allowance_total = to_amount( rule = `BR-DEC-10`
+                                                         term = `BT-107` ).
         ENDIF.
       WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/TaxBasisTotalAmount|.
         IF closing = abap_true.
-          ms_invoice-totals-net_total = to_amount( ).
+          ms_invoice-totals-net_total = to_amount( rule = `BR-DEC-12`
+                                                   term = `BT-109` ).
         ENDIF.
       WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/TaxTotalAmount|.
         " in the invoice currency BT-110, in the VAT accounting currency BT-111
         IF closing = abap_true.
           IF attr( `currencyID` ) IS NOT INITIAL AND attr( `currencyID` ) <> ms_invoice-currency.
-            ms_invoice-totals-vat_total_tax_currency = to_amount( ).
+            ms_invoice-totals-vat_total_tax_currency = to_amount( rule = `BR-DEC-15`
+                                                                  term = `BT-111` ).
           ELSE.
-            ms_invoice-totals-vat_total = to_amount( ).
+            ms_invoice-totals-vat_total = to_amount( rule = `BR-DEC-13`
+                                                     term = `BT-110` ).
           ENDIF.
         ENDIF.
       WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/RoundingAmount|.
         IF closing = abap_true.
-          ms_invoice-totals-rounding = to_amount( ).
+          ms_invoice-totals-rounding = to_amount( rule = `BR-DEC-17`
+                                                  term = `BT-114` ).
         ENDIF.
       WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/GrandTotalAmount|.
         IF closing = abap_true.
-          ms_invoice-totals-gross_total = to_amount( ).
+          ms_invoice-totals-gross_total = to_amount( rule = `BR-DEC-14`
+                                                     term = `BT-112` ).
         ENDIF.
       WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/TotalPrepaidAmount|.
         IF closing = abap_true.
-          ms_invoice-totals-paid = to_amount( ).
+          ms_invoice-totals-paid = to_amount( rule = `BR-DEC-16`
+                                              term = `BT-113` ).
         ENDIF.
       WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/DuePayableAmount|.
         IF closing = abap_true.
-          ms_invoice-totals-due = to_amount( ).
+          ms_invoice-totals-due = to_amount( rule = `BR-DEC-18`
+                                             term = `BT-115` ).
         ENDIF.
 
       WHEN |{ lc_settlement }/InvoiceReferencedDocument/IssuerAssignedID|.
@@ -1825,11 +1869,13 @@ CLASS zabaputil_cl_util_einv_cii IMPLEMENTATION.
         ENDIF.
       WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/BasisAmount`.
         IF closing = abap_true.
-          mr_line_charge->base_amount = to_amount( ).
+          mr_line_charge->base_amount = to_amount( rule = COND #( WHEN mr_line_charge->charge = abap_true THEN `BR-DEC-28` ELSE `BR-DEC-25` )
+                                                   term = COND #( WHEN mr_line_charge->charge = abap_true THEN `BT-142` ELSE `BT-137` ) ).
         ENDIF.
       WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/ActualAmount`.
         IF closing = abap_true.
-          mr_line_charge->amount = to_amount( ).
+          mr_line_charge->amount = to_amount( rule = COND #( WHEN mr_line_charge->charge = abap_true THEN `BR-DEC-27` ELSE `BR-DEC-24` )
+                                              term = COND #( WHEN mr_line_charge->charge = abap_true THEN `BT-141` ELSE `BT-136` ) ).
         ENDIF.
       WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/ReasonCode`.
         mr_line_charge->reason_code = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line_charge->reason_code ).
@@ -1838,7 +1884,8 @@ CLASS zabaputil_cl_util_einv_cii IMPLEMENTATION.
 
       WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeSettlementLineMonetarySummation/LineTotalAmount`.
         IF closing = abap_true.
-          mr_line->net_amount = to_amount( ).
+          mr_line->net_amount = to_amount( rule = `BR-DEC-23`
+                                           term = `BT-131` ).
         ENDIF.
       WHEN `SpecifiedLineTradeSettlement/AdditionalReferencedDocument`.
         IF closing = abap_true.
