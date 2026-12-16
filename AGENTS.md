@@ -40,6 +40,15 @@ method:
   never missing, and the writers write it: BR-12 (BT-106), BR-13 (BT-109), BR-14 (BT-112),
   BR-15 (BT-115), BR-22 (BT-129), BR-24 (BT-131), BR-26 (BT-146), BR-31 (BT-92), BR-36
   (BT-99), BR-41 (BT-136), BR-43 (BT-141), BR-45 (BT-116), BR-46 (BT-117), BR-48 (BT-119).
+- A period with neither start nor end is no period in the model: BR-CO-19 (BG-14), BR-CO-20
+  (BG-26).
+
+**Not decidable on data.** BR-CO-05 to BR-CO-08 ask that the reason code and the reason
+text of an allowance or a charge mean the same - no program can tell; they have no method.
+
+**Calculations.** BR-CO-10 to BR-CO-17 compare exactly, to the cent; BR-CO-17 rounds the
+taxable amount times the rate half away from zero, as `calculate( )` does. BR-CO-09 takes
+the country codes of `zabaputil_cl_util_einv_code` and `EL` for Greece.
 
 ## The model
 

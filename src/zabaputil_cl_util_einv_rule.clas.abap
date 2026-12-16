@@ -134,6 +134,61 @@ CLASS zabaputil_cl_util_einv_rule DEFINITION
     "! A classification of an item (BT-158) has its scheme (BT-158-1)
     METHODS br_65.
 
+    " ---- the conditions and calculations ----
+    "! A VAT point date (BT-7) and a VAT point date code (BT-8) do not come together
+    METHODS br_co_03.
+    "! Every line has a VAT category (BT-151)
+    METHODS br_co_04.
+    "! A VAT identifier (BT-31, BT-48, BT-63) starts with the code of a country
+    METHODS br_co_09.
+    "! The sum of the line net amounts (BT-106) is the sum of BT-131
+    METHODS br_co_10.
+    "! The sum of the allowances on document level (BT-107) is the sum of BT-92
+    METHODS br_co_11.
+    "! The sum of the charges on document level (BT-108) is the sum of BT-99
+    METHODS br_co_12.
+    "! The total without VAT (BT-109) is BT-106 less BT-107 plus BT-108
+    METHODS br_co_13.
+    "! The VAT total (BT-110) is the sum of the tax amounts of the breakdown (BT-117)
+    METHODS br_co_14.
+    "! The total with VAT (BT-112) is BT-109 plus BT-110
+    METHODS br_co_15.
+    "! The amount due (BT-115) is BT-112 less the paid amount (BT-113) plus the rounding (BT-114)
+    METHODS br_co_16.
+    "! The tax amount of a VAT category (BT-117) is its taxable amount times its rate, rounded to 2 decimals
+    METHODS br_co_17.
+    "! An invoice has at least one row of VAT breakdown (BG-23)
+    METHODS br_co_18.
+    "! An allowance on document level has a reason or a reason code (BT-97, BT-98)
+    METHODS br_co_21.
+    "! A charge on document level has a reason or a reason code (BT-104, BT-105)
+    METHODS br_co_22.
+    "! An allowance of a line has a reason or a reason code (BT-139, BT-140)
+    METHODS br_co_23.
+    "! A charge of a line has a reason or a reason code (BT-144, BT-145)
+    METHODS br_co_24.
+    "! A positive amount due (BT-115) comes with a due date (BT-9) or payment terms (BT-20)
+    METHODS br_co_25.
+    "! The seller has an identifier (BT-29), a legal registration identifier (BT-30) or a VAT identifier (BT-31)
+    METHODS br_co_26.
+
+    "! True when the VAT identifier starts with the code of a country (or EL, Greece)
+    CLASS-METHODS has_country_prefix
+      IMPORTING
+        vat_id        TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! An amount does not equal what it is calculated from
+    METHODS sum_differs
+      IMPORTING
+        rule     TYPE string
+        term     TYPE string
+        path     TYPE string
+        expected TYPE zabaputil_cl_util_einv=>ty_amount
+        actual   TYPE zabaputil_cl_util_einv=>ty_amount
+        what     TYPE string.
+
 ENDCLASS.
 
 
@@ -188,6 +243,24 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
     lo_rule->br_63( ).
     lo_rule->br_64( ).
     lo_rule->br_65( ).
+    lo_rule->br_co_03( ).
+    lo_rule->br_co_04( ).
+    lo_rule->br_co_09( ).
+    lo_rule->br_co_10( ).
+    lo_rule->br_co_11( ).
+    lo_rule->br_co_12( ).
+    lo_rule->br_co_13( ).
+    lo_rule->br_co_14( ).
+    lo_rule->br_co_15( ).
+    lo_rule->br_co_16( ).
+    lo_rule->br_co_17( ).
+    lo_rule->br_co_18( ).
+    lo_rule->br_co_21( ).
+    lo_rule->br_co_22( ).
+    lo_rule->br_co_23( ).
+    lo_rule->br_co_24( ).
+    lo_rule->br_co_25( ).
+    lo_rule->br_co_26( ).
 
     result = lo_rule->mt_finding.
 
@@ -620,6 +693,223 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
              text = |A classification of the item of line { ls_line-id } has no scheme.| ).
       ENDLOOP.
     ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD sum_differs.
+
+    IF expected <> actual.
+      add( rule = rule term = term path = path
+           text = |{ what } is { actual }, but { expected } by calculation.| ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD has_country_prefix.
+
+    IF strlen( vat_id ) < 3.
+      RETURN.
+    ENDIF.
+    DATA(lv_prefix) = substring( val = vat_id len = 2 ).
+    result = xsdbool( lv_prefix = `EL`
+                      OR zabaputil_cl_util_einv_code=>exists( list = zabaputil_cl_util_einv_code=>list-country
+                                                              code = lv_prefix ) = abap_true ).
+
+  ENDMETHOD.
+
+  METHOD br_co_03.
+
+    IF ms_invoice-tax_point_date IS NOT INITIAL AND ms_invoice-tax_point_code IS NOT INITIAL.
+      add( rule = `BR-CO-03` term = `BT-8` path = `TAX_POINT_CODE`
+           text = `The VAT point date and the VAT point date code are both given; only one may be.` ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD br_co_04.
+
+    LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE vat_category IS INITIAL.
+      add( rule = `BR-CO-04` term = `BT-151` path = |{ line_path( sy-tabix ) }-VAT_CATEGORY|
+           text = |Line { ls_line-id } has no VAT category.| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_co_09.
+
+    DATA(lt_vat_id) = VALUE string_table( ( ms_invoice-seller-vat_id )
+                                          ( ms_invoice-buyer-vat_id )
+                                          ( ms_invoice-tax_representative-vat_id ) ).
+    DATA(lt_path) = VALUE string_table( ( `SELLER-VAT_ID` ) ( `BUYER-VAT_ID` ) ( `TAX_REPRESENTATIVE-VAT_ID` ) ).
+    DATA(lt_term) = VALUE string_table( ( `BT-31` ) ( `BT-48` ) ( `BT-63` ) ).
+    LOOP AT lt_vat_id INTO DATA(lv_vat_id) WHERE table_line IS NOT INITIAL.
+      DATA(lv_index) = sy-tabix.
+      IF has_country_prefix( lv_vat_id ) = abap_false.
+        add( rule = `BR-CO-09` term = lt_term[ lv_index ] path = lt_path[ lv_index ]
+             text = |The VAT identifier { lv_vat_id } does not start with the code of a country.| ).
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_co_10.
+
+    sum_differs( rule = `BR-CO-10` term = `BT-106` path = `TOTALS-LINE_TOTAL`
+                 expected = REDUCE #( INIT sum = CONV zabaputil_cl_util_einv=>ty_amount( 0 )
+                                      FOR line IN ms_invoice-t_line NEXT sum = sum + line-net_amount )
+                 actual   = ms_invoice-totals-line_total
+                 what     = `The sum of the line net amounts` ).
+
+  ENDMETHOD.
+
+  METHOD br_co_11.
+
+    sum_differs( rule = `BR-CO-11` term = `BT-107` path = `TOTALS-ALLOWANCE_TOTAL`
+                 expected = REDUCE #( INIT sum = CONV zabaputil_cl_util_einv=>ty_amount( 0 )
+                                      FOR charge IN ms_invoice-t_allowance_charge WHERE ( charge = abap_false )
+                                      NEXT sum = sum + charge-amount )
+                 actual   = ms_invoice-totals-allowance_total
+                 what     = `The sum of the allowances` ).
+
+  ENDMETHOD.
+
+  METHOD br_co_12.
+
+    sum_differs( rule = `BR-CO-12` term = `BT-108` path = `TOTALS-CHARGE_TOTAL`
+                 expected = REDUCE #( INIT sum = CONV zabaputil_cl_util_einv=>ty_amount( 0 )
+                                      FOR charge IN ms_invoice-t_allowance_charge WHERE ( charge = abap_true )
+                                      NEXT sum = sum + charge-amount )
+                 actual   = ms_invoice-totals-charge_total
+                 what     = `The sum of the charges` ).
+
+  ENDMETHOD.
+
+  METHOD br_co_13.
+
+    DATA(ls_totals) = ms_invoice-totals.
+    sum_differs( rule = `BR-CO-13` term = `BT-109` path = `TOTALS-NET_TOTAL`
+                 expected = ls_totals-line_total - ls_totals-allowance_total + ls_totals-charge_total
+                 actual   = ls_totals-net_total
+                 what     = `The total without VAT` ).
+
+  ENDMETHOD.
+
+  METHOD br_co_14.
+
+    sum_differs( rule = `BR-CO-14` term = `BT-110` path = `TOTALS-VAT_TOTAL`
+                 expected = REDUCE #( INIT sum = CONV zabaputil_cl_util_einv=>ty_amount( 0 )
+                                      FOR vat IN ms_invoice-t_vat NEXT sum = sum + vat-tax_amount )
+                 actual   = ms_invoice-totals-vat_total
+                 what     = `The VAT total` ).
+
+  ENDMETHOD.
+
+  METHOD br_co_15.
+
+    DATA(ls_totals) = ms_invoice-totals.
+    sum_differs( rule = `BR-CO-15` term = `BT-112` path = `TOTALS-GROSS_TOTAL`
+                 expected = ls_totals-net_total + ls_totals-vat_total
+                 actual   = ls_totals-gross_total
+                 what     = `The total with VAT` ).
+
+  ENDMETHOD.
+
+  METHOD br_co_16.
+
+    DATA(ls_totals) = ms_invoice-totals.
+    sum_differs( rule = `BR-CO-16` term = `BT-115` path = `TOTALS-DUE`
+                 expected = ls_totals-gross_total - ls_totals-paid + ls_totals-rounding
+                 actual   = ls_totals-due
+                 what     = `The amount due` ).
+
+  ENDMETHOD.
+
+  METHOD br_co_17.
+
+    TYPES ty_exact TYPE p LENGTH 16 DECIMALS 10.
+
+    LOOP AT ms_invoice-t_vat INTO DATA(ls_vat).
+      DATA(lv_expected) = CONV zabaputil_cl_util_einv=>ty_amount(
+                              CONV ty_exact( ls_vat-taxable_amount * ls_vat-rate / 100 ) ).
+      sum_differs( rule = `BR-CO-17` term = `BT-117` path = |T_VAT[{ sy-tabix }]-TAX_AMOUNT|
+                   expected = lv_expected
+                   actual   = ls_vat-tax_amount
+                   what     = |The tax amount of the VAT category { ls_vat-category } at { ls_vat-rate } %| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_co_18.
+
+    IF ms_invoice-t_vat IS INITIAL.
+      add( rule = `BR-CO-18` term = `BG-23` path = `T_VAT` text = `The invoice has no VAT breakdown.` ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD br_co_21.
+
+    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge)
+         WHERE charge = abap_false AND reason IS INITIAL AND reason_code IS INITIAL.
+      add( rule = `BR-CO-21` term = `BG-20` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]|
+           text = `An allowance on the document has neither a reason nor a reason code.` ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_co_22.
+
+    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge)
+         WHERE charge = abap_true AND reason IS INITIAL AND reason_code IS INITIAL.
+      add( rule = `BR-CO-22` term = `BG-21` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]|
+           text = `A charge on the document has neither a reason nor a reason code.` ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_co_23.
+
+    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
+      DATA(lv_line) = sy-tabix.
+      LOOP AT ls_line-t_allowance_charge INTO DATA(ls_charge)
+           WHERE charge = abap_false AND reason IS INITIAL AND reason_code IS INITIAL.
+        add( rule = `BR-CO-23` term = `BG-27` path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]|
+             text = |An allowance of line { ls_line-id } has neither a reason nor a reason code.| ).
+      ENDLOOP.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_co_24.
+
+    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
+      DATA(lv_line) = sy-tabix.
+      LOOP AT ls_line-t_allowance_charge INTO DATA(ls_charge)
+           WHERE charge = abap_true AND reason IS INITIAL AND reason_code IS INITIAL.
+        add( rule = `BR-CO-24` term = `BG-28` path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]|
+             text = |A charge of line { ls_line-id } has neither a reason nor a reason code.| ).
+      ENDLOOP.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD br_co_25.
+
+    IF ms_invoice-totals-due > 0 AND ms_invoice-due_date IS INITIAL AND ms_invoice-payment-terms IS INITIAL.
+      add( rule = `BR-CO-25` term = `BT-9` path = `DUE_DATE`
+           text = `An amount is due, but neither a due date nor payment terms are given.` ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD br_co_26.
+
+    IF     ms_invoice-seller-t_id IS INITIAL
+       AND ms_invoice-seller-legal_id-id IS INITIAL
+       AND ms_invoice-seller-vat_id IS INITIAL.
+      add( rule = `BR-CO-26` term = `BT-31` path = `SELLER-VAT_ID`
+           text = `The seller has no identifier, no legal registration identifier and no VAT identifier.` ).
+    ENDIF.
 
   ENDMETHOD.
 

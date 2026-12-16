@@ -18,6 +18,8 @@ CLASS ltcl_rule DEFINITION FINAL
     METHODS presence_charges   FOR TESTING.
     METHODS presence_payment   FOR TESTING.
     METHODS presence_other     FOR TESTING.
+    METHODS conditions         FOR TESTING.
+    METHODS calculations       FOR TESTING.
 
     "! The invoice breaks the rule - and that rule is reported
     CLASS-METHODS assert_breaks
@@ -260,6 +262,97 @@ CLASS ltcl_rule IMPLEMENTATION.
     ls_invoice = valid( ).
     ls_invoice-delivery-address-city = `Hamburg`.
     assert_breaks( invoice = ls_invoice rule = `BR-57` ).
+
+  ENDMETHOD.
+
+  METHOD conditions.
+
+    DATA(ls_invoice) = valid( ).
+    ls_invoice-tax_point_date = `20270115`.
+    ls_invoice-tax_point_code = `5`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-03` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-t_line[ 1 ]-vat_category.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-04` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-seller-vat_id = `123456789`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-09` ).
+    ls_invoice = valid( ).
+    ls_invoice-buyer-vat_id = `XX123`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-09` ).
+    " Greece is EL, not GR
+    ls_invoice-buyer-vat_id = `EL123456789`.
+    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule=>check( ls_invoice ) ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-t_vat.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-18` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false amount = 1 vat_category = `S` vat_rate = 19 ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-21` ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_true amount = 1 vat_category = `S` vat_rate = 19 ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-22` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-t_allowance_charge = VALUE #( ( charge = abap_false amount = 1 ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-23` ).
+    ls_invoice-t_line[ 1 ]-t_allowance_charge = VALUE #( ( charge = abap_true amount = 1 ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-24` ).
+
+    ls_invoice = valid( ).
+    CLEAR: ls_invoice-due_date, ls_invoice-payment-terms.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-25` ).
+
+    ls_invoice = valid( ).
+    CLEAR ls_invoice-seller-vat_id.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-26` ).
+
+  ENDMETHOD.
+
+  METHOD calculations.
+
+    DATA(ls_invoice) = valid( ).
+    ls_invoice-t_line[ 1 ]-net_amount = `1199.99`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-10` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-totals-allowance_total = 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-11` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-totals-charge_total = 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-12` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-totals-net_total = `1199.00`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-13` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-totals-vat_total = `228.01`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-14` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-totals-gross_total = `1428.01`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-15` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-totals-due = `1000.00`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-16` ).
+
+    ls_invoice = valid( ).
+    ls_invoice-t_vat[ 1 ]-tax_amount = `228.01`.
+    assert_breaks( invoice = ls_invoice rule = `BR-CO-17` ).
+
+    " what calculate( ) fills breaks none of them
+    ls_invoice = valid( ).
+    ls_invoice-t_line[ 1 ]-net_price = `0.125`.
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false base_amount = `1.50` percent = 10
+                                               vat_category = `S` vat_rate = 19 reason = `Discount` ) ).
+    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule=>check(
+                                             zabaputil_cl_util_einv=>calculate( ls_invoice ) ) ).
 
   ENDMETHOD.
 
