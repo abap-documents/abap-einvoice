@@ -204,28 +204,28 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 7 - The other profiles of ZUGFeRD
 
-- [ ] **7.1 `BASIC`, `BASIC WL`, `MINIMUM`.** Each is a subset: the writer leaves out what the
+- [x] **7.1 `BASIC`, `BASIC WL`, `MINIMUM`.** Each is a subset: the writer leaves out what the
   profile has no place for; `validate( )` reports a filled field that the profile does not
   carry as a warning.
-- [ ] **7.2 `EXTENDED`.** The fields beyond EN 16931 that the profile adds - decide which of
+- [x] **7.2 `EXTENDED`.** The fields beyond EN 16931 that the profile adds - decide which of
   them the model takes and list the rest as not supported in README.
-- [ ] **7.3** The files of 3.1 cover every profile and are validated by Mustang.
+- [x] **7.3** The files of 3.1 cover every profile and are validated by Mustang.
 
 ## 8 - Together with abap-pdf
 
-- [ ] **8.1 A ZUGFeRD file in the workflow.** A script outside `src/` checks out abap-pdf at a
+- [x] **8.1 A ZUGFeRD file in the workflow.** A script outside `src/` checks out abap-pdf at a
   pinned commit, prints an invoice as a PDF with it, embeds the XML of this repository with
   `attach_invoice( )` and has Mustang validate the whole file.
   *Done when:* the workflow is green for the profiles `EN 16931` and `XRECHNUNG`.
-- [ ] **8.2 README.** The few lines of ABAP that make a ZUGFeRD file from an invoice.
+- [x] **8.2 README.** The few lines of ABAP that make a ZUGFeRD file from an invoice.
 - [ ] **8.3 Reading a received PDF** needs a method in abap-pdf that returns the attachments of
   a file. That is a task of abap-pdf, not of this repository; once it exists, add the lines to
   README.
 
 ## 9 - Documentation
 
-- [ ] **9.1 README.** Replace the plan by the documentation of what exists: create, read,
+- [x] **9.1 README.** Replace the plan by the documentation of what exists: create, read,
   validate, the profiles and syntaxes supported, what is not supported, the note that no
   conformity with the law is assured.
-- [ ] **9.2 A sample invoice.** `zabaputil_cl_util_einv_demo=>invoice( )` returns a complete
+- [x] **9.2 A sample invoice.** `zabaputil_cl_util_einv_demo=>invoice( )` returns a complete
   invoice to try the classes with.

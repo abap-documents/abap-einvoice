@@ -8,7 +8,10 @@ name: einvoice_validate
 # say. A file the validators accept is valid for them - no assurance that an
 # invoice meets the law.
 #
-# .github/scripts/einvoice-validate.mjs writes the files. Any error of either
+# .github/scripts/einvoice-validate.mjs writes the files - at least one per
+# profile: EN 16931 and XRECHNUNG in both syntaxes, the profiles of ZUGFeRD
+# (MINIMUM, BASIC WL, BASIC, EXTENDED) in CII in zugferd/, which only Mustang
+# validates. Any error of either
 # validator fails the workflow. Every run also hands both validators two files
 # broken on purpose (one against the schema, one against a business rule) and
 # fails unless both reject them - the checks below cannot pass by accident.
@@ -117,7 +120,8 @@ jobs:
           mkdir -p "$(dirname "$1")/mustang"
           java -jar "$tools/mustang.jar" --no-notices --action validate --source "$1" > "$(report "$1")" 2>/dev/null
         }
-        for xml in "$RUNNER_TEMP"/einvoice/xml/*.xml; do
+        # the profiles of ZUGFeRD in zugferd/: Mustang only, the KoSIT validator has no scenario for them
+        for xml in "$RUNNER_TEMP"/einvoice/xml/*.xml "$RUNNER_TEMP"/einvoice/xml/zugferd/*.xml; do
           echo "== $xml"
           if ! mustang "$xml" \
              || ! grep -q '<summary status="valid"/>' "$(report "$xml")" \

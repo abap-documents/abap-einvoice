@@ -16,6 +16,7 @@ commit messages, documentation.
 | Rules | `zabaputil_cl_util_einv_rule` | The business rules of EN 16931 |
 | German rules | `zabaputil_cl_util_einv_rule_de` | The rules of XRechnung |
 | Code lists | `zabaputil_cl_util_einv_code` | Currencies, countries, units, VAT categories, document types |
+| Demo | `zabaputil_cl_util_einv_demo` | `invoice( )`: a complete sample invoice to try the classes with |
 | Context | `zabaputil_cl_util_einv_context` | Copy of the context class of abap-util/technical-api |
 | Exception | `zabaputil_cx_util_einv_error` | Copy of the exception of abap-util/technical-api |
 
@@ -90,11 +91,15 @@ here (the model has two severities). Not here:
   specification identifiers are not profiles of this repository.
 
 **validate( ).** `zabaputil_cl_util_einv=>validate( xml profile )` reads the XML, takes the
-findings of reading (BR-DEC) and runs `validate_invoice( )`; without a profile it takes
-XRECHNUNG when BT-24 names XRechnung, else EN 16931. `validate_invoice( invoice profile )`
-fills an empty BT-24 from the profile (as `write( )` would) and runs the rules of EN 16931,
-for XRECHNUNG also those of XRechnung - and grades BR-CL-21 and BR-CL-23 as warnings there,
-as the custom levels of the XRechnung configuration do.
+findings of reading (BR-DEC) and runs `validate_invoice( )`; without a profile it takes the
+one BT-24 names - a profile of ZUGFeRD by its identifier, XRECHNUNG when BT-24 names
+XRechnung, else EN 16931. `validate_invoice( invoice profile )` fills an empty BT-24 from the
+profile (as `write( )` would; then, for XRECHNUNG, an empty BT-23 too - an invoice read from
+an XML has the BT-24 of the file, so this is for data not written yet) and runs the rules of EN 16931, for XRECHNUNG also those of
+XRechnung - and grades BR-CL-21 and BR-CL-23 as warnings there, as the custom levels of the
+XRechnung configuration do. For the profiles of ZUGFeRD see "The subsets of ZUGFeRD (7.1)"
+below. The example of README.md is the unit test `readme_example` of the facade: change
+both together.
 
 **Graded as the reference validator grades.** The tax amount of a VAT breakdown row
 (BR-CO-17 and BR-S-09, BR-AF-09, BR-AG-09) is an error only when it is one unit of the
@@ -348,10 +353,23 @@ lints it. Every action is pinned to a commit sha with the tag as a comment.
 `einvoice-validate.mjs` (both syntaxes) and hands them to the reference validators, each pinned with its
 sha256: the KoSIT validator 1.6.3 (Maven Central) with the validator configuration for
 XRechnung 3.0.2, release 2026-08-31 (the zip its release on projekte.kosit.org links to),
-and Mustang-CLI 2.27.0 (Maven Central). Any error of either fails it. Every run also gives
+and Mustang-CLI 2.27.0 (Maven Central). Every profile has a file - the script fails
+otherwise; those of ZUGFeRD are CII only and validated by Mustang alone, as the KoSIT
+configuration has no scenario for them. Any error of either fails it. Every run also gives
 both two files broken on purpose and fails unless both reject them. Files and reports are
 the artifact `einvoice-validate`. To move a validator: change version, URL and sha256 in
 the `env` of the workflow together, and say so in the change.
+
+`zugferd_pdf` (pull request and push to `main`) checks ZUGFeRD files as a whole: it checks
+out abap-pdf (abap-util/abap-pdf, MIT) at the commit `ABAP_PDF_COMMIT` of its `env` into
+`.abap-pdf/`, and `.github/scripts/zugferd-pdf.mjs` transpiles its classes together with
+those of `src/` into `node/zugferd/` (ignored by git). For one sample per profile the
+script prints the invoice on a PDF/A-3b page (DejaVu Sans embedded) and attaches the XML
+with `attach_invoice( level = <profile> )`; Mustang-CLI 2.27.0 then has to find each file
+PDF/A compliant (veraPDF) with three parts valid and nothing invalid, and has to reject a
+file whose XML is broken on purpose (BR-CO-16). abap-pdf is no part of this repository and
+nothing of it is copied. To move it: change `ABAP_PDF_COMMIT` to a commit of its `main` and
+say so in the change.
 
 What runs without an SAP system proves that the code parses, lints and runs under the
 transpiler - not that a system activates it. Say which checks ran.
@@ -382,6 +400,30 @@ transpiler - not that a system activates it. Say which checks ran.
 ## Decisions
 
 Choices TODO.md left open, and what was taken.
+
+- **ZUGFeRD EXTENDED (7.2)**: the model takes none of the fields EXTENDED adds beyond
+  EN 16931. They are many (the schema of EXTENDED has some 1,000 element paths more than the
+  one of EN 16931), and each would need a field, a writer, a reader and a test. `EXTENDED` writes what the model holds with its own
+  specification identifier; `validate_invoice( )` checks the rules of EN 16931. README lists
+  what is not supported, grouped as the schema groups it; `read( )` reports such fields in
+  `skipped( )`.
+- **The subsets of ZUGFeRD (7.1)**: `MINIMUM`, `BASIC WL` and `BASIC` are written by the
+  CII writer of EN 16931; it leaves out every element (with its content) whose path below
+  the root is not in the schema of the profile. The paths are generated into
+  `zabaputil_cl_util_einv_cii=>allowed_paths( )` by `.github/scripts/profiles.mjs` from the
+  Factur-X schemas Mustang ships - never change the block by hand; to move it, set `COMMIT`
+  in the script to a newer commit of mustangproject and run
+  `node .github/scripts/profiles.mjs <checkout of mustangproject>`. A path the schema has
+  but the profile marks as not used (Mustang warns about it) is in the list `UNUSED` of the
+  script. An element written empty is written as `<name/>` - the delivery of `MINIMUM` has
+  no content. `left_out( )` lists the paths left out; a zero amount the writer puts where
+  EN 16931 asks for one is no field filled and is not listed. `validate_invoice( )`: for
+  `BASIC` the rules of EN 16931; `MINIMUM` and `BASIC WL` are no invoices in the sense of
+  EN 16931 (no lines), so only the warnings `NOT-IN-PROFILE` - the rules of their own
+  schematron are not translated (Mustang checks them in the workflow). These profiles are
+  CII only: UBL raises. Their samples are `ltcl_samples=>zugferd( )`; the workflow writes
+  them into `zugferd/` and only Mustang validates them, the KoSIT configuration has no
+  scenario for them.
 
 - **The model (1.1)**: one deep structure, not classes; fields named after what they
   are, the business term in their ABAP Doc. One party type `ty_s_party` for seller,
@@ -511,6 +553,14 @@ Choices TODO.md left open, and what was taken.
   `urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0` - the properties
   `cen.spec.id` and `xrechnung.spec.id` of `build.xml` of the XRechnung validator
   configuration `v2026-08-31`, which its scenarios match.
+- **Specification identifiers of ZUGFeRD / Factur-X**: `urn:factur-x.eu:1p0:minimum`,
+  `urn:factur-x.eu:1p0:basicwl`,
+  `urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic` and
+  `urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended` - `Profiles.java` of
+  mustangproject at commit `dfc7d46887b19f1f67af136f91e97e72150c8cf4`
+  (`library/src/main/java/org/mustangproject/ZUGFeRD/Profiles.java`). The element paths of
+  each profile and what EXTENDED adds: the schemas
+  `validator/src/main/resources/schema/ZF_260/<profile>` of the same commit.
 - **Business process (BT-23)** `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`: the value of
   every XRechnung test instance `v2026-08-31` that carries one.
 - **UBL namespaces** (`Invoice-2`, `CreditNote-2`, `CommonAggregateComponents-2`,

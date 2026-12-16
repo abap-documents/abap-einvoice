@@ -1,0 +1,94 @@
+name: zugferd_pdf
+
+# ZUGFeRD / Factur-X files as a whole: abap-pdf (checked out at a pinned
+# commit, not part of this repository) prints a sample invoice of every
+# profile as a PDF/A-3b and embeds the XML this repository writes with
+# attach_invoice( ); Mustang validates each file - the PDF/A part (veraPDF),
+# the XMP of Factur-X, the XML against its schema and the rules of its
+# profile. A file Mustang accepts is valid for Mustang - no assurance that an
+# invoice meets the law.
+#
+# .github/scripts/zugferd-pdf.mjs writes the files. Every run also hands
+# Mustang a file broken on purpose and fails unless it is rejected. The files
+# and the reports are uploaded as the artifact zugferd-pdf.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zugferd_pdf-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # abap-pdf at a commit of its main branch; move it in AGENTS.md as well
+  ABAP_PDF_COMMIT: '41e59886654559e1f7131d20531a8b9b1a75b2fb'
+  # Mustang-CLI from Maven Central, with veraPDF
+  MUSTANG_VERSION: '2.27.0'
+  MUSTANG_SHA256: 'b1e6b4acc5ff0ea9458d3c57f21291f2614560a10e9ac9bb47df826b5b7641b0'
+
+jobs:
+  zugferd_pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: abap-util/abap-pdf
+        ref: ${{ env.ABAP_PDF_COMMIT }}
+        path: .abap-pdf
+        persist-credentials: false
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: '22'
+    - run: npm ci
+
+    - name: A TrueType font for PDF/A
+      run: |
+        if [ ! -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf ]; then
+          sudo apt-get update -q && sudo apt-get install -y -q fonts-dejavu-core
+        fi
+
+    - name: The files
+      run: node .github/scripts/zugferd-pdf.mjs .abap-pdf "$RUNNER_TEMP/zugferd" /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+
+    - name: Mustang, pinned
+      run: |
+        jar="$RUNNER_TEMP/mustang.jar"
+        # a download host may answer 429 or 503 for a while: curl tries again
+        curl -sSfL --retry 6 --retry-delay 20 -o "$jar" "https://repo1.maven.org/maven2/org/mustangproject/Mustang-CLI/$MUSTANG_VERSION/Mustang-CLI-$MUSTANG_VERSION.jar"
+        echo "$MUSTANG_SHA256  $jar" | sha256sum -c -
+
+    - name: Mustang
+      run: |
+        jar="$RUNNER_TEMP/mustang.jar"
+        dir="$RUNNER_TEMP/zugferd"
+        mustang() { java -jar "$jar" --no-notices --action validate --source "$1" > "${1%.pdf}.report.xml" 2>/dev/null; }
+        # every profile: PDF/A compliant, three parts valid, nothing invalid, no error
+        for pdf in "$dir"/*.pdf; do
+          echo "== $pdf"
+          report="${pdf%.pdf}.report.xml"
+          if ! mustang "$pdf" \
+             || ! grep -q 'isCompliant="true"' "$report" \
+             || [ "$(grep -c '<summary status="valid"/>' "$report")" -lt 3 ] \
+             || grep -q 'status="invalid"\|<error' "$report"; then
+            cat "$report"; echo "::error::Mustang finds $pdf invalid"; exit 1
+          fi
+        done
+        test "$(ls "$dir"/*.pdf | wc -l)" -eq "$(grep -c '"file"' "$dir/files.json")"
+        # broken on purpose: rejected
+        pdf="$dir/broken/en-16931.pdf"
+        echo "== $pdf (broken on purpose)"
+        if mustang "$pdf"; then echo "::error::Mustang accepted $pdf"; exit 1; fi
+        grep -q 'status="invalid"' "${pdf%.pdf}.report.xml"
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with:
+        name: zugferd-pdf
+        path: ${{ runner.temp }}/zugferd
