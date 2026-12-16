@@ -383,6 +383,12 @@ transpiler - not that a system activates it. Say which checks ran.
 
 Choices TODO.md left open, and what was taken.
 
+- **ZUGFeRD EXTENDED (7.2)**: the model takes none of the fields EXTENDED adds beyond
+  EN 16931. They are many (the schema of EXTENDED has some 1,000 element paths more than the
+  one of EN 16931), and each would need a field, a writer, a reader and a test. `EXTENDED` writes what the model holds with its own
+  specification identifier; `validate_invoice( )` checks the rules of EN 16931. README lists
+  what is not supported, grouped as the schema groups it; `read( )` reports such fields in
+  `skipped( )`.
 - **The subsets of ZUGFeRD (7.1)**: `MINIMUM`, `BASIC WL` and `BASIC` are written by the
   CII writer of EN 16931; it leaves out every element (with its content) whose path below
   the root is not in the schema of the profile. The paths are generated into
@@ -530,12 +536,13 @@ Choices TODO.md left open, and what was taken.
   `cen.spec.id` and `xrechnung.spec.id` of `build.xml` of the XRechnung validator
   configuration `v2026-08-31`, which its scenarios match.
 - **Specification identifiers of ZUGFeRD / Factur-X**: `urn:factur-x.eu:1p0:minimum`,
-  `urn:factur-x.eu:1p0:basicwl` and
-  `urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic` - `Profiles.java` of
+  `urn:factur-x.eu:1p0:basicwl`,
+  `urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic` and
+  `urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended` - `Profiles.java` of
   mustangproject at commit `dfc7d46887b19f1f67af136f91e97e72150c8cf4`
   (`library/src/main/java/org/mustangproject/ZUGFeRD/Profiles.java`). The element paths of
-  each profile: the schemas `validator/src/main/resources/schema/ZF_260/<profile>` of the
-  same commit.
+  each profile and what EXTENDED adds: the schemas
+  `validator/src/main/resources/schema/ZF_260/<profile>` of the same commit.
 - **Business process (BT-23)** `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`: the value of
   every XRechnung test instance `v2026-08-31` that carries one.
 - **UBL namespaces** (`Invoice-2`, `CreditNote-2`, `CommonAggregateComponents-2`,

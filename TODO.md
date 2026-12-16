@@ -207,7 +207,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 - [x] **7.1 `BASIC`, `BASIC WL`, `MINIMUM`.** Each is a subset: the writer leaves out what the
   profile has no place for; `validate( )` reports a filled field that the profile does not
   carry as a warning.
-- [ ] **7.2 `EXTENDED`.** The fields beyond EN 16931 that the profile adds - decide which of
+- [x] **7.2 `EXTENDED`.** The fields beyond EN 16931 that the profile adds - decide which of
   them the model takes and list the rest as not supported in README.
 - [ ] **7.3** The files of 3.1 cover every profile and are validated by Mustang.
 

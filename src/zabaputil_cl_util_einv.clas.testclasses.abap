@@ -27,6 +27,7 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS validate_decimals          FOR TESTING.
     METHODS validate_invoice_profiles  FOR TESTING.
     METHODS validate_zugferd_subsets   FOR TESTING.
+    METHODS validate_extended          FOR TESTING.
 
     "! An invoice XRechnung accepts
     CLASS-METHODS xrechnung_invoice
@@ -306,6 +307,10 @@ CLASS ltcl_einv IMPLEMENTATION.
                                                profile = zabaputil_cl_util_einv=>profiles-basic ) ).
     cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
                                               profile = zabaputil_cl_util_einv=>profiles-minimum ) ).
+    cl_abap_unit_assert=>assert_false( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-cii
+                                               profile = zabaputil_cl_util_einv=>profiles-extended ) ).
+    cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
+                                              profile = zabaputil_cl_util_einv=>profiles-extended ) ).
     cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
                                               profile = `NONE` ) ).
     cl_abap_unit_assert=>assert_false( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-cii
@@ -684,6 +689,23 @@ CLASS ltcl_einv IMPLEMENTATION.
     lt_finding = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
                                                            profile = zabaputil_cl_util_einv=>profiles-basic ).
     cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-05` ] ) ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_extended.
+
+    " EXTENDED: the rules of EN 16931, nothing left out; BT-24 of the file names the profile
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+                                                  profile = zabaputil_cl_util_einv=>profiles-extended ).
+    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv=>validate( lv_xml ) ).
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_cii=>guideline-extended
+                                        act = zabaputil_cl_util_einv=>read( lv_xml )-specification_id ).
+    CLEAR ls_invoice-currency.
+    DATA(lt_finding) = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
+                                                                 profile = zabaputil_cl_util_einv=>profiles-extended ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-05` ] ) ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_finding[ rule = `NOT-IN-PROFILE` ] ) ) ).
 
   ENDMETHOD.
 

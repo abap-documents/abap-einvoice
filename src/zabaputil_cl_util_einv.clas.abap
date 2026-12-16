@@ -35,6 +35,9 @@ CLASS zabaputil_cl_util_einv DEFINITION
         basic_wl  TYPE string VALUE `BASIC WL`,
         "! ZUGFeRD / Factur-X BASIC - a subset of EN 16931, CII only
         basic     TYPE string VALUE `BASIC`,
+        "! ZUGFeRD / Factur-X EXTENDED - EN 16931 and more, CII only; the model holds the
+        "! EN 16931 part, see README
+        extended  TYPE string VALUE `EXTENDED`,
       END OF profiles.
 
     "! The document types of BT-3 the writers support
@@ -505,7 +508,7 @@ CLASS zabaputil_cl_util_einv DEFINITION
     "! The invoice as XML
     "! @parameter invoice | the invoice
     "! @parameter syntax  | syntaxes-cii or syntaxes-ubl
-    "! @parameter profile | a constant of profiles; MINIMUM, BASIC WL and BASIC in CII only.
+    "! @parameter profile | a constant of profiles; MINIMUM, BASIC WL, BASIC and EXTENDED in CII only.
     "!                      MINIMUM, BASIC WL and BASIC leave out what they have no place for -
     "!                      left_out( ) of zabaputil_cl_util_einv_cii lists it
     "! @parameter result  | the XML, UTF-8
@@ -567,7 +570,7 @@ CLASS zabaputil_cl_util_einv DEFINITION
     "! specification identifier (BT-24) is taken as the one of the profile, as write( )
     "! writes it. EN16931: the rules of EN 16931. XRECHNUNG: those and the rules of
     "! XRechnung; BR-CL-21 and BR-CL-23 are warnings, as the validator configuration of
-    "! XRechnung grades them. BASIC: the rules of EN 16931. MINIMUM and
+    "! XRechnung grades them. BASIC and EXTENDED: the rules of EN 16931. MINIMUM and
     "! BASIC WL are no invoices in the sense of EN 16931, its rules are not checked.
     "! MINIMUM, BASIC WL and BASIC: a warning NOT-IN-PROFILE for each filled field the
     "! profile has no place for - write( ) leaves it out; the text names its XML path.
@@ -721,6 +724,7 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
                              WHEN zabaputil_cl_util_einv_cii=>guideline-minimum  THEN profiles-minimum
                              WHEN zabaputil_cl_util_einv_cii=>guideline-basic_wl THEN profiles-basic_wl
                              WHEN zabaputil_cl_util_einv_cii=>guideline-basic    THEN profiles-basic
+                             WHEN zabaputil_cl_util_einv_cii=>guideline-extended THEN profiles-extended
                              ELSE COND #( WHEN ls_invoice-specification_id CS `xrechnung`
                                           THEN profiles-xrechnung
                                           ELSE profiles-en16931 ) ).
@@ -747,7 +751,7 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
           lr_finding->severity = severity-warning.
         ENDLOOP.
         INSERT LINES OF zabaputil_cl_util_einv_rule_de=>check( ls_invoice ) INTO TABLE result.
-      WHEN profiles-basic.
+      WHEN profiles-basic OR profiles-extended.
         result = zabaputil_cl_util_einv_rule=>check( ls_invoice ).
       WHEN profiles-minimum OR profiles-basic_wl.
         " no invoice in the sense of EN 16931 - only what the profile leaves out
@@ -803,7 +807,7 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
     DATA(lv_profile) = to_upper( profile ).
     IF     lv_profile <> profiles-en16931 AND lv_profile <> profiles-xrechnung
        AND lv_profile <> profiles-minimum AND lv_profile <> profiles-basic_wl
-       AND lv_profile <> profiles-basic.
+       AND lv_profile <> profiles-basic AND lv_profile <> profiles-extended.
       RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
         EXPORTING
           val = |Profile { profile } is not supported|.

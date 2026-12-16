@@ -21,8 +21,8 @@ CLASS ltcl_samples DEFINITION FINAL
       RETURNING
         VALUE(result) TYPE ty_t_sample.
 
-    "! The samples of the profiles of ZUGFeRD that are a subset of EN 16931, CII only -
-    "! written, they hold less than the invoice
+    "! The samples of the profiles of ZUGFeRD, CII only - MINIMUM, BASIC WL and BASIC hold
+    "! less than the invoice, EXTENDED all of it
     CLASS-METHODS zugferd
       RETURNING
         VALUE(result) TYPE ty_t_sample.
@@ -112,6 +112,11 @@ CLASS ltcl_samples IMPLEMENTATION.
            INTO TABLE result.
     ls_invoice-number = `RE-2027-0013`.
     INSERT VALUE #( name = `basic` profile = zabaputil_cl_util_einv=>profiles-basic invoice = ls_invoice )
+           INTO TABLE result.
+    " EXTENDED: the invoice with allowances and charges, all of it
+    ls_invoice = allowances_charges( ).
+    ls_invoice-number = `RE-2027-0014`.
+    INSERT VALUE #( name = `extended` profile = zabaputil_cl_util_einv=>profiles-extended invoice = ls_invoice )
            INTO TABLE result.
 
   ENDMETHOD.
@@ -898,8 +903,9 @@ CLASS ltcl_cii IMPLEMENTATION.
                                           act = ls_read-seller-name ).
       cl_abap_unit_assert=>assert_equals( exp = ls_sample-invoice-totals-due
                                           act = ls_read-totals-due ).
-      " a line in BASIC only
-      cl_abap_unit_assert=>assert_equals( exp = xsdbool( ls_sample-profile = zabaputil_cl_util_einv=>profiles-basic )
+      " lines in BASIC and EXTENDED only
+      cl_abap_unit_assert=>assert_equals( exp = xsdbool( ls_sample-profile = zabaputil_cl_util_einv=>profiles-basic
+                                                      OR ls_sample-profile = zabaputil_cl_util_einv=>profiles-extended )
                                           act = xsdbool( ls_read-t_line IS NOT INITIAL )
                                           msg = ls_sample-name ).
       " nothing written empty but the delivery of MINIMUM, which has no content
@@ -913,6 +919,9 @@ CLASS ltcl_cii IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
         exp = `urn:factur-x.eu:1p0:basicwl`
         act = zabaputil_cl_util_einv_cii=>guideline_id( zabaputil_cl_util_einv=>profiles-basic_wl ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended`
+        act = zabaputil_cl_util_einv_cii=>guideline_id( `extended` ) ).
 
   ENDMETHOD.
 
@@ -923,6 +932,9 @@ CLASS ltcl_cii IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_cii=>left_out(
                                              invoice = ls_invoice
                                              profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_cii=>left_out(
+                                             invoice = ls_invoice
+                                             profile = zabaputil_cl_util_einv=>profiles-extended ) ).
     DATA(lt_path) = zabaputil_cl_util_einv_cii=>left_out( invoice = ls_invoice
                                                           profile = zabaputil_cl_util_einv=>profiles-minimum ).
     " each path once, an element with its content as one

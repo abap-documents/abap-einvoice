@@ -34,6 +34,8 @@ CLASS zabaputil_cl_util_einv_cii DEFINITION
         basic_wl  TYPE string VALUE `urn:factur-x.eu:1p0:basicwl`,
         "! ZUGFeRD / Factur-X BASIC
         basic     TYPE string VALUE `urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic`,
+        "! ZUGFeRD / Factur-X EXTENDED
+        extended  TYPE string VALUE `urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended`,
       END OF guideline.
 
     "! The business process (BT-23) the profile XRECHNUNG writes when the invoice has none
@@ -46,7 +48,8 @@ CLASS zabaputil_cl_util_einv_cii DEFINITION
     "! has no business process: XRechnung asks for one.
     "! @parameter invoice | the invoice; an empty type code is written as 380
     "! The profiles MINIMUM, BASIC WL and BASIC carry a part of the model only: what they
-    "! have no place for is left out - left_out( ) lists it.
+    "! have no place for is left out - left_out( ) lists it. EXTENDED writes all the model
+    "! holds; the fields EXTENDED adds beyond EN 16931 are not in the model.
     "! @parameter profile | a constant of zabaputil_cl_util_einv=&gt;profiles
     "! @parameter result  | the XML, UTF-8
     "! @raising zabaputil_cx_util_einv_error | the profile or the document type is not supported
@@ -59,7 +62,7 @@ CLASS zabaputil_cl_util_einv_cii DEFINITION
 
     "! What write( ) leaves out of the invoice for the profile: the path of every element
     "! the profile has no place for (local names from below the root, separated by /),
-    "! each once, in the order of the document. Empty for EN 16931 and XRECHNUNG.
+    "! each once, in the order of the document. Empty for EN 16931, XRECHNUNG and EXTENDED.
     "! @parameter invoice | the invoice
     "! @parameter profile | a constant of zabaputil_cl_util_einv=&gt;profiles
     "! @parameter result  | the paths
@@ -953,6 +956,8 @@ CLASS zabaputil_cl_util_einv_cii IMPLEMENTATION.
         result = guideline-basic_wl.
       WHEN zabaputil_cl_util_einv=>profiles-basic.
         result = guideline-basic.
+      WHEN zabaputil_cl_util_einv=>profiles-extended.
+        result = guideline-extended.
       WHEN OTHERS.
         RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
           EXPORTING

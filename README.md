@@ -60,6 +60,41 @@ lo_pdf->attach_invoice( xml   = lv_xml
                         level = `EN 16931` ).
 ```
 
+## ZUGFeRD EXTENDED: what is not supported
+
+The profile `EXTENDED` is written with everything the model holds - the content of EN 16931 -
+and its own specification identifier. The fields EXTENDED adds beyond EN 16931 are not in the
+model: they are not written, and `read( )` lists them in `skipped( )` of
+`zabaputil_cl_util_einv_cii`. These are (the paths below `SupplyChainTradeTransaction` as
+the Factur-X schema of EXTENDED names them):
+
+- **The document**: test indicator, name, copy indicator, language, the content code of a
+  note, an effective period.
+- **The lines**: sub-lines (`ParentLineID`) and their status codes; more identifiers of the
+  product (`ID`, `IndustryAssignedID`, `ModelID`, `BatchID`), brand and model name,
+  characteristics with a type code and a measure, the class name, product instances,
+  manufacturer and referenced products; the delivery terms, seller order, quotation, contract
+  and other referenced documents of a line, an item seller and an ultimate customer order;
+  the type code, the tax and the sequence and basis quantity of an allowance or charge on the
+  gross and net price, an effective net price; charge-free, package and per-package
+  quantities, the ship-to, ultimate ship-to, delivery event, despatch advice, receiving
+  advice and delivery note of a line; the basis amounts and grand total of the VAT of a
+  line, the description and complete date of its billing period, the sequence and basis
+  quantity of its allowances and charges, more totals of the line (charges, allowances, tax,
+  grand total), a preceding invoice of the line, the type code of its accounting reference.
+- **The parties**: the role code, the address of the legal organisation, the type code and
+  fax of a contact - for seller, buyer, tax representative, ship-to and payee; the sales
+  agent, the buyer's tax representative, the product end user, the buyer agent, the
+  ultimate ship-to, the ship-from, the invoicer, the invoicee and the payer.
+- **Agreement and delivery**: delivery terms, a quotation, an ultimate customer order, the
+  consignment, a delivery note.
+- **Settlement**: the reference of the invoice issuer, a currency exchange for the VAT, the
+  account name and institution of the payer's account, the basis amounts and grand total of
+  a VAT breakdown, the description and complete date of the billing period, the sequence and
+  basis quantity of a document allowance or charge, logistics service charges, partial
+  payments, penalty and discount terms and the payee of a payment term, financial
+  adjustments, the type code of the accounting reference, advance payments.
+
 ## How it is built
 
 ### One model, two syntaxes
