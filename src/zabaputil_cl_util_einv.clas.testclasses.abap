@@ -5,6 +5,7 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS product            FOR TESTING.
     METHODS model_full_invoice FOR TESTING.
     METHODS model_amount_types FOR TESTING.
+    METHODS finding_types      FOR TESTING.
 
     "! An invoice with every field of the model filled
     CLASS-METHODS full_invoice
@@ -173,6 +174,25 @@ CLASS ltcl_einv IMPLEMENTATION.
                                         act = lv_quantity ).
     cl_abap_unit_assert=>assert_equals( exp = `0.000001`
                                         act = lv_price ).
+
+  ENDMETHOD.
+
+  METHOD finding_types.
+
+    DATA(lt_finding) = VALUE zabaputil_cl_util_einv=>ty_t_finding(
+      ( rule = `BR-01` severity = zabaputil_cl_util_einv=>severity-error term = `BT-24`
+        path = `SPECIFICATION_ID` text = `The specification identifier is missing.` )
+      ( rule = `BR-DE-1` severity = zabaputil_cl_util_einv=>severity-warning term = `BG-16`
+        path = `PAYMENT` text = `Example warning.` ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( lt_finding ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ERROR`
+                                        act = lt_finding[ 1 ]-severity ).
+    cl_abap_unit_assert=>assert_equals( exp = `WARNING`
+                                        act = lt_finding[ 2 ]-severity ).
+    cl_abap_unit_assert=>assert_differs( exp = zabaputil_cl_util_einv=>severity-error
+                                         act = zabaputil_cl_util_einv=>severity-warning ).
 
   ENDMETHOD.
 

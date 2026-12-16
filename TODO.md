@@ -100,7 +100,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
   *Done when:* a test builds a full invoice with `VALUE #( )`, and a list in `AGENTS.md` maps
   every business term to its field.
-- [ ] **1.2 `ty_s_finding` / `ty_t_finding`**: rule id, severity (error, warning), the business
+- [x] **1.2 `ty_s_finding` / `ty_t_finding`**: rule id, severity (error, warning), the business
   term, the path of the field in the model, the text.
 - [ ] **1.3 `zabaputil_cl_util_einv_code`.** The code lists the rules check against: currency,
   country, unit of measure, VAT category, document type, payment means, electronic address

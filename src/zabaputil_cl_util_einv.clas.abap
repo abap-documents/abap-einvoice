@@ -443,6 +443,32 @@ CLASS zabaputil_cl_util_einv DEFINITION
         t_line               TYPE ty_t_line,
       END OF ty_s_invoice.
 
+    "! The severities of a finding
+    CONSTANTS:
+      BEGIN OF severity,
+        "! The invoice breaks the rule: it is not valid
+        error   TYPE string VALUE `ERROR`,
+        "! The invoice is valid, but the rule advises against what it holds
+        warning TYPE string VALUE `WARNING`,
+      END OF severity.
+
+    "! A finding of validate( ): a rule the invoice breaks
+    TYPES:
+      BEGIN OF ty_s_finding,
+        "! The identifier of the rule (BR-01, BR-CO-10, BR-DE-1)
+        rule     TYPE string,
+        "! severity-error or severity-warning
+        severity TYPE string,
+        "! The business term or group the finding is about (BT-1, BG-4)
+        term     TYPE string,
+        "! The path of the field in ty_s_invoice (SELLER-NAME, T_LINE[2]-UNIT)
+        path     TYPE string,
+        "! What is wrong, in the words of this repository
+        text     TYPE string,
+      END OF ty_s_finding.
+    "! The findings of validate( )
+    TYPES ty_t_finding TYPE STANDARD TABLE OF ty_s_finding WITH EMPTY KEY.
+
 ENDCLASS.
 
 
