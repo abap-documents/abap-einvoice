@@ -123,7 +123,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   charges, with several VAT rates - against expected files under `test/`.
 - [x] **2.2 `zabaputil_cl_util_einv=>write( invoice syntax profile )`**: the facade; `syntax` is
   `CII` or `UBL` (UBL raises until 5.1), raises for an unknown profile.
-- [ ] **2.3 The totals.** `zabaputil_cl_util_einv=>calculate( invoice )` fills line net amounts,
+- [x] **2.3 The totals.** `zabaputil_cl_util_einv=>calculate( invoice )` fills line net amounts,
   the VAT breakdown and the document totals from quantities, prices, allowances and charges,
   rounded as the standard says. A caller may fill them itself; then `validate( )` checks them.
   *Done when:* tests cover rounding at the half cent, several VAT rates, document level

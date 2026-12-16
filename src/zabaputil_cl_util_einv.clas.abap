@@ -510,10 +510,134 @@ CLASS zabaputil_cl_util_einv DEFINITION
       RETURNING
         VALUE(result) TYPE xstring.
 
+    "! The amounts of an invoice from its quantities, prices, allowances and charges:
+    "! the line net amounts (BT-131), the VAT breakdown (BG-23) and the document totals
+    "! (BT-106 to BT-110, BT-112, BT-115). Every amount is rounded to 2 decimals, half
+    "! away from zero. A line takes its net price (BT-146) from the gross price less the
+    "! discount when it has none; an allowance or a charge with a base amount and a
+    "! percentage but no amount gets base amount times percentage. The VAT breakdown has
+    "! one row per VAT category and rate of the lines, allowances and charges, in the
+    "! order they come first; an exemption reason of a row the invoice had for that
+    "! category and rate stays. Kept as they are: the paid amount (BT-113), the rounding
+    "! amount (BT-114) and the VAT total in the VAT accounting currency (BT-111).
+    "! @parameter invoice | the invoice
+    "! @parameter result  | the invoice with its amounts
+    CLASS-METHODS calculate
+      IMPORTING
+        invoice       TYPE ty_s_invoice
+      RETURNING
+        VALUE(result) TYPE ty_s_invoice.
+
+  PRIVATE SECTION.
+
+    "! The categories whose tax amount is zero whatever the rate
+    CLASS-METHODS is_zero_category
+      IMPORTING
+        category      TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
 ENDCLASS.
 
 
 CLASS zabaputil_cl_util_einv IMPLEMENTATION.
+
+  METHOD calculate.
+
+    TYPES ty_exact TYPE p LENGTH 16 DECIMALS 10.
+
+    result = invoice.
+
+    " the lines
+    LOOP AT result-t_line REFERENCE INTO DATA(lr_line).
+      IF lr_line->net_price IS INITIAL AND lr_line->gross_price IS NOT INITIAL.
+        lr_line->net_price = lr_line->gross_price - lr_line->price_discount.
+      ENDIF.
+      DATA(lv_base_quantity) = COND ty_quantity( WHEN lr_line->price_base_quantity IS INITIAL
+                                                 THEN 1
+                                                 ELSE lr_line->price_base_quantity ).
+      DATA(lv_exact) = CONV ty_exact( lr_line->quantity * lr_line->net_price / lv_base_quantity ).
+      DATA(lv_net) = CONV ty_amount( lv_exact ).
+      LOOP AT lr_line->t_allowance_charge REFERENCE INTO DATA(lr_line_charge).
+        IF     lr_line_charge->amount IS INITIAL
+           AND lr_line_charge->base_amount IS NOT INITIAL
+           AND lr_line_charge->percent IS NOT INITIAL.
+          lr_line_charge->amount = CONV ty_exact( lr_line_charge->base_amount * lr_line_charge->percent / 100 ).
+        ENDIF.
+        lv_net = COND #( WHEN lr_line_charge->charge = abap_true
+                         THEN lv_net + lr_line_charge->amount
+                         ELSE lv_net - lr_line_charge->amount ).
+      ENDLOOP.
+      lr_line->net_amount = lv_net.
+    ENDLOOP.
+
+    " the allowances and charges of the document
+    LOOP AT result-t_allowance_charge REFERENCE INTO DATA(lr_charge).
+      IF     lr_charge->amount IS INITIAL
+         AND lr_charge->base_amount IS NOT INITIAL
+         AND lr_charge->percent IS NOT INITIAL.
+        lr_charge->amount = CONV ty_exact( lr_charge->base_amount * lr_charge->percent / 100 ).
+      ENDIF.
+    ENDLOOP.
+
+    " the VAT breakdown: one row per category and rate
+    DATA(lt_vat) = VALUE ty_t_vat( ).
+    LOOP AT result-t_line INTO DATA(ls_line).
+      IF NOT line_exists( lt_vat[ category = ls_line-vat_category rate = ls_line-vat_rate ] ).
+        INSERT VALUE #( category = ls_line-vat_category rate = ls_line-vat_rate ) INTO TABLE lt_vat.
+      ENDIF.
+      DATA(lr_vat) = REF #( lt_vat[ category = ls_line-vat_category rate = ls_line-vat_rate ] ).
+      lr_vat->taxable_amount = lr_vat->taxable_amount + ls_line-net_amount.
+    ENDLOOP.
+    LOOP AT result-t_allowance_charge INTO DATA(ls_charge).
+      IF NOT line_exists( lt_vat[ category = ls_charge-vat_category rate = ls_charge-vat_rate ] ).
+        INSERT VALUE #( category = ls_charge-vat_category rate = ls_charge-vat_rate ) INTO TABLE lt_vat.
+      ENDIF.
+      lr_vat = REF #( lt_vat[ category = ls_charge-vat_category rate = ls_charge-vat_rate ] ).
+      lr_vat->taxable_amount = COND #( WHEN ls_charge-charge = abap_true
+                                       THEN lr_vat->taxable_amount + ls_charge-amount
+                                       ELSE lr_vat->taxable_amount - ls_charge-amount ).
+    ENDLOOP.
+    LOOP AT lt_vat REFERENCE INTO lr_vat.
+      lr_vat->tax_amount = COND #( WHEN is_zero_category( lr_vat->category ) = abap_false
+                                   THEN CONV ty_exact( lr_vat->taxable_amount * lr_vat->rate / 100 ) ).
+      IF line_exists( invoice-t_vat[ category = lr_vat->category rate = lr_vat->rate ] ).
+        DATA(ls_old) = invoice-t_vat[ category = lr_vat->category rate = lr_vat->rate ].
+        lr_vat->exemption_reason = ls_old-exemption_reason.
+        lr_vat->exemption_code   = ls_old-exemption_code.
+      ENDIF.
+    ENDLOOP.
+    result-t_vat = lt_vat.
+
+    " the totals
+    result-totals-line_total = REDUCE ty_amount( INIT sum = CONV ty_amount( 0 )
+                                                 FOR line IN result-t_line
+                                                 NEXT sum = sum + line-net_amount ).
+    result-totals-allowance_total = REDUCE ty_amount( INIT sum = CONV ty_amount( 0 )
+                                                      FOR charge IN result-t_allowance_charge
+                                                      WHERE ( charge = abap_false )
+                                                      NEXT sum = sum + charge-amount ).
+    result-totals-charge_total = REDUCE ty_amount( INIT sum = CONV ty_amount( 0 )
+                                                   FOR charge IN result-t_allowance_charge
+                                                   WHERE ( charge = abap_true )
+                                                   NEXT sum = sum + charge-amount ).
+    result-totals-net_total = result-totals-line_total - result-totals-allowance_total
+                            + result-totals-charge_total.
+    result-totals-vat_total = REDUCE ty_amount( INIT sum = CONV ty_amount( 0 )
+                                                FOR vat IN result-t_vat
+                                                NEXT sum = sum + vat-tax_amount ).
+    result-totals-gross_total = result-totals-net_total + result-totals-vat_total.
+    result-totals-due = result-totals-gross_total - result-totals-paid + result-totals-rounding.
+
+  ENDMETHOD.
+
+  METHOD is_zero_category.
+
+    " exempt, zero rated, reverse charge, intra-community, export, not subject
+    result = xsdbool( category = `E` OR category = `Z` OR category = `AE`
+                   OR category = `K` OR category = `G` OR category = `O` ).
+
+  ENDMETHOD.
 
   METHOD write.
 

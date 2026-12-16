@@ -11,6 +11,11 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS write_unknown_syntax FOR TESTING.
     METHODS write_unknown_profile FOR TESTING.
 
+    METHODS calculate_half_cent        FOR TESTING.
+    METHODS calculate_vat_rates        FOR TESTING.
+    METHODS calculate_document_charges FOR TESTING.
+    METHODS calculate_prepaid          FOR TESTING.
+
     "! True when write( ) raises for these parameters
     CLASS-METHODS raises
       IMPORTING
@@ -261,6 +266,118 @@ CLASS ltcl_einv IMPLEMENTATION.
                                               profile = `NONE` ) ).
     cl_abap_unit_assert=>assert_false( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-cii
                                                profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+
+  ENDMETHOD.
+
+  METHOD calculate_half_cent.
+
+    DATA(ls_invoice) = zabaputil_cl_util_einv=>calculate( VALUE #(
+      t_line = VALUE #(
+        " 1 x 0.125 = 0.125: half a cent, up
+        ( id = `1` quantity = 1 net_price = `0.125` vat_category = `S` vat_rate = 19 )
+        " -1 x 0.125: half a cent, away from zero
+        ( id = `2` quantity = -1 net_price = `0.125` vat_category = `S` vat_rate = 19 )
+        " 3 x 1.115 / 2 = 1.6725, the gross price less the discount gives the net price
+        ( id = `3` quantity = 3 gross_price = `1.215` price_discount = `0.1` price_base_quantity = 2
+          vat_category = `S` vat_rate = 7 )
+        " 0.50 at 19 % = 0.095 VAT: half a cent, up
+        ( id = `4` quantity = 1 net_price = `0.50` vat_category = `S` vat_rate = 16 ) ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `0.13`
+                                        act = ls_invoice-t_line[ 1 ]-net_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `-0.13`
+                                        act = ls_invoice-t_line[ 2 ]-net_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `1.115`
+                                        act = ls_invoice-t_line[ 3 ]-net_price ).
+    cl_abap_unit_assert=>assert_equals( exp = `1.67`
+                                        act = ls_invoice-t_line[ 3 ]-net_amount ).
+    " 0.13 - 0.13 = 0.00 at 19 %, 1.67 at 7 % = 0.1169, 0.50 at 16 % = 0.08
+    cl_abap_unit_assert=>assert_equals( exp = 3
+                                        act = lines( ls_invoice-t_vat ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `0.12`
+                                        act = ls_invoice-t_vat[ 2 ]-tax_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `0.08`
+                                        act = ls_invoice-t_vat[ 3 ]-tax_amount ).
+
+    ls_invoice = zabaputil_cl_util_einv=>calculate( VALUE #(
+      t_line = VALUE #( ( id = `1` quantity = 1 net_price = `0.50` vat_category = `S` vat_rate = 19 ) ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `0.10`
+                                        act = ls_invoice-t_vat[ 1 ]-tax_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `0.60`
+                                        act = ls_invoice-totals-gross_total ).
+
+  ENDMETHOD.
+
+  METHOD calculate_vat_rates.
+
+    DATA(ls_invoice) = zabaputil_cl_util_einv=>calculate( VALUE #(
+      t_line = VALUE #( ( id = `1` quantity = 1 net_price = `100.00` vat_category = `S` vat_rate = 19 )
+                        ( id = `2` quantity = 3 net_price = `20.00` vat_category = `S` vat_rate = 7 )
+                        ( id = `3` quantity = 1 net_price = `50.00` vat_category = `E` vat_rate = 0 )
+                        ( id = `4` quantity = 2 net_price = `10.00` vat_category = `S` vat_rate = 19 ) )
+      t_vat  = VALUE #( ( category = `E` rate = 0 exemption_reason = `Exempt training service` ) ) ) ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = VALUE zabaputil_cl_util_einv=>ty_t_vat(
+                  ( taxable_amount = `120.00` tax_amount = `22.80` category = `S` rate = 19 )
+                  ( taxable_amount = `60.00` tax_amount = `4.20` category = `S` rate = 7 )
+                  ( taxable_amount = `50.00` tax_amount = `0.00` category = `E` rate = 0
+                    exemption_reason = `Exempt training service` ) )
+        act = ls_invoice-t_vat ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = VALUE zabaputil_cl_util_einv=>ty_s_totals( line_total = `230.00` net_total = `230.00`
+                                                         vat_total = `27.00` gross_total = `257.00`
+                                                         due = `257.00` )
+        act = ls_invoice-totals ).
+
+  ENDMETHOD.
+
+  METHOD calculate_document_charges.
+
+    DATA(ls_invoice) = zabaputil_cl_util_einv=>calculate( VALUE #(
+      t_line             = VALUE #(
+        ( id = `1` quantity = 10 net_price = `50.00` vat_category = `S` vat_rate = 19
+          t_allowance_charge = VALUE #( ( charge = abap_false base_amount = `500.00` percent = 5 ) ) )
+        ( id = `2` quantity = 2 net_price = `120.00` vat_category = `S` vat_rate = 19
+          t_allowance_charge = VALUE #( ( charge = abap_true amount = `10.00` ) ) ) )
+      t_allowance_charge = VALUE #(
+        ( charge = abap_false base_amount = `725.00` percent = 10 vat_category = `S` vat_rate = 19 )
+        ( charge = abap_true amount = `15.00` vat_category = `S` vat_rate = 19 ) ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `25.00`
+                                        act = ls_invoice-t_line[ 1 ]-t_allowance_charge[ 1 ]-amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `475.00`
+                                        act = ls_invoice-t_line[ 1 ]-net_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `250.00`
+                                        act = ls_invoice-t_line[ 2 ]-net_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `72.50`
+                                        act = ls_invoice-t_allowance_charge[ 1 ]-amount ).
+    " 667.50 at 19 % = 126.825: half a cent, up
+    cl_abap_unit_assert=>assert_equals(
+        exp = VALUE zabaputil_cl_util_einv=>ty_t_vat(
+                  ( taxable_amount = `667.50` tax_amount = `126.83` category = `S` rate = 19 ) )
+        act = ls_invoice-t_vat ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = VALUE zabaputil_cl_util_einv=>ty_s_totals( line_total = `725.00` allowance_total = `72.50`
+                                                         charge_total = `15.00` net_total = `667.50`
+                                                         vat_total = `126.83` gross_total = `794.33`
+                                                         due = `794.33` )
+        act = ls_invoice-totals ).
+
+  ENDMETHOD.
+
+  METHOD calculate_prepaid.
+
+    DATA(ls_invoice) = zabaputil_cl_util_einv=>calculate( VALUE #(
+      t_line = VALUE #( ( id = `1` quantity = 12 net_price = `100.00` vat_category = `S` vat_rate = 19 ) )
+      totals = VALUE #( paid = `500.00` rounding = `0.01` line_total = `999.99` ) ) ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = VALUE zabaputil_cl_util_einv=>ty_s_totals( line_total = `1200.00` net_total = `1200.00`
+                                                         vat_total = `228.00` gross_total = `1428.00`
+                                                         paid = `500.00` rounding = `0.01` due = `928.01` )
+        act = ls_invoice-totals ).
 
   ENDMETHOD.
 

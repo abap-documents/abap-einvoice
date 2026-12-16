@@ -271,6 +271,15 @@ Choices TODO.md left open, and what was taken.
   `ram:GlobalID`. CII holds one preceding invoice (BG-3): the first one is written.
   BT-149/BT-150 go into the net price and, when there is one, the gross price. BT-11 gets
   the name `Project reference` (the schema asks for a name).
+- **The totals (2.3)**: `calculate( )` returns the invoice with its amounts and
+  overwrites what it calculates: BT-131 of every line, the amounts of allowances and
+  charges that have a base and a percentage but no amount, the VAT breakdown and BT-106 to
+  BT-110, BT-112, BT-115. BT-113, BT-114 and BT-111 stay as the caller gave them. Every
+  amount is rounded to 2 decimals half away from zero - the rounding of an assignment to a
+  packed number with 2 decimals; a line is quantity times net price over the price base
+  quantity, calculated with 10 decimals before it is rounded. The tax amount of a VAT
+  breakdown row is its taxable amount times its rate, rounded; it is zero for the
+  categories E, Z, AE, K, G and O.
 - **The facade write( ) (2.2)**: `syntax` defaults to `CII`; syntax and profile are
   case-insensitive. The profile is checked before the syntax, so an unknown profile raises
   for UBL too. UBL raises until task 5.1.
