@@ -727,6 +727,7 @@ CLASS ltcl_cii DEFINITION FINAL
     METHODS read_wrong_root          FOR TESTING.
     METHODS read_not_well_formed     FOR TESTING.
     METHODS round_trip_samples       FOR TESTING.
+    METHODS samples_both_syntaxes    FOR TESTING.
 
     "! The bytes of a text
     CLASS-METHODS bytes
@@ -967,6 +968,20 @@ CLASS ltcl_cii IMPLEMENTATION.
                                           msg = |written and read: { ls_sample-name }| ).
       cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_cii=>skipped( )
                                            msg = |skipped: { ls_sample-name }| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD samples_both_syntaxes.
+
+    " every sample written as CII and read, written as UBL and read: the same data
+    LOOP AT ltcl_samples=>samples( ) INTO DATA(ls_sample).
+      cl_abap_unit_assert=>assert_equals(
+          exp = zabaputil_cl_util_einv_cii=>read( zabaputil_cl_util_einv_cii=>write( invoice = ls_sample-invoice
+                                                                                     profile = ls_sample-profile ) )
+          act = zabaputil_cl_util_einv_ubl=>read( zabaputil_cl_util_einv_ubl=>write( invoice = ls_sample-invoice
+                                                                                     profile = ls_sample-profile ) )
+          msg = ls_sample-name ).
     ENDLOOP.
 
   ENDMETHOD.

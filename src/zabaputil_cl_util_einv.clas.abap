@@ -498,7 +498,7 @@ CLASS zabaputil_cl_util_einv DEFINITION
 
     "! The invoice as XML
     "! @parameter invoice | the invoice
-    "! @parameter syntax  | syntaxes-cii; syntaxes-ubl is not supported yet and raises
+    "! @parameter syntax  | syntaxes-cii or syntaxes-ubl
     "! @parameter profile | profiles-en16931 or profiles-xrechnung
     "! @parameter result  | the XML, UTF-8
     "! @raising zabaputil_cx_util_einv_error | the syntax, the profile or the document type is not supported
@@ -529,10 +529,10 @@ CLASS zabaputil_cl_util_einv DEFINITION
         VALUE(result) TYPE ty_s_invoice.
 
     "! The invoice of an XML document; the syntax is told by the root element:
-    "! CrossIndustryInvoice is CII, Invoice or CreditNote is UBL (not supported yet)
+    "! CrossIndustryInvoice is CII, Invoice or CreditNote is UBL
     "! @parameter xml    | the XML
-    "! @parameter result | the invoice; zabaputil_cl_util_einv_cii=&gt;skipped( ) lists what the model has no place for
-    "! @raising zabaputil_cx_util_einv_error | the XML is not well-formed, UBL, or of another root
+    "! @parameter result | the invoice; skipped( ) of zabaputil_cl_util_einv_cii or _ubl lists what the model has no place for
+    "! @raising zabaputil_cx_util_einv_error | the XML is not well-formed or of another root
     CLASS-METHODS read
       IMPORTING
         xml           TYPE xstring
@@ -656,9 +656,7 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
       WHEN `CrossIndustryInvoice`.
         result = zabaputil_cl_util_einv_cii=>read( xml ).
       WHEN `Invoice` OR `CreditNote`.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
-          EXPORTING
-            val = `The syntax UBL is not supported yet`.
+        result = zabaputil_cl_util_einv_ubl=>read( xml ).
       WHEN OTHERS.
         RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
           EXPORTING
@@ -706,9 +704,8 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
         result = zabaputil_cl_util_einv_cii=>write( invoice = invoice
                                                     profile = lv_profile ).
       WHEN syntaxes-ubl.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
-          EXPORTING
-            val = `The syntax UBL is not supported yet`.
+        result = zabaputil_cl_util_einv_ubl=>write( invoice = invoice
+                                                    profile = lv_profile ).
       WHEN OTHERS.
         RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
           EXPORTING

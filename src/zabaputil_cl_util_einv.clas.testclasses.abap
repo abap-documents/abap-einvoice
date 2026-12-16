@@ -7,7 +7,7 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS model_amount_types FOR TESTING.
     METHODS finding_types      FOR TESTING.
     METHODS write_cii          FOR TESTING.
-    METHODS write_ubl_raises   FOR TESTING.
+    METHODS write_ubl          FOR TESTING.
     METHODS write_unknown_syntax FOR TESTING.
     METHODS write_unknown_profile FOR TESTING.
 
@@ -17,7 +17,8 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS calculate_prepaid          FOR TESTING.
     METHODS read_cii                   FOR TESTING.
     METHODS round_trip_full_invoice    FOR TESTING.
-    METHODS read_ubl_raises            FOR TESTING.
+    METHODS read_ubl                   FOR TESTING.
+    METHODS both_syntaxes              FOR TESTING.
     METHODS read_other_root_raises     FOR TESTING.
 
     "! True when read( ) raises for the text
@@ -255,10 +256,17 @@ CLASS ltcl_einv IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD write_ubl_raises.
+  METHOD write_ubl.
 
-    cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
-                                              profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+    DATA(ls_invoice) = full_invoice( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_ubl=>write(
+                                                  invoice = ls_invoice
+                                                  profile = zabaputil_cl_util_einv=>profiles-en16931 )
+                                        act = zabaputil_cl_util_einv=>write(
+                                                  invoice = ls_invoice
+                                                  syntax  = `ubl`
+                                                  profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
 
   ENDMETHOD.
 
@@ -415,12 +423,38 @@ CLASS ltcl_einv IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD read_ubl_raises.
+  METHOD read_ubl.
 
-    cl_abap_unit_assert=>assert_true( read_raises(
-        `<?xml version="1.0"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"/>` ) ).
-    cl_abap_unit_assert=>assert_true( read_raises(
-        `<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"/>` ) ).
+    DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = full_invoice( )
+                                                  syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
+                                                  profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_ubl=>read( lv_xml )
+                                        act = zabaputil_cl_util_einv=>read( lv_xml ) ).
+    cl_abap_unit_assert=>assert_false( read_raises(
+        `<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"><ID>1</ID></CreditNote>` ) ).
+
+  ENDMETHOD.
+
+  METHOD both_syntaxes.
+
+    " written as CII and read, written as UBL and read: the same data
+    DATA(ls_invoice) = full_invoice( ).
+    DO 2 TIMES.
+      IF sy-index = 2.
+        ls_invoice-type_code = zabaputil_cl_util_einv=>type_codes-credit_note.
+      ENDIF.
+      cl_abap_unit_assert=>assert_equals(
+          exp = zabaputil_cl_util_einv=>read( zabaputil_cl_util_einv=>write(
+                                                  invoice = ls_invoice
+                                                  syntax  = zabaputil_cl_util_einv=>syntaxes-cii
+                                                  profile = zabaputil_cl_util_einv=>profiles-xrechnung ) )
+          act = zabaputil_cl_util_einv=>read( zabaputil_cl_util_einv=>write(
+                                                  invoice = ls_invoice
+                                                  syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
+                                                  profile = zabaputil_cl_util_einv=>profiles-xrechnung ) )
+          msg = ls_invoice-type_code ).
+    ENDDO.
 
   ENDMETHOD.
 

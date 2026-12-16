@@ -6,7 +6,8 @@
  * The unit tests compare the XML with expected files; whether an e-invoice
  * is valid only the validators of the standard can say. This script writes
  * the sample invoices with the transpiled classes (run `npm run
- * auto_transpile` first) into a folder, one file per sample:
+ * auto_transpile` first) into a folder, one file per sample and syntax - in
+ * CII as <name>.xml, in UBL as <name>.ubl.xml:
  *
  *   minimal.xml, allowances-charges.xml, vat-rates.xml
  *                          the invoices of the unit tests (test/cii/)
@@ -59,10 +60,12 @@ for (const row of (await samples.samples()).array()) {
   const sample = row.get();
   const name = sample.name.get();
   const profile = sample.profile.get();
-  const xml = await einv.write({ invoice: sample.invoice, syntax: str('CII'), profile: sample.profile });
-  fs.writeFileSync(path.join(folder, `${name}.xml`), Buffer.from(xml.get(), 'hex'));
-  list.push({ file: `${name}.xml`, profile, syntax: 'CII' });
-  console.log(`einvoice-validate: ${name}.xml (CII, ${profile})`);
+  for (const [syntax, file] of [['CII', `${name}.xml`], ['UBL', `${name}.ubl.xml`]]) {
+    const xml = await einv.write({ invoice: sample.invoice, syntax: str(syntax), profile: sample.profile });
+    fs.writeFileSync(path.join(folder, file), Buffer.from(xml.get(), 'hex'));
+    list.push({ file, profile, syntax });
+    console.log(`einvoice-validate: ${file} (${syntax}, ${profile})`);
+  }
 }
 fs.writeFileSync(path.join(folder, 'samples.json'), `${JSON.stringify(list, null, 2)}\n`);
 console.log(`einvoice-validate: ${list.length} files in ${folder}`);

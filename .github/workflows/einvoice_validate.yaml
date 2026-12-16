@@ -1,8 +1,9 @@
 name: einvoice_validate
 
-# The XML the classes write, checked by the reference validators: the KoSIT
-# validator with the configuration of XRechnung (the XML schema of CII D16B,
-# the Schematron of EN 16931 and of XRechnung) and Mustang. The unit tests
+# The XML the classes write, in CII and in UBL, checked by the reference
+# validators: the KoSIT validator with the configuration of XRechnung (the XML
+# schemas of CII D16B and UBL 2.1, the Schematron of EN 16931 and of
+# XRechnung) and Mustang. The unit tests
 # compare the XML with expected files; this is what an e-invoice portal would
 # say. A file the validators accept is valid for them - no assurance that an
 # invoice meets the law.

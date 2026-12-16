@@ -210,8 +210,9 @@ the reference validators accept the file, then `npm run expected`.
 
 **The files for the reference validators.** `node .github/scripts/einvoice-validate.mjs
 <folder>` (after `npm run auto_transpile`) writes every sample of `ltcl_samples=>samples( )`
-as XML into the folder, with `samples.json` naming profile and syntax of each file: the
-three invoices of the unit tests and at least one per profile and document type. A new
+as XML into the folder, in CII (`<name>.xml`) and in UBL (`<name>.ubl.xml`), with
+`samples.json` naming profile and syntax of each file: the three invoices of the unit tests
+and at least one per profile and document type. A new
 sample is added there, and nowhere else.
 
 **The public test instances.** `npm run instances` (`.github/scripts/test-instances.mjs
@@ -245,7 +246,7 @@ twice (`test_unit`: as `main` ships and after the downport, linted at v702) and 
 lints it. Every action is pinned to a commit sha with the tag as a comment.
 
 `einvoice_validate` (pull request and push to `main`) writes the files of
-`einvoice-validate.mjs` and hands them to the reference validators, each pinned with its
+`einvoice-validate.mjs` (both syntaxes) and hands them to the reference validators, each pinned with its
 sha256: the KoSIT validator 1.6.3 (Maven Central) with the validator configuration for
 XRechnung 3.0.2, release 2026-08-31 (the zip its release on projekte.kosit.org links to),
 and Mustang-CLI 2.27.0 (Maven Central). Any error of either fails it. Every run also gives
@@ -324,6 +325,13 @@ Choices TODO.md left open, and what was taken.
   allowance, written whenever there is a gross price. The UBL unit tests assert parts of
   the XML and the round trip (5.2); there are no expected files for UBL - the reference
   validators check the files of 3.1 in both syntaxes (5.3).
+- **Both syntaxes (5.3)**: the facade writes UBL (`syntax = UBL`) and reads a UBL root
+  now; until 5.3 both raised. `einvoice-validate.mjs` writes every sample in CII as
+  `<name>.xml` and in UBL as `<name>.ubl.xml`, so the workflow checks both - the KoSIT
+  configuration has the scenarios `EN16931 (UBL Invoice)`, `(UBL CreditNote)` and their
+  XRechnung variants. The unit tests compare, for every sample and for the full invoice
+  as invoice and credit note, what CII written and read gives with what UBL written and
+  read gives.
 - **Reading UBL (5.2)**: as reading CII - local names along the path below the root
   `Invoice` or `CreditNote`, unknown elements into `skipped( )`. Read as the writer
   writes: a `#code#text` note is split into BT-21 and BT-22; the order identifier `NA` is
