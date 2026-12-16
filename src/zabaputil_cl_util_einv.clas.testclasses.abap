@@ -2,6 +2,8 @@ CLASS ltcl_einv DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
   PRIVATE SECTION.
+    TYPES ty_s_invoice_alias TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+
     METHODS product            FOR TESTING.
     METHODS model_full_invoice FOR TESTING.
     METHODS model_amount_types FOR TESTING.
@@ -20,6 +22,15 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS read_ubl                   FOR TESTING.
     METHODS both_syntaxes              FOR TESTING.
     METHODS decimals                   FOR TESTING.
+    METHODS validate_valid             FOR TESTING.
+    METHODS validate_profiles          FOR TESTING.
+    METHODS validate_decimals          FOR TESTING.
+    METHODS validate_invoice_profiles  FOR TESTING.
+
+    "! An invoice XRechnung accepts
+    CLASS-METHODS xrechnung_invoice
+      RETURNING
+        VALUE(result) TYPE ty_s_invoice_alias.
 
     "! The XML with a third decimal behind every amount written with two
     CLASS-METHODS third_decimal
@@ -549,6 +560,119 @@ CLASS ltcl_einv IMPLEMENTATION.
                                           msg = |{ lv_syntax }: { lv_rule }| ).
       ENDLOOP.
     ENDDO.
+
+  ENDMETHOD.
+
+  METHOD xrechnung_invoice.
+
+    result = VALUE #(
+      number          = `RE-2027-0001`
+      issue_date      = `20270115`
+      type_code       = `380`
+      currency        = `EUR`
+      due_date        = `20270214`
+      buyer_reference = `04011000-12345-34`
+      seller          = VALUE #(
+        name               = `ACME GmbH`
+        vat_id             = `DE123456789`
+        electronic_address = VALUE #( id = `invoice@acme.example` scheme = `EM` )
+        address            = VALUE #( line1 = `Example Street 1` city = `Berlin` post_code = `10115` country = `DE` )
+        contact            = VALUE #( name = `Accounts receivable` phone = `+49 30 1234567`
+                                      email = `ar@acme.example` ) )
+      buyer           = VALUE #(
+        name               = `Example AG`
+        electronic_address = VALUE #( id = `invoices@example.example` scheme = `EM` )
+        address            = VALUE #( line1 = `Sample Road 2` city = `Hamburg` post_code = `20095` country = `DE` ) )
+      delivery        = VALUE #( date = `20270110` )
+      payment         = VALUE #( means_code = `58`
+                                 t_account  = VALUE #( ( id = `DE91100000000123456789` ) )
+                                 terms      = `Payable within 30 days net` )
+      t_line          = VALUE #( ( id = `1` name = `Pump` quantity = 12 unit = `C62` net_price = `100.00`
+                                   vat_category = `S` vat_rate = 19 ) ) ).
+    result = zabaputil_cl_util_einv=>calculate( result ).
+
+  ENDMETHOD.
+
+  METHOD validate_valid.
+
+    DO 2 TIMES.
+      DATA(lv_xml) = zabaputil_cl_util_einv=>write(
+                         invoice = xrechnung_invoice( )
+                         syntax  = COND #( WHEN sy-index = 1 THEN zabaputil_cl_util_einv=>syntaxes-cii
+                                           ELSE zabaputil_cl_util_einv=>syntaxes-ubl )
+                         profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+      cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv=>validate( lv_xml ) ).
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD validate_profiles.
+
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    CLEAR ls_invoice-buyer_reference.
+
+    " an XRechnung: its own rules - BR-DE-15 asks for the buyer reference
+    DATA(lt_finding) = zabaputil_cl_util_einv=>validate( zabaputil_cl_util_einv=>write(
+                                                             invoice = ls_invoice
+                                                             profile = zabaputil_cl_util_einv=>profiles-xrechnung ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-DE-15` ] ) ) ).
+
+    " the same as EN 16931: no rule of XRechnung
+    lt_finding = zabaputil_cl_util_einv=>validate( zabaputil_cl_util_einv=>write(
+                                                       invoice = ls_invoice
+                                                       profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+    cl_abap_unit_assert=>assert_initial( lt_finding ).
+
+    " the profile given wins over BT-24
+    lt_finding = zabaputil_cl_util_einv=>validate(
+                     xml     = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+                                                              profile = zabaputil_cl_util_einv=>profiles-en16931 )
+                     profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-DE-15` ] ) ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_decimals.
+
+    DATA(lv_xml) = zabaputil_cl_util_einv_context=>conv_get_string_by_xstring(
+                       zabaputil_cl_util_einv=>write( invoice = xrechnung_invoice( )
+                                                      profile = zabaputil_cl_util_einv=>profiles-xrechnung ) ).
+    lv_xml = replace( val  = lv_xml
+                      sub  = `<ram:DuePayableAmount>1428.00</ram:DuePayableAmount>`
+                      with = `<ram:DuePayableAmount>1428.001</ram:DuePayableAmount>` ).
+
+    DATA(lt_finding) = zabaputil_cl_util_einv=>validate( zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lt_finding ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `BR-DEC-18`
+                                        act = lt_finding[ 1 ]-rule ).
+
+  ENDMETHOD.
+
+  METHOD validate_invoice_profiles.
+
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    ls_invoice-t_line[ 1 ]-unit = `PIECE`.
+
+    " an empty BT-24 is the profile's
+    DATA(lt_finding) = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
+                                                                 profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+    cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_finding[ rule = `BR-01` ] ) ) ).
+    " BR-CL-23 an error in EN 16931, a warning in XRechnung
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv=>severity-error
+                                        act = lt_finding[ rule = `BR-CL-23` ]-severity ).
+    lt_finding = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
+                                                           profile = `xrechnung` ).
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv=>severity-warning
+                                        act = lt_finding[ rule = `BR-CL-23` ]-severity ).
+
+    TRY.
+        zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
+                                                  profile = `BASIC` ).
+        cl_abap_unit_assert=>fail( `an unknown profile raises` ).
+      CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+    ENDTRY.
 
   ENDMETHOD.
 

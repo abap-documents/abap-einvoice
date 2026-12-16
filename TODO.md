@@ -189,7 +189,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 - [x] **6.2 `zabaputil_cl_util_einv_rule_de=>check( invoice )`**: the rules of XRechnung
   (`BR-DE-*` and the ones that follow them), with errors and warnings as that specification
   says.
-- [ ] **6.3 `zabaputil_cl_util_einv=>validate( xml profile )`** reads the XML and runs the rules
+- [x] **6.3 `zabaputil_cl_util_einv=>validate( xml profile )`** reads the XML and runs the rules
   the profile asks for; `validate_invoice( invoice profile )` does the same for data.
 - [ ] **6.4 The measure.** A script validates every instance of 3.3 with the ABAP classes and
   with the reference validator and compares: valid or not, and which rules fired. It prints

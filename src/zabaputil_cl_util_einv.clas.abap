@@ -539,6 +539,37 @@ CLASS zabaputil_cl_util_einv DEFINITION
       RETURNING
         VALUE(result) TYPE ty_s_invoice.
 
+    "! What is wrong with an e-invoice: the XML is read (CII or UBL), then the rules the
+    "! profile asks for are checked - for EN 16931 those of EN 16931, for XRECHNUNG
+    "! those and the rules of XRechnung. With the findings of reading: an amount with more
+    "! than 2 decimals (BR-DEC). Without a profile it is the one the specification
+    "! identifier (BT-24) of the document names.
+    "! @parameter xml     | the XML
+    "! @parameter profile | profiles-en16931 or profiles-xrechnung; empty: as BT-24 says
+    "! @parameter result  | the findings, errors and warnings; empty when the invoice breaks no rule
+    "! @raising zabaputil_cx_util_einv_error | the XML cannot be read, or the profile is not supported
+    CLASS-METHODS validate
+      IMPORTING
+        xml           TYPE xstring
+        profile       TYPE clike OPTIONAL
+      RETURNING
+        VALUE(result) TYPE ty_t_finding.
+
+    "! What is wrong with an invoice as data: the rules the profile asks for. An empty
+    "! specification identifier (BT-24) is taken as the one of the profile, as write( )
+    "! writes it. With XRECHNUNG the rules BR-CL-21 and BR-CL-23 are warnings, as the
+    "! validator configuration of XRechnung grades them.
+    "! @parameter invoice | the invoice
+    "! @parameter profile | profiles-en16931 or profiles-xrechnung
+    "! @parameter result  | the findings, errors and warnings
+    "! @raising zabaputil_cx_util_einv_error | the profile is not supported
+    CLASS-METHODS validate_invoice
+      IMPORTING
+        invoice       TYPE ty_s_invoice
+        profile       TYPE clike
+      RETURNING
+        VALUE(result) TYPE ty_t_finding.
+
   PRIVATE SECTION.
 
     "! The local name of the root element of a document
@@ -661,6 +692,48 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
         RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
           EXPORTING
             val = |The root { lv_root } is neither CII nor UBL|.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD validate.
+
+    DATA(lv_root) = root( xml ).
+    DATA(ls_invoice) = read( xml ).
+    result = COND #( WHEN lv_root = `CrossIndustryInvoice` THEN zabaputil_cl_util_einv_cii=>findings( )
+                     ELSE zabaputil_cl_util_einv_ubl=>findings( ) ).
+
+    DATA(lv_profile) = CONV string( profile ).
+    IF lv_profile IS INITIAL.
+      lv_profile = COND #( WHEN ls_invoice-specification_id CS `xrechnung` THEN profiles-xrechnung
+                           ELSE profiles-en16931 ).
+    ENDIF.
+    INSERT LINES OF validate_invoice( invoice = ls_invoice
+                                      profile = lv_profile ) INTO TABLE result.
+
+  ENDMETHOD.
+
+  METHOD validate_invoice.
+
+    DATA(lv_profile) = to_upper( profile ).
+    DATA(ls_invoice) = invoice.
+    IF ls_invoice-specification_id IS INITIAL.
+      ls_invoice-specification_id = zabaputil_cl_util_einv_cii=>guideline_id( lv_profile ).
+    ENDIF.
+
+    CASE lv_profile.
+      WHEN profiles-en16931.
+        result = zabaputil_cl_util_einv_rule=>check( ls_invoice ).
+      WHEN profiles-xrechnung.
+        result = zabaputil_cl_util_einv_rule=>check( ls_invoice ).
+        LOOP AT result REFERENCE INTO DATA(lr_finding) WHERE rule = `BR-CL-21` OR rule = `BR-CL-23`.
+          lr_finding->severity = severity-warning.
+        ENDLOOP.
+        INSERT LINES OF zabaputil_cl_util_einv_rule_de=>check( ls_invoice ) INTO TABLE result.
+      WHEN OTHERS.
+        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+          EXPORTING
+            val = |Profile { profile } is not supported|.
     ENDCASE.
 
   ENDMETHOD.

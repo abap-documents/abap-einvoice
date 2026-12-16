@@ -89,6 +89,13 @@ here (the model has two severities). Not here:
 - the extension and the CVD of XRechnung (BR-DEX-*, BR-DE-CVD-*, BR-TMP-CVD-01): their
   specification identifiers are not profiles of this repository.
 
+**validate( ).** `zabaputil_cl_util_einv=>validate( xml profile )` reads the XML, takes the
+findings of reading (BR-DEC) and runs `validate_invoice( )`; without a profile it takes
+XRECHNUNG when BT-24 names XRechnung, else EN 16931. `validate_invoice( invoice profile )`
+fills an empty BT-24 from the profile (as `write( )` would) and runs the rules of EN 16931,
+for XRECHNUNG also those of XRechnung - and grades BR-CL-21 and BR-CL-23 as warnings there,
+as the custom levels of the XRechnung configuration do.
+
 **Not decidable on data.** BR-CO-05 to BR-CO-08 ask that the reason code and the reason
 text of an allowance or a charge mean the same - no program can tell; they have no method.
 
