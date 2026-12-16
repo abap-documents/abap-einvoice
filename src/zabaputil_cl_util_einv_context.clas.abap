@@ -296,6 +296,18 @@ CLASS zabaputil_cl_util_einv_context DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! Decodes base64 text to binary.
+    "! Never raises: where the system has no base64 class the text is
+    "! decoded in plain ABAP, up to the first character that is no
+    "! base64.
+    "! @parameter val    | the base64 text; line breaks and blanks in it are ignored
+    "! @parameter result | the decoded bytes
+    CLASS-METHODS conv_decode_x_base64
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE xstring.
+
     "! Encodes binary as base64 text.
     "! Never raises: where the system has no base64 class the text is
     "! built in plain ABAP.
@@ -408,6 +420,63 @@ CLASS zabaputil_cl_util_einv_context DEFINITION
         msg           TYPE ty_s_msg
       RETURNING
         VALUE(result) TYPE ty_s_msg.
+
+    " ========== XML pull reader ==========
+
+    TYPES:
+      BEGIN OF ty_s_xml_attribute,
+        name  TYPE string,
+        value TYPE string,
+      END OF ty_s_xml_attribute.
+    TYPES ty_t_xml_attribute TYPE STANDARD TABLE OF ty_s_xml_attribute WITH EMPTY KEY.
+
+    CONSTANTS:
+      "! the kinds of node xml_reader_next( ) hands out - `end` (initial) when
+      "! the document is read to its end
+      BEGIN OF cs_xml_node,
+        open  TYPE string VALUE `O` ##NO_TEXT,
+        close TYPE string VALUE `C` ##NO_TEXT,
+        value TYPE string VALUE `V` ##NO_TEXT,
+        end   TYPE string VALUE `` ##NO_TEXT,
+      END OF cs_xml_node.
+
+    "! A reader over an XML document, node by node and without building a
+    "! tree - what a large document (the sheet of a workbook) needs. The
+    "! handle goes to xml_reader_next( ); it is the sXML reader, which is
+    "! there on every release down to 7.02 and released on ABAP Cloud, and
+    "! this class is the only one that names it. A text of blanks only
+    "! arrives where it is all an element holds; the indentation between
+    "! two elements is not reported.
+    "! Raises when the reader cannot be created (XML_READER_ERROR). XML
+    "! that is not well-formed raises in xml_reader_next.
+    "! @parameter val    | the XML document as bytes
+    "! @parameter result | the handle to pass to xml_reader_next
+    CLASS-METHODS xml_reader_create
+      IMPORTING
+        val           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE REF TO object.
+
+    "! The next node of the document: an element opening (name, and its
+    "! attributes when t_attribute is asked for), its text (value) or its
+    "! end (name). Names come without their namespace prefix. kind is
+    "! initial (cs_xml_node-end) behind the last node.
+    "! Raises when the document is not well-formed XML or reader is no
+    "! bound handle of xml_reader_create (XML_READER_ERROR). All four
+    "! results are cleared first.
+    "! @parameter reader      | the handle from xml_reader_create
+    "! @parameter kind        | a value of cs_xml_node: open, close or value - or end (initial) behind the last node
+    "! @parameter name        | the element name for open and close; empty for a value
+    "! @parameter value       | the text for kind value; empty otherwise
+    "! @parameter t_attribute | name and value of each attribute of an opening element; only read when it is asked for
+    CLASS-METHODS xml_reader_next
+      IMPORTING
+        reader      TYPE REF TO object
+      EXPORTING
+        kind        TYPE string
+        name        TYPE string
+        value       TYPE string
+        t_attribute TYPE ty_t_xml_attribute.
 
     "! Escapes a text for HTML.
     "! Escapes the ampersand, both angle brackets, the double quote and
@@ -667,6 +736,12 @@ CLASS zabaputil_cl_util_einv_context DEFINITION
         VALUE(result) TYPE string.
 
   PRIVATE SECTION.
+
+    CLASS-METHODS conv_decode_x_base64_abap
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE xstring.
 
     CLASS-METHODS conv_encode_x_base64_abap
       IMPORTING
@@ -1626,6 +1701,53 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD conv_decode_x_base64.
+    DATA lv_web_http_name TYPE c LENGTH 19.
+    DATA classname        TYPE c LENGTH 15.
+
+    " the line breaks and blanks of a wrapped encoding are no characters of it
+    DATA(lv_val) = replace( val  = replace( val  = replace( val  = val
+                                                             sub  = |\n|
+                                                             with = ``
+                                                             occ  = 0 )
+                                             sub  = |\r|
+                                             with = ``
+                                             occ  = 0 )
+                            sub  = ` `
+                            with = ``
+                            occ  = 0 ).
+
+    TRY.
+
+        lv_web_http_name = `CL_WEB_HTTP_UTILITY`.
+        CALL METHOD (lv_web_http_name)=>(`DECODE_X_BASE64`)
+          EXPORTING
+            encoded = lv_val
+          RECEIVING
+            decoded = result.
+        RETURN.
+
+      CATCH cx_root ##NO_HANDLER.
+        " not there - the classic class below
+    ENDTRY.
+
+    TRY.
+
+        classname = `CL_HTTP_UTILITY`.
+        CALL METHOD (classname)=>(`DECODE_X_BASE64`)
+          EXPORTING
+            encoded = lv_val
+          RECEIVING
+            decoded = result.
+        RETURN.
+      CATCH cx_root ##NO_HANDLER.
+        " neither (the transpiled runtime) - plain ABAP below
+    ENDTRY.
+
+    result = conv_decode_x_base64_abap( lv_val ).
+
+  ENDMETHOD.
+
   METHOD conv_encode_x_base64.
     DATA lv_web_http_name TYPE c LENGTH 19.
     DATA classname        TYPE c LENGTH 15.
@@ -2360,6 +2482,72 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
       ELSE |Operation failed (cause code { cause })| ).
   ENDMETHOD.
 
+  METHOD xml_reader_create.
+
+    TRY.
+        " no option set: as it comes, the reader reports a text of blanks
+        " only where it is the whole content of an element and leaves out
+        " the indentation between two elements - what a caller wants
+        result = cl_sxml_string_reader=>create( val ).
+      CATCH cx_root INTO DATA(x).
+        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+          EXPORTING
+            val      = `XML_READER_ERROR - the document cannot be read`
+            previous = x.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD xml_reader_next.
+
+    DATA lo_reader TYPE REF TO if_sxml_reader.
+
+    CLEAR kind.
+    CLEAR name.
+    CLEAR value.
+    CLEAR t_attribute.
+
+    TRY.
+        lo_reader ?= reader.
+        lo_reader->next_node( ).
+
+        CASE lo_reader->node_type.
+          WHEN if_sxml_node=>co_nt_element_open.
+            kind = cs_xml_node-open.
+            name = lo_reader->name.
+            IF t_attribute IS SUPPLIED.
+              " next_attribute( ) walks the attributes of the element the
+              " reader stands on and leaves the attribute kind behind the
+              " last one - the way that is there since 7.02
+              DO.
+                lo_reader->next_attribute( ).
+                IF lo_reader->node_type <> if_sxml_node=>co_nt_attribute.
+                  EXIT.
+                ENDIF.
+                INSERT VALUE #( name  = lo_reader->name
+                                value = lo_reader->value ) INTO TABLE t_attribute.
+              ENDDO.
+            ENDIF.
+          WHEN if_sxml_node=>co_nt_element_close.
+            kind = cs_xml_node-close.
+            name = lo_reader->name.
+          WHEN if_sxml_node=>co_nt_value.
+            kind = cs_xml_node-value.
+            value = lo_reader->value.
+          WHEN OTHERS.
+            " co_nt_final, and whatever a later release may add
+            kind = cs_xml_node-end.
+        ENDCASE.
+
+      CATCH cx_root INTO DATA(x).
+        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+          EXPORTING
+            val      = `XML_READER_ERROR - the document is not well-formed XML`
+            previous = x.
+    ENDTRY.
+
+  ENDMETHOD.
+
   METHOD c_escape_html.
 
     " the ampersand first: escaping it afterwards would hit the ones the
@@ -2631,6 +2819,51 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
                        |nor CL_ABAP_CONV_IN_CE could convert here|
             previous = lx_first.
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD conv_decode_x_base64_abap.
+
+    CONSTANTS lc_alphabet TYPE string VALUE `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/`.
+    DATA lv_byte  TYPE x LENGTH 1.
+    DATA lv_bits  TYPE i.
+    DATA lv_count TYPE i.
+    DATA lv_power TYPE i.
+    DATA lv_char  TYPE string.
+    " the bytes as hex text, converted once at the end - an xstring has no
+    " append operator but CONCATENATE ... IN BYTE MODE
+    DATA lv_hex   TYPE string.
+
+    DATA(lv_len) = strlen( val ).
+    DATA(lv_off) = 0.
+    WHILE lv_off < lv_len.
+      lv_char = substring( val = val off = lv_off len = 1 ).
+      lv_off = lv_off + 1.
+      IF lv_char = `=`.
+        EXIT.
+      ENDIF.
+      DATA(lv_value) = find( val = lc_alphabet sub = lv_char ).
+      IF lv_value < 0.
+        " a line break of a wrapped encoding is no character of it
+        IF lv_char = |\n| OR lv_char = |\r| OR lv_char = ` `.
+          CONTINUE.
+        ENDIF.
+        EXIT.
+      ENDIF.
+      lv_bits = lv_bits * 64 + lv_value.
+      lv_count = lv_count + 6.
+      IF lv_count >= 8.
+        lv_count = lv_count - 8.
+        lv_power = 1.
+        DO lv_count TIMES.
+          lv_power = lv_power * 2.
+        ENDDO.
+        lv_byte = lv_bits DIV lv_power.
+        lv_bits = lv_bits MOD lv_power.
+        lv_hex = lv_hex && CONV string( lv_byte ).
+      ENDIF.
+    ENDWHILE.
+    result = lv_hex.
 
   ENDMETHOD.
 

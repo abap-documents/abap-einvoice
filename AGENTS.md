@@ -292,6 +292,19 @@ Choices TODO.md left open, and what was taken.
   `ram:GlobalID`. CII holds one preceding invoice (BG-3): the first one is written.
   BT-149/BT-150 go into the net price and, when there is one, the gross price. BT-11 gets
   the name `Project reference` (the schema asks for a name).
+- **Reading CII (4.1)**: the sXML reader of the context class, node by node; elements
+  are matched by their local names along their path from the root, so any namespace
+  prefix is read. An element the model has no place for is left out with everything
+  inside it, and its path (`/CrossIndustryInvoice/...`) goes into `skipped( )`; so does a
+  number or a date that cannot be read, with its text behind a blank. `skipped( )` answers
+  for the last `read( )` (a class attribute) - `read( )` cannot return it beside the
+  invoice. Read as the writer writes: `ram:ID` and `ram:GlobalID` of a party into `t_id`;
+  `SpecifiedTaxRegistration/ID` by its scheme `VA` or `FC`; `TaxTotalAmount` in another
+  currency than BT-5 as BT-111; a header `AdditionalReferencedDocument` by its type code
+  (916 attachment, 50 BT-17, 130 BT-18, any other skipped); several notes of a line, or
+  several payment term descriptions, joined with a line feed; type code and text of the
+  payment means from the first one; `ProcuringProject/Name` is read and dropped (the model
+  has BT-11 only). Text values are taken as they are, numbers and dates condensed.
 - **The totals (2.3)**: `calculate( )` returns the invoice with its amounts and
   overwrites what it calculates: BT-131 of every line, the amounts of allowances and
   charges that have a base and a percentage but no amount, the VAT breakdown and BT-106 to

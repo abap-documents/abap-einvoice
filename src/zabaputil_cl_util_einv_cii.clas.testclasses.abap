@@ -720,6 +720,19 @@ CLASS ltcl_cii DEFINITION FINAL
     METHODS write_unknown_profile    FOR TESTING.
     METHODS write_unknown_type_code  FOR TESTING.
     METHODS guideline_id             FOR TESTING.
+    METHODS read_expected_file       FOR TESTING.
+    METHODS read_other_prefixes      FOR TESTING.
+    METHODS read_skips_unknown       FOR TESTING.
+    METHODS read_not_a_number        FOR TESTING.
+    METHODS read_wrong_root          FOR TESTING.
+    METHODS read_not_well_formed     FOR TESTING.
+
+    "! The bytes of a text
+    CLASS-METHODS bytes
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE xstring.
 
     "! The XML of a sample as text
     CLASS-METHODS xml
@@ -839,6 +852,98 @@ CLASS ltcl_cii IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
         exp = `urn:cen.eu:en16931:2017`
         act = zabaputil_cl_util_einv_cii=>guideline_id( `en 16931` ) ).
+
+  ENDMETHOD.
+
+  METHOD bytes.
+
+    result = zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( val ).
+
+  ENDMETHOD.
+
+  METHOD read_expected_file.
+
+    " the file the writer wrote: the invoice, with BT-23 and BT-24 the profile added
+    DATA(ls_expected) = ltcl_samples=>allowances_charges( ).
+    ls_expected-business_process = zabaputil_cl_util_einv_cii=>business_process_xrechnung.
+    ls_expected-specification_id = zabaputil_cl_util_einv_cii=>guideline-xrechnung.
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = ls_expected
+        act = zabaputil_cl_util_einv_cii=>read( bytes( ltcl_samples=>expected( `allowances-charges` ) ) ) ).
+    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_cii=>skipped( ) ).
+
+  ENDMETHOD.
+
+  METHOD read_other_prefixes.
+
+    DATA(lv_xml) = ltcl_samples=>expected( `minimal` ).
+    " rsm as default namespace, ram as x, udt as d
+    lv_xml = replace( val = lv_xml sub = `xmlns:rsm=` with = `xmlns=` occ = 0 ).
+    lv_xml = replace( val = lv_xml sub = `rsm:` with = `` occ = 0 ).
+    lv_xml = replace( val = lv_xml sub = `xmlns:ram=` with = `xmlns:x=` occ = 0 ).
+    lv_xml = replace( val = lv_xml sub = `ram:` with = `x:` occ = 0 ).
+    lv_xml = replace( val = lv_xml sub = `xmlns:udt=` with = `xmlns:d=` occ = 0 ).
+    lv_xml = replace( val = lv_xml sub = `udt:` with = `d:` occ = 0 ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = zabaputil_cl_util_einv_cii=>read( bytes( ltcl_samples=>expected( `minimal` ) ) )
+        act = zabaputil_cl_util_einv_cii=>read( bytes( lv_xml ) ) ).
+
+  ENDMETHOD.
+
+  METHOD read_skips_unknown.
+
+    DATA(lv_xml) = replace( val  = ltcl_samples=>expected( `minimal` )
+                            sub  = `<ram:TypeCode>380</ram:TypeCode>`
+                            with = `<ram:TypeCode>380</ram:TypeCode><ram:Purpose>Test<ram:Inner>x</ram:Inner></ram:Purpose>` ).
+
+    DATA(ls_invoice) = zabaputil_cl_util_einv_cii=>read( bytes( lv_xml ) ).
+
+    " the element and everything inside it is left out, the rest is read
+    cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( `/CrossIndustryInvoice/ExchangedDocument/Purpose` ) )
+                                        act = zabaputil_cl_util_einv_cii=>skipped( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `380`
+                                        act = ls_invoice-type_code ).
+    cl_abap_unit_assert=>assert_equals( exp = `20270115`
+                                        act = ls_invoice-issue_date ).
+
+  ENDMETHOD.
+
+  METHOD read_not_a_number.
+
+    DATA(lv_xml) = replace( val  = ltcl_samples=>expected( `minimal` )
+                            sub  = `<ram:GrandTotalAmount>1428.00</ram:GrandTotalAmount>`
+                            with = `<ram:GrandTotalAmount>much</ram:GrandTotalAmount>` ).
+
+    DATA(ls_invoice) = zabaputil_cl_util_einv_cii=>read( bytes( lv_xml ) ).
+
+    cl_abap_unit_assert=>assert_initial( ls_invoice-totals-gross_total ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = VALUE string_table(
+          ( `/CrossIndustryInvoice/SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/` &&
+            `SpecifiedTradeSettlementHeaderMonetarySummation/GrandTotalAmount much` ) )
+        act = zabaputil_cl_util_einv_cii=>skipped( ) ).
+
+  ENDMETHOD.
+
+  METHOD read_wrong_root.
+
+    TRY.
+        zabaputil_cl_util_einv_cii=>read( bytes( `<Invoice><ID>1</ID></Invoice>` ) ).
+        cl_abap_unit_assert=>fail( `a root other than CrossIndustryInvoice raises` ).
+      CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD read_not_well_formed.
+
+    TRY.
+        zabaputil_cl_util_einv_cii=>read( bytes( `<CrossIndustryInvoice><ExchangedDocument>` ) ).
+        cl_abap_unit_assert=>fail( `XML that is not well-formed raises` ).
+      CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+    ENDTRY.
 
   ENDMETHOD.
 

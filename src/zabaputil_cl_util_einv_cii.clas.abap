@@ -59,6 +59,26 @@ CLASS zabaputil_cl_util_einv_cii DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! The invoice of a CII document. The elements are recognized by their local names:
+    "! the namespace prefixes may be any. An element the model has no place for is left
+    "! out, with everything inside it; skipped( ) lists them.
+    "! @parameter xml    | the XML
+    "! @parameter result | the invoice
+    "! @raising zabaputil_cx_util_einv_error | the XML is not well-formed or its root is not CrossIndustryInvoice
+    CLASS-METHODS read
+      IMPORTING
+        xml           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+
+    "! What the last read( ) left out: the path of each element the model has no place
+    "! for (local names from the root, separated by /), and of each value that could not
+    "! be read (a number or a date that is none) with its text behind a blank
+    "! @parameter result | the paths, in the order of the document
+    CLASS-METHODS skipped
+      RETURNING
+        VALUE(result) TYPE string_table.
+
   PROTECTED SECTION.
 
   PRIVATE SECTION.
@@ -162,6 +182,105 @@ CLASS zabaputil_cl_util_einv_cii DEFINITION
         name     TYPE string
         category TYPE string
         rate     TYPE zabaputil_cl_util_einv=>ty_percent.
+
+    "! What the last read( ) left out
+    CLASS-DATA gt_skipped TYPE string_table.
+
+    " ---- reading ----
+    "! The invoice read so far
+    DATA ms_invoice    TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+    "! The text of the element that is open
+    DATA mv_text       TYPE string.
+    "! The path of that element below the root
+    DATA mv_path       TYPE string.
+    "! The attributes of the element opened last
+    DATA mt_attribute  TYPE zabaputil_cl_util_einv_context=>ty_t_xml_attribute.
+    "! The line, the party, the allowance or charge, the VAT row being read
+    DATA mr_line       TYPE REF TO zabaputil_cl_util_einv=>ty_s_line.
+    DATA mr_party      TYPE REF TO zabaputil_cl_util_einv=>ty_s_party.
+    DATA mr_charge     TYPE REF TO zabaputil_cl_util_einv=>ty_s_allowance_charge.
+    DATA mr_line_charge TYPE REF TO zabaputil_cl_util_einv=>ty_s_line_allowance_charge.
+    DATA mr_vat        TYPE REF TO zabaputil_cl_util_einv=>ty_s_vat.
+    DATA mr_account    TYPE REF TO zabaputil_cl_util_einv=>ty_s_account.
+    "! The deliver-to party, read as a party and taken over when it closes
+    DATA ms_ship_to    TYPE zabaputil_cl_util_einv=>ty_s_party.
+    "! A referenced document, dispatched by its type code when it closes
+    DATA ms_document   TYPE zabaputil_cl_util_einv=>ty_s_attachment.
+    DATA mv_doc_type   TYPE string.
+    DATA mv_doc_scheme TYPE string.
+
+    "! Every node of the document
+    METHODS parse
+      IMPORTING
+        xml TYPE xstring.
+
+    "! An element opens (closing = abap_false) or closes; abap_false when the model has
+    "! no place for it
+    METHODS element
+      IMPORTING
+        path          TYPE string
+        closing       TYPE abap_bool
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    METHODS line_element
+      IMPORTING
+        path          TYPE string
+        closing       TYPE abap_bool
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! An element of a trade party; ship_to admits only what the delivery has a place for
+    METHODS party_element
+      IMPORTING
+        path          TYPE string
+        closing       TYPE abap_bool
+        ship_to       TYPE abap_bool DEFAULT abap_false
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! The value of an attribute of the element opened last
+    METHODS attr
+      IMPORTING
+        name          TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The text as an amount; a text that is no number is noted in skipped( )
+    METHODS to_amount
+      RETURNING
+        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_amount.
+
+    "! The text as a quantity, a price or a rate; a text that is no number is skipped
+    METHODS to_decimal
+      RETURNING
+        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_price.
+
+    "! The text as a date of the format 102; anything else is skipped
+    METHODS to_date
+      RETURNING
+        VALUE(result) TYPE d.
+
+    "! The text as an indicator: true or 1
+    METHODS to_bool
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! The rest of path behind prefix and a slash - empty when path does not start so
+    CLASS-METHODS behind
+      IMPORTING
+        path          TYPE string
+        prefix        TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! Two texts, a line feed between them when both are there
+    CLASS-METHODS join
+      IMPORTING
+        first         TYPE string
+        second        TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
 
 ENDCLASS.
 
@@ -928,6 +1047,819 @@ CLASS zabaputil_cl_util_einv_cii IMPLEMENTATION.
             val  = decimal( rate ) ).
     ENDIF.
     close( name ).
+
+  ENDMETHOD.
+
+  METHOD read.
+
+    DATA(lo_reader) = NEW zabaputil_cl_util_einv_cii( ).
+    CLEAR gt_skipped.
+    lo_reader->parse( xml ).
+    result = lo_reader->ms_invoice.
+
+  ENDMETHOD.
+
+  METHOD skipped.
+
+    result = gt_skipped.
+
+  ENDMETHOD.
+
+  METHOD parse.
+
+    DATA lv_kind  TYPE string.
+    DATA lv_name  TYPE string.
+    DATA lv_value TYPE string.
+    DATA lt_attribute TYPE zabaputil_cl_util_einv_context=>ty_t_xml_attribute.
+    DATA lt_path  TYPE string_table.
+    DATA lv_path  TYPE string.
+    " the depth up to which a left out element reaches; 0: nothing left out
+    DATA lv_skip  TYPE i.
+
+    DATA(lo_xml) = zabaputil_cl_util_einv_context=>xml_reader_create( xml ).
+    DO.
+      zabaputil_cl_util_einv_context=>xml_reader_next( EXPORTING reader      = lo_xml
+                                                       IMPORTING kind        = lv_kind
+                                                                 name        = lv_name
+                                                                 value       = lv_value
+                                                                 t_attribute = lt_attribute ).
+      CASE lv_kind.
+        WHEN zabaputil_cl_util_einv_context=>cs_xml_node-open.
+          IF lt_path IS INITIAL AND lv_name <> `CrossIndustryInvoice`.
+            RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+              EXPORTING
+                val = |The root { lv_name } is not CrossIndustryInvoice|.
+          ENDIF.
+          INSERT lv_name INTO TABLE lt_path.
+          IF lv_skip > 0.
+            CONTINUE.
+          ENDIF.
+          " the path below the root
+          lv_path = concat_lines_of( table = lt_path
+                                     sep   = `/` ).
+          lv_path = behind( path   = lv_path
+                            prefix = `CrossIndustryInvoice` ).
+          mt_attribute = lt_attribute.
+          mv_path = lv_path.
+          CLEAR mv_text.
+          IF lv_path IS NOT INITIAL AND element( path = lv_path closing = abap_false ) = abap_false.
+            INSERT |/CrossIndustryInvoice/{ lv_path }| INTO TABLE gt_skipped.
+            lv_skip = lines( lt_path ).
+          ENDIF.
+
+        WHEN zabaputil_cl_util_einv_context=>cs_xml_node-value.
+          mv_text = mv_text && lv_value.
+
+        WHEN zabaputil_cl_util_einv_context=>cs_xml_node-close.
+          IF lv_skip = 0.
+            lv_path = behind( path   = concat_lines_of( table = lt_path
+                                                        sep   = `/` )
+                              prefix = `CrossIndustryInvoice` ).
+            IF lv_path IS NOT INITIAL.
+              mv_path = lv_path.
+              element( path = lv_path closing = abap_true ).
+            ENDIF.
+          ELSEIF lv_skip = lines( lt_path ).
+            lv_skip = 0.
+          ENDIF.
+          DELETE lt_path INDEX lines( lt_path ).
+          CLEAR mv_text.
+
+        WHEN OTHERS.
+          EXIT.
+      ENDCASE.
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD behind.
+
+    DATA(lv_length) = strlen( prefix ).
+    IF strlen( path ) > lv_length AND substring( val = path len = lv_length + 1 ) = |{ prefix }/|.
+      result = substring( val = path off = lv_length + 1 ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD join.
+
+    result = COND #( WHEN first IS INITIAL THEN second
+                     WHEN second IS INITIAL THEN first
+                     ELSE |{ first }\n{ second }| ).
+
+  ENDMETHOD.
+
+  METHOD attr.
+
+    LOOP AT mt_attribute INTO DATA(ls_attribute) WHERE name = name.
+      result = ls_attribute-value.
+      RETURN.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD to_amount.
+
+    TRY.
+        result = condense( mv_text ).
+      CATCH cx_sy_conversion_error.
+        INSERT |/CrossIndustryInvoice/{ mv_path } { mv_text }| INTO TABLE gt_skipped.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD to_decimal.
+
+    TRY.
+        result = condense( mv_text ).
+      CATCH cx_sy_conversion_error.
+        INSERT |/CrossIndustryInvoice/{ mv_path } { mv_text }| INTO TABLE gt_skipped.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD to_date.
+
+    DATA(lv_text) = condense( mv_text ).
+    IF strlen( lv_text ) = 8 AND lv_text CO `0123456789`.
+      result = lv_text.
+    ELSE.
+      INSERT |/CrossIndustryInvoice/{ mv_path } { mv_text }| INTO TABLE gt_skipped.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD to_bool.
+
+    DATA(lv_text) = condense( mv_text ).
+    result = xsdbool( lv_text = `true` OR lv_text = `1` ).
+
+  ENDMETHOD.
+
+  METHOD element.
+
+    CONSTANTS lc_agreement  TYPE string VALUE `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement`.
+    CONSTANTS lc_delivery   TYPE string VALUE `SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery`.
+    CONSTANTS lc_settlement TYPE string VALUE `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement`.
+    CONSTANTS lc_line       TYPE string VALUE `SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem`.
+
+    result = abap_true.
+
+    " a line
+    IF path = lc_line.
+      IF closing = abap_false.
+        INSERT INITIAL LINE INTO TABLE ms_invoice-t_line REFERENCE INTO mr_line.
+      ENDIF.
+      RETURN.
+    ENDIF.
+    DATA(lv_rest) = behind( path   = path
+                            prefix = lc_line ).
+    IF lv_rest IS NOT INITIAL.
+      result = line_element( path = lv_rest closing = closing ).
+      RETURN.
+    ENDIF.
+
+    " the parties
+    DATA(lt_party) = VALUE string_table( ( |{ lc_agreement }/SellerTradeParty| )
+                                         ( |{ lc_agreement }/BuyerTradeParty| )
+                                         ( |{ lc_agreement }/SellerTaxRepresentativeTradeParty| )
+                                         ( |{ lc_settlement }/PayeeTradeParty| )
+                                         ( |{ lc_delivery }/ShipToTradeParty| ) ).
+    LOOP AT lt_party INTO DATA(lv_party).
+      DATA(lv_index) = sy-tabix.
+      IF path = lv_party.
+        IF closing = abap_false.
+          mr_party = SWITCH #( lv_index
+                               WHEN 1 THEN REF #( ms_invoice-seller )
+                               WHEN 2 THEN REF #( ms_invoice-buyer )
+                               WHEN 3 THEN REF #( ms_invoice-tax_representative )
+                               WHEN 4 THEN REF #( ms_invoice-payee )
+                               ELSE REF #( ms_ship_to ) ).
+        ELSEIF lv_index = 5.
+          ms_invoice-delivery-party_name = ms_ship_to-name.
+          ms_invoice-delivery-address    = ms_ship_to-address.
+          IF ms_ship_to-t_id IS NOT INITIAL.
+            ms_invoice-delivery-location_id = ms_ship_to-t_id[ 1 ].
+          ENDIF.
+        ENDIF.
+        RETURN.
+      ENDIF.
+      lv_rest = behind( path   = path
+                        prefix = lv_party ).
+      IF lv_rest IS NOT INITIAL.
+        result = party_element( path    = lv_rest
+                                closing = closing
+                                ship_to = xsdbool( lv_index = 5 ) ).
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+
+    " what is opened: the rows of repeated groups
+    IF closing = abap_false.
+      CASE path.
+        WHEN `ExchangedDocument/IncludedNote`.
+          INSERT INITIAL LINE INTO TABLE ms_invoice-t_note.
+        WHEN |{ lc_agreement }/AdditionalReferencedDocument|.
+          CLEAR: ms_document, mv_doc_type, mv_doc_scheme.
+        WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount|.
+          INSERT INITIAL LINE INTO TABLE ms_invoice-payment-t_account REFERENCE INTO mr_account.
+        WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeeSpecifiedCreditorFinancialInstitution|.
+          " the bank of the account before it - or of an account of its own
+          IF mr_account IS NOT BOUND OR mr_account->provider_id IS NOT INITIAL.
+            INSERT INITIAL LINE INTO TABLE ms_invoice-payment-t_account REFERENCE INTO mr_account.
+          ENDIF.
+        WHEN |{ lc_settlement }/ApplicableTradeTax|.
+          INSERT INITIAL LINE INTO TABLE ms_invoice-t_vat REFERENCE INTO mr_vat.
+        WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge|.
+          INSERT INITIAL LINE INTO TABLE ms_invoice-t_allowance_charge REFERENCE INTO mr_charge.
+        WHEN |{ lc_settlement }/InvoiceReferencedDocument|.
+          INSERT INITIAL LINE INTO TABLE ms_invoice-t_preceding.
+      ENDCASE.
+    ENDIF.
+
+    " what closes: the values
+    DATA(lv_value) = COND string( WHEN closing = abap_true THEN mv_text ).
+    DATA(lv_last_note) = lines( ms_invoice-t_note ).
+    DATA(lv_last_preceding) = lines( ms_invoice-t_preceding ).
+
+    CASE path.
+      " the containers
+      WHEN `ExchangedDocumentContext`
+        OR `ExchangedDocumentContext/BusinessProcessSpecifiedDocumentContextParameter`
+        OR `ExchangedDocumentContext/GuidelineSpecifiedDocumentContextParameter`
+        OR `ExchangedDocument`
+        OR `ExchangedDocument/IssueDateTime`
+        OR `ExchangedDocument/IncludedNote`
+        OR `SupplyChainTradeTransaction`
+        OR lc_agreement
+        OR |{ lc_agreement }/SellerOrderReferencedDocument|
+        OR |{ lc_agreement }/BuyerOrderReferencedDocument|
+        OR |{ lc_agreement }/ContractReferencedDocument|
+        OR |{ lc_agreement }/SpecifiedProcuringProject|
+        OR lc_delivery
+        OR |{ lc_delivery }/ActualDeliverySupplyChainEvent|
+        OR |{ lc_delivery }/ActualDeliverySupplyChainEvent/OccurrenceDateTime|
+        OR |{ lc_delivery }/DespatchAdviceReferencedDocument|
+        OR |{ lc_delivery }/ReceivingAdviceReferencedDocument|
+        OR lc_settlement
+        OR |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans|
+        OR |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/ApplicableTradeSettlementFinancialCard|
+        OR |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayerPartyDebtorFinancialAccount|
+        OR |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount|
+        OR |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeeSpecifiedCreditorFinancialInstitution|
+        OR |{ lc_settlement }/ApplicableTradeTax|
+        OR |{ lc_settlement }/ApplicableTradeTax/TaxPointDate|
+        OR |{ lc_settlement }/BillingSpecifiedPeriod|
+        OR |{ lc_settlement }/BillingSpecifiedPeriod/StartDateTime|
+        OR |{ lc_settlement }/BillingSpecifiedPeriod/EndDateTime|
+        OR |{ lc_settlement }/SpecifiedTradeAllowanceCharge|
+        OR |{ lc_settlement }/SpecifiedTradeAllowanceCharge/ChargeIndicator|
+        OR |{ lc_settlement }/SpecifiedTradeAllowanceCharge/CategoryTradeTax|
+        OR |{ lc_settlement }/SpecifiedTradePaymentTerms|
+        OR |{ lc_settlement }/SpecifiedTradePaymentTerms/DueDateDateTime|
+        OR |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation|
+        OR |{ lc_settlement }/InvoiceReferencedDocument|
+        OR |{ lc_settlement }/InvoiceReferencedDocument/FormattedIssueDateTime|
+        OR |{ lc_settlement }/ReceivableSpecifiedTradeAccountingAccount|.
+        " nothing to take over
+
+      " the document
+      WHEN `ExchangedDocumentContext/BusinessProcessSpecifiedDocumentContextParameter/ID`.
+        ms_invoice-business_process = lv_value.
+      WHEN `ExchangedDocumentContext/GuidelineSpecifiedDocumentContextParameter/ID`.
+        ms_invoice-specification_id = lv_value.
+      WHEN `ExchangedDocument/ID`.
+        ms_invoice-number = lv_value.
+      WHEN `ExchangedDocument/TypeCode`.
+        ms_invoice-type_code = lv_value.
+      WHEN `ExchangedDocument/IssueDateTime/DateTimeString`.
+        IF closing = abap_true.
+          ms_invoice-issue_date = to_date( ).
+        ENDIF.
+      WHEN `ExchangedDocument/IncludedNote/Content`.
+        IF closing = abap_true.
+          ms_invoice-t_note[ lv_last_note ]-text = join( first  = ms_invoice-t_note[ lv_last_note ]-text
+                                                         second = lv_value ).
+        ENDIF.
+      WHEN `ExchangedDocument/IncludedNote/SubjectCode`.
+        IF closing = abap_true.
+          ms_invoice-t_note[ lv_last_note ]-subject_code = lv_value.
+        ENDIF.
+
+      " the agreement
+      WHEN |{ lc_agreement }/BuyerReference|.
+        ms_invoice-buyer_reference = lv_value.
+      WHEN |{ lc_agreement }/SellerOrderReferencedDocument/IssuerAssignedID|.
+        ms_invoice-sales_order_ref = lv_value.
+      WHEN |{ lc_agreement }/BuyerOrderReferencedDocument/IssuerAssignedID|.
+        ms_invoice-order_ref = lv_value.
+      WHEN |{ lc_agreement }/ContractReferencedDocument/IssuerAssignedID|.
+        ms_invoice-contract_ref = lv_value.
+      WHEN |{ lc_agreement }/SpecifiedProcuringProject/ID|.
+        ms_invoice-project_ref = lv_value.
+      WHEN |{ lc_agreement }/SpecifiedProcuringProject/Name|.
+        " the model holds the identifier of the project only (BT-11)
+      WHEN |{ lc_agreement }/AdditionalReferencedDocument|.
+        IF closing = abap_true.
+          CASE mv_doc_type.
+            WHEN `916`.
+              INSERT ms_document INTO TABLE ms_invoice-t_attachment.
+            WHEN `50`.
+              ms_invoice-tender_ref = ms_document-id.
+            WHEN `130`.
+              ms_invoice-object_id = VALUE #( id = ms_document-id scheme = mv_doc_scheme ).
+            WHEN OTHERS.
+              INSERT |/CrossIndustryInvoice/{ path } { mv_doc_type }| INTO TABLE gt_skipped.
+          ENDCASE.
+        ENDIF.
+      WHEN |{ lc_agreement }/AdditionalReferencedDocument/IssuerAssignedID|.
+        ms_document-id = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_document-id ).
+      WHEN |{ lc_agreement }/AdditionalReferencedDocument/URIID|.
+        ms_document-uri = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_document-uri ).
+      WHEN |{ lc_agreement }/AdditionalReferencedDocument/TypeCode|.
+        mv_doc_type = COND #( WHEN closing = abap_true THEN lv_value ELSE mv_doc_type ).
+      WHEN |{ lc_agreement }/AdditionalReferencedDocument/Name|.
+        ms_document-description = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_document-description ).
+      WHEN |{ lc_agreement }/AdditionalReferencedDocument/ReferenceTypeCode|.
+        mv_doc_scheme = COND #( WHEN closing = abap_true THEN lv_value ELSE mv_doc_scheme ).
+      WHEN |{ lc_agreement }/AdditionalReferencedDocument/AttachmentBinaryObject|.
+        IF closing = abap_true.
+          ms_document-mime_code = attr( `mimeCode` ).
+          ms_document-filename  = attr( `filename` ).
+          ms_document-content   = zabaputil_cl_util_einv_context=>conv_decode_x_base64( condense( lv_value ) ).
+        ENDIF.
+
+      " the delivery
+      WHEN |{ lc_delivery }/ActualDeliverySupplyChainEvent/OccurrenceDateTime/DateTimeString|.
+        IF closing = abap_true.
+          ms_invoice-delivery-date = to_date( ).
+        ENDIF.
+      WHEN |{ lc_delivery }/DespatchAdviceReferencedDocument/IssuerAssignedID|.
+        ms_invoice-despatch_advice_ref = lv_value.
+      WHEN |{ lc_delivery }/ReceivingAdviceReferencedDocument/IssuerAssignedID|.
+        ms_invoice-receiving_advice_ref = lv_value.
+
+      " the settlement
+      WHEN |{ lc_settlement }/CreditorReferenceID|.
+        ms_invoice-payment-mandate-creditor_id = lv_value.
+      WHEN |{ lc_settlement }/PaymentReference|.
+        ms_invoice-payment-remittance = lv_value.
+      WHEN |{ lc_settlement }/TaxCurrencyCode|.
+        ms_invoice-tax_currency = lv_value.
+      WHEN |{ lc_settlement }/InvoiceCurrencyCode|.
+        ms_invoice-currency = lv_value.
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/TypeCode|.
+        IF closing = abap_true AND ms_invoice-payment-means_code IS INITIAL.
+          ms_invoice-payment-means_code = lv_value.
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/Information|.
+        IF closing = abap_true AND ms_invoice-payment-means_text IS INITIAL.
+          ms_invoice-payment-means_text = lv_value.
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/ApplicableTradeSettlementFinancialCard/ID|.
+        ms_invoice-payment-card-number = COND #( WHEN closing = abap_true THEN lv_value
+                                                 ELSE ms_invoice-payment-card-number ).
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/ApplicableTradeSettlementFinancialCard/CardholderName|.
+        ms_invoice-payment-card-holder = COND #( WHEN closing = abap_true THEN lv_value
+                                                 ELSE ms_invoice-payment-card-holder ).
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayerPartyDebtorFinancialAccount/IBANID|.
+        ms_invoice-payment-mandate-debited_account = COND #( WHEN closing = abap_true THEN lv_value
+                                                             ELSE ms_invoice-payment-mandate-debited_account ).
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount/IBANID|
+        OR |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount/ProprietaryID|.
+        IF closing = abap_true.
+          mr_account->id = lv_value.
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount/AccountName|.
+        IF closing = abap_true.
+          mr_account->name = lv_value.
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeeSpecifiedCreditorFinancialInstitution/BICID|.
+        IF closing = abap_true.
+          mr_account->provider_id = lv_value.
+        ENDIF.
+
+      WHEN |{ lc_settlement }/ApplicableTradeTax/CalculatedAmount|.
+        IF closing = abap_true.
+          mr_vat->tax_amount = to_amount( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/ApplicableTradeTax/TypeCode|
+        OR |{ lc_settlement }/SpecifiedTradeAllowanceCharge/CategoryTradeTax/TypeCode|.
+        " VAT - the only tax of the model
+      WHEN |{ lc_settlement }/ApplicableTradeTax/ExemptionReason|.
+        IF closing = abap_true.
+          mr_vat->exemption_reason = lv_value.
+        ENDIF.
+      WHEN |{ lc_settlement }/ApplicableTradeTax/BasisAmount|.
+        IF closing = abap_true.
+          mr_vat->taxable_amount = to_amount( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/ApplicableTradeTax/CategoryCode|.
+        IF closing = abap_true.
+          mr_vat->category = lv_value.
+        ENDIF.
+      WHEN |{ lc_settlement }/ApplicableTradeTax/ExemptionReasonCode|.
+        IF closing = abap_true.
+          mr_vat->exemption_code = lv_value.
+        ENDIF.
+      WHEN |{ lc_settlement }/ApplicableTradeTax/TaxPointDate/DateString|.
+        IF closing = abap_true.
+          ms_invoice-tax_point_date = to_date( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/ApplicableTradeTax/DueDateTypeCode|.
+        ms_invoice-tax_point_code = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_invoice-tax_point_code ).
+      WHEN |{ lc_settlement }/ApplicableTradeTax/RateApplicablePercent|.
+        IF closing = abap_true.
+          mr_vat->rate = to_decimal( ).
+        ENDIF.
+
+      WHEN |{ lc_settlement }/BillingSpecifiedPeriod/StartDateTime/DateTimeString|.
+        IF closing = abap_true.
+          ms_invoice-period_start = to_date( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/BillingSpecifiedPeriod/EndDateTime/DateTimeString|.
+        IF closing = abap_true.
+          ms_invoice-period_end = to_date( ).
+        ENDIF.
+
+      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/ChargeIndicator/Indicator|.
+        IF closing = abap_true.
+          mr_charge->charge = to_bool( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/CalculationPercent|.
+        IF closing = abap_true.
+          mr_charge->percent = to_decimal( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/BasisAmount|.
+        IF closing = abap_true.
+          mr_charge->base_amount = to_amount( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/ActualAmount|.
+        IF closing = abap_true.
+          mr_charge->amount = to_amount( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/ReasonCode|.
+        IF closing = abap_true.
+          mr_charge->reason_code = lv_value.
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/Reason|.
+        IF closing = abap_true.
+          mr_charge->reason = lv_value.
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/CategoryTradeTax/CategoryCode|.
+        IF closing = abap_true.
+          mr_charge->vat_category = lv_value.
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/CategoryTradeTax/RateApplicablePercent|.
+        IF closing = abap_true.
+          mr_charge->vat_rate = to_decimal( ).
+        ENDIF.
+
+      WHEN |{ lc_settlement }/SpecifiedTradePaymentTerms/Description|.
+        IF closing = abap_true.
+          ms_invoice-payment-terms = join( first  = ms_invoice-payment-terms
+                                           second = lv_value ).
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradePaymentTerms/DueDateDateTime/DateTimeString|.
+        IF closing = abap_true.
+          ms_invoice-due_date = to_date( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradePaymentTerms/DirectDebitMandateID|.
+        ms_invoice-payment-mandate-id = COND #( WHEN closing = abap_true THEN lv_value
+                                                ELSE ms_invoice-payment-mandate-id ).
+
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/LineTotalAmount|.
+        IF closing = abap_true.
+          ms_invoice-totals-line_total = to_amount( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/ChargeTotalAmount|.
+        IF closing = abap_true.
+          ms_invoice-totals-charge_total = to_amount( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/AllowanceTotalAmount|.
+        IF closing = abap_true.
+          ms_invoice-totals-allowance_total = to_amount( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/TaxBasisTotalAmount|.
+        IF closing = abap_true.
+          ms_invoice-totals-net_total = to_amount( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/TaxTotalAmount|.
+        " in the invoice currency BT-110, in the VAT accounting currency BT-111
+        IF closing = abap_true.
+          IF attr( `currencyID` ) IS NOT INITIAL AND attr( `currencyID` ) <> ms_invoice-currency.
+            ms_invoice-totals-vat_total_tax_currency = to_amount( ).
+          ELSE.
+            ms_invoice-totals-vat_total = to_amount( ).
+          ENDIF.
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/RoundingAmount|.
+        IF closing = abap_true.
+          ms_invoice-totals-rounding = to_amount( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/GrandTotalAmount|.
+        IF closing = abap_true.
+          ms_invoice-totals-gross_total = to_amount( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/TotalPrepaidAmount|.
+        IF closing = abap_true.
+          ms_invoice-totals-paid = to_amount( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/DuePayableAmount|.
+        IF closing = abap_true.
+          ms_invoice-totals-due = to_amount( ).
+        ENDIF.
+
+      WHEN |{ lc_settlement }/InvoiceReferencedDocument/IssuerAssignedID|.
+        IF closing = abap_true.
+          ms_invoice-t_preceding[ lv_last_preceding ]-number = lv_value.
+        ENDIF.
+      WHEN |{ lc_settlement }/InvoiceReferencedDocument/FormattedIssueDateTime/DateTimeString|.
+        IF closing = abap_true.
+          ms_invoice-t_preceding[ lv_last_preceding ]-issue_date = to_date( ).
+        ENDIF.
+      WHEN |{ lc_settlement }/ReceivableSpecifiedTradeAccountingAccount/ID|.
+        ms_invoice-accounting_ref = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_invoice-accounting_ref ).
+
+      WHEN OTHERS.
+        result = abap_false.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD party_element.
+
+    result = abap_true.
+    DATA(lv_value) = COND string( WHEN closing = abap_true THEN mv_text ).
+
+    " a deliver-to party has a location, a name and an address
+    IF ship_to = abap_true AND path <> `ID` AND path <> `GlobalID` AND path <> `Name`
+       AND behind( path = |X/{ path }| prefix = `X/PostalTradeAddress` ) IS INITIAL
+       AND path <> `PostalTradeAddress`.
+      result = abap_false.
+      RETURN.
+    ENDIF.
+
+    CASE path.
+      WHEN `SpecifiedLegalOrganization`
+        OR `DefinedTradeContact`
+        OR `DefinedTradeContact/TelephoneUniversalCommunication`
+        OR `DefinedTradeContact/EmailURIUniversalCommunication`
+        OR `PostalTradeAddress`
+        OR `URIUniversalCommunication`
+        OR `SpecifiedTaxRegistration`.
+        " nothing to take over
+      WHEN `ID` OR `GlobalID`.
+        IF closing = abap_true.
+          INSERT VALUE #( id = lv_value scheme = attr( `schemeID` ) ) INTO TABLE mr_party->t_id.
+        ENDIF.
+      WHEN `Name`.
+        IF closing = abap_true.
+          mr_party->name = lv_value.
+        ENDIF.
+      WHEN `Description`.
+        IF closing = abap_true.
+          mr_party->legal_info = lv_value.
+        ENDIF.
+      WHEN `SpecifiedLegalOrganization/ID`.
+        IF closing = abap_true.
+          mr_party->legal_id = VALUE #( id = lv_value scheme = attr( `schemeID` ) ).
+        ENDIF.
+      WHEN `SpecifiedLegalOrganization/TradingBusinessName`.
+        IF closing = abap_true.
+          mr_party->trading_name = lv_value.
+        ENDIF.
+      WHEN `DefinedTradeContact/PersonName`.
+        IF closing = abap_true.
+          mr_party->contact-name = lv_value.
+        ENDIF.
+      WHEN `DefinedTradeContact/TelephoneUniversalCommunication/CompleteNumber`.
+        IF closing = abap_true.
+          mr_party->contact-phone = lv_value.
+        ENDIF.
+      WHEN `DefinedTradeContact/EmailURIUniversalCommunication/URIID`.
+        IF closing = abap_true.
+          mr_party->contact-email = lv_value.
+        ENDIF.
+      WHEN `PostalTradeAddress/PostcodeCode`.
+        IF closing = abap_true.
+          mr_party->address-post_code = lv_value.
+        ENDIF.
+      WHEN `PostalTradeAddress/LineOne`.
+        IF closing = abap_true.
+          mr_party->address-line1 = lv_value.
+        ENDIF.
+      WHEN `PostalTradeAddress/LineTwo`.
+        IF closing = abap_true.
+          mr_party->address-line2 = lv_value.
+        ENDIF.
+      WHEN `PostalTradeAddress/LineThree`.
+        IF closing = abap_true.
+          mr_party->address-line3 = lv_value.
+        ENDIF.
+      WHEN `PostalTradeAddress/CityName`.
+        IF closing = abap_true.
+          mr_party->address-city = lv_value.
+        ENDIF.
+      WHEN `PostalTradeAddress/CountryID`.
+        IF closing = abap_true.
+          mr_party->address-country = lv_value.
+        ENDIF.
+      WHEN `PostalTradeAddress/CountrySubDivisionName`.
+        IF closing = abap_true.
+          mr_party->address-subdivision = lv_value.
+        ENDIF.
+      WHEN `URIUniversalCommunication/URIID`.
+        IF closing = abap_true.
+          mr_party->electronic_address = VALUE #( id = lv_value scheme = attr( `schemeID` ) ).
+        ENDIF.
+      WHEN `SpecifiedTaxRegistration/ID`.
+        IF closing = abap_true.
+          CASE attr( `schemeID` ).
+            WHEN `VA`.
+              mr_party->vat_id = lv_value.
+            WHEN `FC`.
+              mr_party->tax_id = lv_value.
+            WHEN OTHERS.
+              INSERT |/CrossIndustryInvoice/{ mv_path } { attr( `schemeID` ) }| INTO TABLE gt_skipped.
+          ENDCASE.
+        ENDIF.
+      WHEN OTHERS.
+        result = abap_false.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD line_element.
+
+    result = abap_true.
+    DATA(lv_value) = COND string( WHEN closing = abap_true THEN mv_text ).
+
+    IF closing = abap_false.
+      CASE path.
+        WHEN `SpecifiedTradeProduct/ApplicableProductCharacteristic`.
+          INSERT INITIAL LINE INTO TABLE mr_line->t_attribute.
+        WHEN `SpecifiedTradeProduct/DesignatedProductClassification`.
+          INSERT INITIAL LINE INTO TABLE mr_line->t_classification.
+        WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge`.
+          INSERT INITIAL LINE INTO TABLE mr_line->t_allowance_charge REFERENCE INTO mr_line_charge.
+        WHEN `SpecifiedLineTradeSettlement/AdditionalReferencedDocument`.
+          CLEAR: ms_document, mv_doc_type, mv_doc_scheme.
+      ENDCASE.
+    ENDIF.
+    DATA(lv_attribute) = lines( mr_line->t_attribute ).
+    DATA(lv_class) = lines( mr_line->t_classification ).
+
+    CASE path.
+      WHEN `AssociatedDocumentLineDocument`
+        OR `AssociatedDocumentLineDocument/IncludedNote`
+        OR `SpecifiedTradeProduct`
+        OR `SpecifiedTradeProduct/ApplicableProductCharacteristic`
+        OR `SpecifiedTradeProduct/DesignatedProductClassification`
+        OR `SpecifiedTradeProduct/OriginTradeCountry`
+        OR `SpecifiedLineTradeAgreement`
+        OR `SpecifiedLineTradeAgreement/BuyerOrderReferencedDocument`
+        OR `SpecifiedLineTradeAgreement/GrossPriceProductTradePrice`
+        OR `SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge`
+        OR `SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/ChargeIndicator`
+        OR `SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/ChargeIndicator/Indicator`
+        OR `SpecifiedLineTradeAgreement/NetPriceProductTradePrice`
+        OR `SpecifiedLineTradeDelivery`
+        OR `SpecifiedLineTradeSettlement`
+        OR `SpecifiedLineTradeSettlement/ApplicableTradeTax`
+        OR `SpecifiedLineTradeSettlement/ApplicableTradeTax/TypeCode`
+        OR `SpecifiedLineTradeSettlement/BillingSpecifiedPeriod`
+        OR `SpecifiedLineTradeSettlement/BillingSpecifiedPeriod/StartDateTime`
+        OR `SpecifiedLineTradeSettlement/BillingSpecifiedPeriod/EndDateTime`
+        OR `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge`
+        OR `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/ChargeIndicator`
+        OR `SpecifiedLineTradeSettlement/SpecifiedTradeSettlementLineMonetarySummation`
+        OR `SpecifiedLineTradeSettlement/ReceivableSpecifiedTradeAccountingAccount`.
+        " nothing to take over; the discount of the gross price is an allowance
+
+      WHEN `AssociatedDocumentLineDocument/LineID`.
+        mr_line->id = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->id ).
+      WHEN `AssociatedDocumentLineDocument/IncludedNote/Content`.
+        mr_line->note = COND #( WHEN closing = abap_true THEN join( first  = mr_line->note
+                                                                    second = lv_value )
+                                ELSE mr_line->note ).
+
+      WHEN `SpecifiedTradeProduct/GlobalID`.
+        IF closing = abap_true.
+          mr_line->standard_id = VALUE #( id = lv_value scheme = attr( `schemeID` ) ).
+        ENDIF.
+      WHEN `SpecifiedTradeProduct/SellerAssignedID`.
+        mr_line->seller_item_id = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->seller_item_id ).
+      WHEN `SpecifiedTradeProduct/BuyerAssignedID`.
+        mr_line->buyer_item_id = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->buyer_item_id ).
+      WHEN `SpecifiedTradeProduct/Name`.
+        mr_line->name = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->name ).
+      WHEN `SpecifiedTradeProduct/Description`.
+        mr_line->description = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->description ).
+      WHEN `SpecifiedTradeProduct/ApplicableProductCharacteristic/Description`.
+        IF closing = abap_true.
+          mr_line->t_attribute[ lv_attribute ]-name = lv_value.
+        ENDIF.
+      WHEN `SpecifiedTradeProduct/ApplicableProductCharacteristic/Value`.
+        IF closing = abap_true.
+          mr_line->t_attribute[ lv_attribute ]-value = lv_value.
+        ENDIF.
+      WHEN `SpecifiedTradeProduct/DesignatedProductClassification/ClassCode`.
+        IF closing = abap_true.
+          mr_line->t_classification[ lv_class ] = VALUE #( id      = lv_value
+                                                           scheme  = attr( `listID` )
+                                                           version = attr( `listVersionID` ) ).
+        ENDIF.
+      WHEN `SpecifiedTradeProduct/OriginTradeCountry/ID`.
+        mr_line->origin_country = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->origin_country ).
+
+      WHEN `SpecifiedLineTradeAgreement/BuyerOrderReferencedDocument/LineID`.
+        mr_line->order_line_ref = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->order_line_ref ).
+      WHEN `SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/ChargeAmount`.
+        IF closing = abap_true.
+          mr_line->gross_price = to_decimal( ).
+        ENDIF.
+      WHEN `SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/ActualAmount`.
+        IF closing = abap_true.
+          mr_line->price_discount = to_decimal( ).
+        ENDIF.
+      WHEN `SpecifiedLineTradeAgreement/NetPriceProductTradePrice/ChargeAmount`.
+        IF closing = abap_true.
+          mr_line->net_price = to_decimal( ).
+        ENDIF.
+      WHEN `SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/BasisQuantity`
+        OR `SpecifiedLineTradeAgreement/NetPriceProductTradePrice/BasisQuantity`.
+        IF closing = abap_true.
+          mr_line->price_base_quantity = to_decimal( ).
+          mr_line->price_base_unit     = attr( `unitCode` ).
+        ENDIF.
+
+      WHEN `SpecifiedLineTradeDelivery/BilledQuantity`.
+        IF closing = abap_true.
+          mr_line->quantity = to_decimal( ).
+          mr_line->unit     = attr( `unitCode` ).
+        ENDIF.
+
+      WHEN `SpecifiedLineTradeSettlement/ApplicableTradeTax/CategoryCode`.
+        mr_line->vat_category = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->vat_category ).
+      WHEN `SpecifiedLineTradeSettlement/ApplicableTradeTax/RateApplicablePercent`.
+        IF closing = abap_true.
+          mr_line->vat_rate = to_decimal( ).
+        ENDIF.
+      WHEN `SpecifiedLineTradeSettlement/BillingSpecifiedPeriod/StartDateTime/DateTimeString`.
+        IF closing = abap_true.
+          mr_line->period_start = to_date( ).
+        ENDIF.
+      WHEN `SpecifiedLineTradeSettlement/BillingSpecifiedPeriod/EndDateTime/DateTimeString`.
+        IF closing = abap_true.
+          mr_line->period_end = to_date( ).
+        ENDIF.
+
+      WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/ChargeIndicator/Indicator`.
+        IF closing = abap_true.
+          mr_line_charge->charge = to_bool( ).
+        ENDIF.
+      WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/CalculationPercent`.
+        IF closing = abap_true.
+          mr_line_charge->percent = to_decimal( ).
+        ENDIF.
+      WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/BasisAmount`.
+        IF closing = abap_true.
+          mr_line_charge->base_amount = to_amount( ).
+        ENDIF.
+      WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/ActualAmount`.
+        IF closing = abap_true.
+          mr_line_charge->amount = to_amount( ).
+        ENDIF.
+      WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/ReasonCode`.
+        mr_line_charge->reason_code = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line_charge->reason_code ).
+      WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/Reason`.
+        mr_line_charge->reason = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line_charge->reason ).
+
+      WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeSettlementLineMonetarySummation/LineTotalAmount`.
+        IF closing = abap_true.
+          mr_line->net_amount = to_amount( ).
+        ENDIF.
+      WHEN `SpecifiedLineTradeSettlement/AdditionalReferencedDocument`.
+        IF closing = abap_true.
+          IF mv_doc_type = `130`.
+            mr_line->object_id = VALUE #( id = ms_document-id scheme = mv_doc_scheme ).
+          ELSE.
+            INSERT |/CrossIndustryInvoice/{ mv_path } { mv_doc_type }| INTO TABLE gt_skipped.
+          ENDIF.
+        ENDIF.
+      WHEN `SpecifiedLineTradeSettlement/AdditionalReferencedDocument/IssuerAssignedID`.
+        ms_document-id = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_document-id ).
+      WHEN `SpecifiedLineTradeSettlement/AdditionalReferencedDocument/TypeCode`.
+        mv_doc_type = COND #( WHEN closing = abap_true THEN lv_value ELSE mv_doc_type ).
+      WHEN `SpecifiedLineTradeSettlement/AdditionalReferencedDocument/ReferenceTypeCode`.
+        mv_doc_scheme = COND #( WHEN closing = abap_true THEN lv_value ELSE mv_doc_scheme ).
+      WHEN `SpecifiedLineTradeSettlement/ReceivableSpecifiedTradeAccountingAccount/ID`.
+        mr_line->accounting_ref = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->accounting_ref ).
+
+      WHEN OTHERS.
+        result = abap_false.
+    ENDCASE.
 
   ENDMETHOD.
 

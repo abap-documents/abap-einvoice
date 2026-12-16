@@ -152,7 +152,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 4 - Reading CII
 
-- [ ] **4.1 `zabaputil_cl_util_einv_cii=>read( xml )`** returns `ty_s_invoice`. Namespace
+- [x] **4.1 `zabaputil_cl_util_einv_cii=>read( xml )`** returns `ty_s_invoice`. Namespace
   prefixes may differ from the ones the writer uses. An element the model has no place for is
   skipped: `read( )` returns the invoice, a second method `skipped( )` the list of what was left
   out.
