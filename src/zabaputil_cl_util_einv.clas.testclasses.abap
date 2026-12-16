@@ -6,6 +6,18 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS model_full_invoice FOR TESTING.
     METHODS model_amount_types FOR TESTING.
     METHODS finding_types      FOR TESTING.
+    METHODS write_cii          FOR TESTING.
+    METHODS write_ubl_raises   FOR TESTING.
+    METHODS write_unknown_syntax FOR TESTING.
+    METHODS write_unknown_profile FOR TESTING.
+
+    "! True when write( ) raises for these parameters
+    CLASS-METHODS raises
+      IMPORTING
+        syntax        TYPE string
+        profile       TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
 
     "! An invoice with every field of the model filled
     CLASS-METHODS full_invoice
@@ -193,6 +205,62 @@ CLASS ltcl_einv IMPLEMENTATION.
                                         act = lt_finding[ 2 ]-severity ).
     cl_abap_unit_assert=>assert_differs( exp = zabaputil_cl_util_einv=>severity-error
                                          act = zabaputil_cl_util_einv=>severity-warning ).
+
+  ENDMETHOD.
+
+  METHOD write_cii.
+
+    DATA(ls_invoice) = full_invoice( ).
+
+    DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+                                                  syntax  = `cii`
+                                                  profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_cii=>write(
+                                                  invoice = ls_invoice
+                                                  profile = zabaputil_cl_util_einv=>profiles-xrechnung )
+                                        act = lv_xml ).
+    " CII is the default syntax
+    cl_abap_unit_assert=>assert_equals( exp = lv_xml
+                                        act = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+                                                                             profile = `XRECHNUNG` ) ).
+
+  ENDMETHOD.
+
+  METHOD raises.
+
+    TRY.
+        zabaputil_cl_util_einv=>write( invoice = full_invoice( )
+                                       syntax  = syntax
+                                       profile = profile ).
+      CATCH zabaputil_cx_util_einv_error.
+        result = abap_true.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD write_ubl_raises.
+
+    cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
+                                              profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+
+  ENDMETHOD.
+
+  METHOD write_unknown_syntax.
+
+    cl_abap_unit_assert=>assert_true( raises( syntax  = `EDIFACT`
+                                              profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+
+  ENDMETHOD.
+
+  METHOD write_unknown_profile.
+
+    cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-cii
+                                              profile = `EXTENDED` ) ).
+    cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
+                                              profile = `NONE` ) ).
+    cl_abap_unit_assert=>assert_false( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-cii
+                                               profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
 
   ENDMETHOD.
 

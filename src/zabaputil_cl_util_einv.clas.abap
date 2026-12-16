@@ -496,8 +496,48 @@ CLASS zabaputil_cl_util_einv DEFINITION
     "! The findings of validate( )
     TYPES ty_t_finding TYPE STANDARD TABLE OF ty_s_finding WITH EMPTY KEY.
 
+    "! The invoice as XML
+    "! @parameter invoice | the invoice
+    "! @parameter syntax  | syntaxes-cii; syntaxes-ubl is not supported yet and raises
+    "! @parameter profile | profiles-en16931 or profiles-xrechnung
+    "! @parameter result  | the XML, UTF-8
+    "! @raising zabaputil_cx_util_einv_error | the syntax, the profile or the document type is not supported
+    CLASS-METHODS write
+      IMPORTING
+        invoice       TYPE ty_s_invoice
+        syntax        TYPE clike DEFAULT `CII`
+        profile       TYPE clike
+      RETURNING
+        VALUE(result) TYPE xstring.
+
 ENDCLASS.
 
 
 CLASS zabaputil_cl_util_einv IMPLEMENTATION.
+
+  METHOD write.
+
+    DATA(lv_profile) = to_upper( profile ).
+    IF lv_profile <> profiles-en16931 AND lv_profile <> profiles-xrechnung.
+      RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+        EXPORTING
+          val = |Profile { profile } is not supported|.
+    ENDIF.
+
+    CASE to_upper( syntax ).
+      WHEN syntaxes-cii.
+        result = zabaputil_cl_util_einv_cii=>write( invoice = invoice
+                                                    profile = lv_profile ).
+      WHEN syntaxes-ubl.
+        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+          EXPORTING
+            val = `The syntax UBL is not supported yet`.
+      WHEN OTHERS.
+        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+          EXPORTING
+            val = |Syntax { syntax } is not supported|.
+    ENDCASE.
+
+  ENDMETHOD.
+
 ENDCLASS.

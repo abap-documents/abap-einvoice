@@ -271,6 +271,9 @@ Choices TODO.md left open, and what was taken.
   `ram:GlobalID`. CII holds one preceding invoice (BG-3): the first one is written.
   BT-149/BT-150 go into the net price and, when there is one, the gross price. BT-11 gets
   the name `Project reference` (the schema asks for a name).
+- **The facade write( ) (2.2)**: `syntax` defaults to `CII`; syntax and profile are
+  case-insensitive. The profile is checked before the syntax, so an unknown profile raises
+  for UBL too. UBL raises until task 5.1.
 - **The sample invoices (2.1)** are in the local test class `ltcl_samples` of
   `zabaputil_cl_util_einv_cii`: the unit tests and `.github/scripts/einvoice-validate.mjs`
   take them from there.
