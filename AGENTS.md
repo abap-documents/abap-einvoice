@@ -208,6 +208,12 @@ npm run downport              # rewrites src/ to 7.02 syntax - never commit the 
 of the writer that changes its XML changes a file under `test/cii/` - read the diff, have
 the reference validators accept the file, then `npm run expected`.
 
+**The files for the reference validators.** `node .github/scripts/einvoice-validate.mjs
+<folder>` (after `npm run auto_transpile`) writes every sample of `ltcl_samples=>samples( )`
+as XML into the folder, with `samples.json` naming profile and syntax of each file: the
+three invoices of the unit tests and at least one per profile and document type. A new
+sample is added there, and nowhere else.
+
 `npm run downport` rewrites `src/` in place: run it on a copy, or restore `src/` with git
 afterwards.
 

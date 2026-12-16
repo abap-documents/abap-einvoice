@@ -15,7 +15,8 @@ CLASS ltcl_samples DEFINITION FINAL
       END OF ty_s_sample.
     TYPES ty_t_sample TYPE STANDARD TABLE OF ty_s_sample WITH EMPTY KEY.
 
-    "! Every sample, with the profile it is written in
+    "! Every sample, with the profile it is written in: the three of the unit tests and
+    "! at least one per profile and document type
     CLASS-METHODS samples
       RETURNING
         VALUE(result) TYPE ty_t_sample.
@@ -49,10 +50,47 @@ CLASS ltcl_samples IMPLEMENTATION.
 
   METHOD samples.
 
+    " the invoices of the unit tests, with an expected file each
     result = VALUE #( profile = zabaputil_cl_util_einv=>profiles-xrechnung
                       ( name = `minimal`            invoice = minimal( ) )
                       ( name = `allowances-charges` invoice = allowances_charges( ) )
                       ( name = `vat-rates`          invoice = vat_rates( ) ) ).
+
+    " one per profile and document type more
+    DATA(ls_invoice) = vat_rates( ).
+    ls_invoice-number = `RE-2027-0004`.
+    INSERT VALUE #( name    = `en16931-invoice`
+                    profile = zabaputil_cl_util_einv=>profiles-en16931
+                    invoice = ls_invoice ) INTO TABLE result.
+
+    ls_invoice = allowances_charges( ).
+    ls_invoice-number = `GS-2027-0001`.
+    ls_invoice-type_code = zabaputil_cl_util_einv=>type_codes-credit_note.
+    ls_invoice-t_preceding = VALUE #( ( number = `RE-2027-0002` issue_date = `20270115` ) ).
+    INSERT VALUE #( name    = `en16931-credit-note`
+                    profile = zabaputil_cl_util_einv=>profiles-en16931
+                    invoice = ls_invoice ) INTO TABLE result.
+
+    ls_invoice = minimal( ).
+    ls_invoice-number = `GS-2027-0002`.
+    ls_invoice-type_code = zabaputil_cl_util_einv=>type_codes-credit_note.
+    ls_invoice-t_preceding = VALUE #( ( number = `RE-2027-0001` issue_date = `20270115` ) ).
+    INSERT VALUE #( name    = `xrechnung-credit-note`
+                    profile = zabaputil_cl_util_einv=>profiles-xrechnung
+                    invoice = ls_invoice ) INTO TABLE result.
+
+    " the totals of calculate( ): the lines, allowances and charges without amounts
+    ls_invoice = allowances_charges( ).
+    ls_invoice-number = `RE-2027-0005`.
+    LOOP AT ls_invoice-t_line REFERENCE INTO DATA(lr_line).
+      CLEAR lr_line->net_amount.
+    ENDLOOP.
+    ls_invoice-t_line[ 1 ]-t_allowance_charge[ 1 ]-amount = 0.
+    ls_invoice-t_allowance_charge[ 1 ]-amount = 0.
+    CLEAR: ls_invoice-totals, ls_invoice-t_vat.
+    INSERT VALUE #( name    = `xrechnung-calculated`
+                    profile = zabaputil_cl_util_einv=>profiles-xrechnung
+                    invoice = zabaputil_cl_util_einv=>calculate( ls_invoice ) ) INTO TABLE result.
 
   ENDMETHOD.
 

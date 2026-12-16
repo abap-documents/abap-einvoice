@@ -131,7 +131,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 3 - The reference validators in a workflow
 
-- [ ] **3.1 `.github/scripts/einvoice-validate.mjs`** writes XML files with the transpiled
+- [x] **3.1 `.github/scripts/einvoice-validate.mjs`** writes XML files with the transpiled
   classes - the invoices of the unit tests and at least one per profile and document type -
   into a folder.
 - [ ] **3.2 Workflow `einvoice_validate.yaml`.** Downloads the KoSIT validator with the
