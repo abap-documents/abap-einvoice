@@ -155,7 +155,8 @@ CLASS zabaputil_cl_util_einv_rule DEFINITION
     METHODS br_co_15.
     "! The amount due (BT-115) is BT-112 less the paid amount (BT-113) plus the rounding (BT-114)
     METHODS br_co_16.
-    "! The tax amount of a VAT category (BT-117) is its taxable amount times its rate, rounded to 2 decimals
+    "! The tax amount of a VAT category (BT-117) is its taxable amount times its rate, rounded
+    "! to 2 decimals
     METHODS br_co_17.
     "! An invoice has at least one row of VAT breakdown (BG-23)
     METHODS br_co_18.
@@ -169,7 +170,8 @@ CLASS zabaputil_cl_util_einv_rule DEFINITION
     METHODS br_co_24.
     "! A positive amount due (BT-115) comes with a due date (BT-9) or payment terms (BT-20)
     METHODS br_co_25.
-    "! The seller has an identifier (BT-29), a legal registration identifier (BT-30) or a VAT identifier (BT-31)
+    "! The seller has an identifier (BT-29), a legal registration identifier (BT-30) or a VAT
+    "! identifier (BT-31)
     METHODS br_co_26.
 
     " ---- the code lists ----
@@ -187,7 +189,8 @@ CLASS zabaputil_cl_util_einv_rule DEFINITION
     METHODS br_cl_08.
     "! The scheme of a party identifier (BT-29-1, BT-46-1, BT-60-1) is one of ISO 6523 ICD
     METHODS br_cl_10.
-    "! The scheme of a legal registration identifier (BT-30-1, BT-47-1, BT-61-1) is one of ISO 6523 ICD
+    "! The scheme of a legal registration identifier (BT-30-1, BT-47-1, BT-61-1) is one of ISO
+    "! 6523 ICD
     METHODS br_cl_11.
     "! The scheme of an item classification (BT-158-1) is one of UNTDID 7143
     METHODS br_cl_13.
@@ -197,9 +200,11 @@ CLASS zabaputil_cl_util_einv_rule DEFINITION
     METHODS br_cl_15.
     "! The payment means code (BT-81) is one of UNTDID 4461
     METHODS br_cl_16.
-    "! The VAT category of an allowance or a charge (BT-95, BT-102) is one of UNTDID 5305 as EN 16931 admits it
+    "! The VAT category of an allowance or a charge (BT-95, BT-102) is one of UNTDID 5305 as EN
+    "! 16931 admits it
     METHODS br_cl_17.
-    "! The VAT category of a line (BT-151) and of the breakdown (BT-118) is one of UNTDID 5305 as EN 16931 admits it
+    "! The VAT category of a line (BT-151) and of the breakdown (BT-118) is one of UNTDID 5305
+    "! as EN 16931 admits it
     METHODS br_cl_18.
     "! The reason code of an allowance (BT-98, BT-140) is one of UNTDID 5189
     METHODS br_cl_19.
@@ -226,6 +231,332 @@ CLASS zabaputil_cl_util_einv_rule DEFINITION
         rule TYPE string
         term TYPE string
         path TYPE string.
+
+    " ---- the VAT rules per category ----
+    "! An invoice with a standard rated (S) line, allowance or charge has a VAT breakdown row of S
+    METHODS br_s_01.
+    "! For a line of S (standard rated) the seller has a VAT identifier (BT-31), a tax
+    "! registration identifier (BT-32) or a tax representative with a VAT identifier (BT-63)
+    METHODS br_s_02.
+    "! For an allowance on document level of S (standard rated) the seller has a VAT identifier
+    "! (BT-31), a tax registration identifier (BT-32) or a tax representative with a VAT
+    "! identifier (BT-63)
+    METHODS br_s_03.
+    "! For a charge on document level of S (standard rated) the seller has a VAT identifier
+    "! (BT-31), a tax registration identifier (BT-32) or a tax representative with a VAT
+    "! identifier (BT-63)
+    METHODS br_s_04.
+    "! The VAT rate of a line of S (BT-152) is greater than zero
+    METHODS br_s_05.
+    "! The VAT rate of an allowance on document level of S (BT-96) is greater than zero
+    METHODS br_s_06.
+    "! The VAT rate of a charge on document level of S (BT-103) is greater than zero
+    METHODS br_s_07.
+    "! The taxable amount of a breakdown row of S (BT-116) is the sum of its lines and charges
+    "! less its allowances, per rate
+    METHODS br_s_08.
+    "! The tax amount of a breakdown row of S (BT-117) is its taxable amount times its rate, rounded
+    METHODS br_s_09.
+    "! A breakdown row of S has no exemption reason (BT-120) and no code (BT-121)
+    METHODS br_s_10.
+    "! An invoice with a zero rated (Z) line, allowance or charge has a VAT breakdown row of Z
+    METHODS br_z_01.
+    "! For a line of Z (zero rated) the seller has a VAT identifier (BT-31), a tax registration
+    "! identifier (BT-32) or a tax representative with a VAT identifier (BT-63)
+    METHODS br_z_02.
+    "! For an allowance on document level of Z (zero rated) the seller has a VAT identifier
+    "! (BT-31), a tax registration identifier (BT-32) or a tax representative with a VAT
+    "! identifier (BT-63)
+    METHODS br_z_03.
+    "! For a charge on document level of Z (zero rated) the seller has a VAT identifier
+    "! (BT-31), a tax registration identifier (BT-32) or a tax representative with a VAT
+    "! identifier (BT-63)
+    METHODS br_z_04.
+    "! The VAT rate of a line of Z (BT-152) is zero
+    METHODS br_z_05.
+    "! The VAT rate of an allowance on document level of Z (BT-96) is zero
+    METHODS br_z_06.
+    "! The VAT rate of a charge on document level of Z (BT-103) is zero
+    METHODS br_z_07.
+    "! The taxable amount of a breakdown row of Z (BT-116) is the sum of its lines and charges
+    "! less its allowances, per rate
+    METHODS br_z_08.
+    "! The tax amount of a breakdown row of Z (BT-117) is zero
+    METHODS br_z_09.
+    "! A breakdown row of Z has no exemption reason (BT-120) and no code (BT-121)
+    METHODS br_z_10.
+    "! An invoice with a exempt from VAT (E) line, allowance or charge has a VAT breakdown row of E
+    METHODS br_e_01.
+    "! For a line of E (exempt from VAT) the seller has a VAT identifier (BT-31), a tax
+    "! registration identifier (BT-32) or a tax representative with a VAT identifier (BT-63)
+    METHODS br_e_02.
+    "! For an allowance on document level of E (exempt from VAT) the seller has a VAT
+    "! identifier (BT-31), a tax registration identifier (BT-32) or a tax representative with a
+    "! VAT identifier (BT-63)
+    METHODS br_e_03.
+    "! For a charge on document level of E (exempt from VAT) the seller has a VAT identifier
+    "! (BT-31), a tax registration identifier (BT-32) or a tax representative with a VAT
+    "! identifier (BT-63)
+    METHODS br_e_04.
+    "! The VAT rate of a line of E (BT-152) is zero
+    METHODS br_e_05.
+    "! The VAT rate of an allowance on document level of E (BT-96) is zero
+    METHODS br_e_06.
+    "! The VAT rate of a charge on document level of E (BT-103) is zero
+    METHODS br_e_07.
+    "! The taxable amount of a breakdown row of E (BT-116) is the sum of its lines and charges
+    "! less its allowances, per rate
+    METHODS br_e_08.
+    "! The tax amount of a breakdown row of E (BT-117) is zero
+    METHODS br_e_09.
+    "! A breakdown row of E has an exemption reason (BT-120) or its code (BT-121)
+    METHODS br_e_10.
+    "! An invoice with a VAT reverse charge (AE) line, allowance or charge has a VAT breakdown
+    "! row of AE
+    METHODS br_ae_01.
+    "! For a line of AE (VAT reverse charge) the seller has a VAT identifier (BT-31) or a tax
+    "! representative with one (BT-63), and the buyer a VAT identifier (BT-48) or a legal
+    "! registration identifier (BT-47)
+    METHODS br_ae_02.
+    "! For an allowance on document level of AE (VAT reverse charge) the seller has a VAT
+    "! identifier (BT-31) or a tax representative with one (BT-63), and the buyer a VAT
+    "! identifier (BT-48) or a legal registration identifier (BT-47)
+    METHODS br_ae_03.
+    "! For a charge on document level of AE (VAT reverse charge) the seller has a VAT
+    "! identifier (BT-31) or a tax representative with one (BT-63), and the buyer a VAT
+    "! identifier (BT-48) or a legal registration identifier (BT-47)
+    METHODS br_ae_04.
+    "! The VAT rate of a line of AE (BT-152) is zero
+    METHODS br_ae_05.
+    "! The VAT rate of an allowance on document level of AE (BT-96) is zero
+    METHODS br_ae_06.
+    "! The VAT rate of a charge on document level of AE (BT-103) is zero
+    METHODS br_ae_07.
+    "! The taxable amount of a breakdown row of AE (BT-116) is the sum of its lines and charges
+    "! less its allowances, per rate
+    METHODS br_ae_08.
+    "! The tax amount of a breakdown row of AE (BT-117) is zero
+    METHODS br_ae_09.
+    "! A breakdown row of AE has an exemption reason (BT-120) or its code (BT-121)
+    METHODS br_ae_10.
+    "! An invoice with a intra-community supply (K) line, allowance or charge has a VAT
+    "! breakdown row of K
+    METHODS br_ic_01.
+    "! For a line of K (intra-community supply) the seller has a VAT identifier (BT-31) or a
+    "! tax representative with one (BT-63), and the buyer a VAT identifier (BT-48)
+    METHODS br_ic_02.
+    "! For an allowance on document level of K (intra-community supply) the seller has a VAT
+    "! identifier (BT-31) or a tax representative with one (BT-63), and the buyer a VAT
+    "! identifier (BT-48)
+    METHODS br_ic_03.
+    "! For a charge on document level of K (intra-community supply) the seller has a VAT
+    "! identifier (BT-31) or a tax representative with one (BT-63), and the buyer a VAT
+    "! identifier (BT-48)
+    METHODS br_ic_04.
+    "! The VAT rate of a line of K (BT-152) is zero
+    METHODS br_ic_05.
+    "! The VAT rate of an allowance on document level of K (BT-96) is zero
+    METHODS br_ic_06.
+    "! The VAT rate of a charge on document level of K (BT-103) is zero
+    METHODS br_ic_07.
+    "! The taxable amount of a breakdown row of K (BT-116) is the sum of its lines and charges
+    "! less its allowances, per rate
+    METHODS br_ic_08.
+    "! The tax amount of a breakdown row of K (BT-117) is zero
+    METHODS br_ic_09.
+    "! A breakdown row of K has an exemption reason (BT-120) or its code (BT-121)
+    METHODS br_ic_10.
+    "! An invoice with a export outside the EU (G) line, allowance or charge has a VAT
+    "! breakdown row of G
+    METHODS br_g_01.
+    "! For a line of G (export outside the EU) the seller has a VAT identifier (BT-31) or a tax
+    "! representative with a VAT identifier (BT-63)
+    METHODS br_g_02.
+    "! For an allowance on document level of G (export outside the EU) the seller has a VAT
+    "! identifier (BT-31) or a tax representative with a VAT identifier (BT-63)
+    METHODS br_g_03.
+    "! For a charge on document level of G (export outside the EU) the seller has a VAT
+    "! identifier (BT-31) or a tax representative with a VAT identifier (BT-63)
+    METHODS br_g_04.
+    "! The VAT rate of a line of G (BT-152) is zero
+    METHODS br_g_05.
+    "! The VAT rate of an allowance on document level of G (BT-96) is zero
+    METHODS br_g_06.
+    "! The VAT rate of a charge on document level of G (BT-103) is zero
+    METHODS br_g_07.
+    "! The taxable amount of a breakdown row of G (BT-116) is the sum of its lines and charges
+    "! less its allowances, per rate
+    METHODS br_g_08.
+    "! The tax amount of a breakdown row of G (BT-117) is zero
+    METHODS br_g_09.
+    "! A breakdown row of G has an exemption reason (BT-120) or its code (BT-121)
+    METHODS br_g_10.
+    "! An invoice with a not subject to VAT (O) line, allowance or charge has a VAT breakdown
+    "! row of O
+    METHODS br_o_01.
+    "! For a line of O (not subject to VAT) neither the seller (BT-31), nor a tax
+    "! representative (BT-63), nor the buyer (BT-48) has a VAT identifier
+    METHODS br_o_02.
+    "! For an allowance on document level of O (not subject to VAT) neither the seller (BT-31),
+    "! nor a tax representative (BT-63), nor the buyer (BT-48) has a VAT identifier
+    METHODS br_o_03.
+    "! For a charge on document level of O (not subject to VAT) neither the seller (BT-31), nor
+    "! a tax representative (BT-63), nor the buyer (BT-48) has a VAT identifier
+    METHODS br_o_04.
+    "! The VAT rate of a line of O (BT-152) is not given (zero in the model)
+    METHODS br_o_05.
+    "! The VAT rate of an allowance on document level of O (BT-96) is not given (zero in the model)
+    METHODS br_o_06.
+    "! The VAT rate of a charge on document level of O (BT-103) is not given (zero in the model)
+    METHODS br_o_07.
+    "! The taxable amount of a breakdown row of O (BT-116) is the sum of its lines and charges
+    "! less its allowances, per rate
+    METHODS br_o_08.
+    "! The tax amount of a breakdown row of O (BT-117) is zero
+    METHODS br_o_09.
+    "! A breakdown row of O has an exemption reason (BT-120) or its code (BT-121)
+    METHODS br_o_10.
+    "! An invoice with a IGIC (Canary Islands) (L) line, allowance or charge has a VAT
+    "! breakdown row of L
+    METHODS br_ig_01.
+    "! For a line of L (IGIC (Canary Islands)) the seller has a VAT identifier (BT-31), a tax
+    "! registration identifier (BT-32) or a tax representative with a VAT identifier (BT-63)
+    METHODS br_ig_02.
+    "! For an allowance on document level of L (IGIC (Canary Islands)) the seller has a VAT
+    "! identifier (BT-31), a tax registration identifier (BT-32) or a tax representative with a
+    "! VAT identifier (BT-63)
+    METHODS br_ig_03.
+    "! For a charge on document level of L (IGIC (Canary Islands)) the seller has a VAT
+    "! identifier (BT-31), a tax registration identifier (BT-32) or a tax representative with a
+    "! VAT identifier (BT-63)
+    METHODS br_ig_04.
+    "! The VAT rate of a line of L (BT-152) is zero or greater
+    METHODS br_ig_05.
+    "! The VAT rate of an allowance on document level of L (BT-96) is zero or greater
+    METHODS br_ig_06.
+    "! The VAT rate of a charge on document level of L (BT-103) is zero or greater
+    METHODS br_ig_07.
+    "! The taxable amount of a breakdown row of L (BT-116) is the sum of its lines and charges
+    "! less its allowances, per rate
+    METHODS br_ig_08.
+    "! The tax amount of a breakdown row of L (BT-117) is its taxable amount times its rate, rounded
+    METHODS br_ig_09.
+    "! A breakdown row of L has no exemption reason (BT-120) and no code (BT-121)
+    METHODS br_ig_10.
+    "! An invoice with a IPSI (Ceuta and Melilla) (M) line, allowance or charge has a VAT
+    "! breakdown row of M
+    METHODS br_ip_01.
+    "! For a line of M (IPSI (Ceuta and Melilla)) the seller has a VAT identifier (BT-31), a
+    "! tax registration identifier (BT-32) or a tax representative with a VAT identifier
+    "! (BT-63)
+    METHODS br_ip_02.
+    "! For an allowance on document level of M (IPSI (Ceuta and Melilla)) the seller has a VAT
+    "! identifier (BT-31), a tax registration identifier (BT-32) or a tax representative with a
+    "! VAT identifier (BT-63)
+    METHODS br_ip_03.
+    "! For a charge on document level of M (IPSI (Ceuta and Melilla)) the seller has a VAT
+    "! identifier (BT-31), a tax registration identifier (BT-32) or a tax representative with a
+    "! VAT identifier (BT-63)
+    METHODS br_ip_04.
+    "! The VAT rate of a line of M (BT-152) is zero or greater
+    METHODS br_ip_05.
+    "! The VAT rate of an allowance on document level of M (BT-96) is zero or greater
+    METHODS br_ip_06.
+    "! The VAT rate of a charge on document level of M (BT-103) is zero or greater
+    METHODS br_ip_07.
+    "! The taxable amount of a breakdown row of M (BT-116) is the sum of its lines and charges
+    "! less its allowances, per rate
+    METHODS br_ip_08.
+    "! The tax amount of a breakdown row of M (BT-117) is its taxable amount times its rate, rounded
+    METHODS br_ip_09.
+    "! A breakdown row of M has no exemption reason (BT-120) and no code (BT-121)
+    METHODS br_ip_10.
+    "! An invoice with an intra-community supply (K) has an actual delivery date (BT-72) or an
+    "! invoicing period (BG-14)
+    METHODS br_ic_11.
+    "! An invoice with an intra-community supply (K) has the country of the deliver-to address
+    "! (BT-80)
+    METHODS br_ic_12.
+    "! An invoice with a breakdown row of O (not subject to VAT) has no other breakdown row
+    METHODS br_o_11.
+    "! An invoice with a breakdown row of O has no line of another VAT category
+    METHODS br_o_12.
+    "! An invoice with a breakdown row of O has no allowance on document level of another VAT
+    "! category
+    METHODS br_o_13.
+    "! An invoice with a breakdown row of O has no charge on document level of another VAT category
+    METHODS br_o_14.
+    "! An invoice with split payment (B) is a domestic Italian invoice: seller and buyer in Italy
+    METHODS br_b_01.
+    "! An invoice with split payment (B) has no line, allowance or charge of the category S
+    METHODS br_b_02.
+
+    "! True when a line, an allowance or a charge has the VAT category
+    METHODS uses
+      IMPORTING
+        category      TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! BR-x-01: a VAT breakdown row of the category when it is used
+    METHODS cat_breakdown
+      IMPORTING
+        category TYPE string
+        rule     TYPE string.
+
+    "! BR-x-02 to -04: the VAT identifiers a line (LINE), an allowance (ALLOWANCE) or a
+    "! charge (CHARGE) of the category asks for: VAT_TAX_REP, VAT_REP, VAT_REP_BUYER,
+    "! VAT_REP_BUYER_LEGAL, or NONE for none at all
+    METHODS cat_identifiers
+      IMPORTING
+        category TYPE string
+        rule     TYPE string
+        what     TYPE string
+        ids      TYPE string.
+
+    "! BR-x-05 to -07: the rate of the lines, allowances or charges of the category -
+    "! POSITIVE, ZERO, NONE (zero in the model) or NOT_NEGATIVE
+    METHODS cat_rate
+      IMPORTING
+        category TYPE string
+        rule     TYPE string
+        what     TYPE string
+        term     TYPE string
+        mode     TYPE string.
+
+    "! BR-x-08: the taxable amount of every breakdown row of the category
+    METHODS cat_taxable
+      IMPORTING
+        category TYPE string
+        rule     TYPE string.
+
+    "! BR-x-09: the tax amount of every breakdown row of the category - zero, or the
+    "! taxable amount times the rate
+    METHODS cat_tax
+      IMPORTING
+        category TYPE string
+        rule     TYPE string
+        zero     TYPE abap_bool.
+
+    "! BR-x-10: an exemption reason, asked for or not allowed
+    METHODS cat_exemption
+      IMPORTING
+        category TYPE string
+        rule     TYPE string
+        required TYPE abap_bool.
+
+    METHODS ic_delivery_date.
+    METHODS ic_delivery_country.
+
+    "! BR-O-11 to -14: with the category O nothing of another category (VAT, LINE,
+    "! ALLOWANCE, CHARGE)
+    METHODS o_only
+      IMPORTING
+        rule TYPE string
+        what TYPE string.
+
+    METHODS b_domestic.
+    METHODS b_not_standard.
 
     "! True when the VAT identifier starts with the code of a country (or EL, Greece)
     CLASS-METHODS has_country_prefix
@@ -338,6 +669,104 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
     lo_rule->br_cl_24( ).
     lo_rule->br_cl_25( ).
     lo_rule->br_cl_26( ).
+    lo_rule->br_s_01( ).
+    lo_rule->br_s_02( ).
+    lo_rule->br_s_03( ).
+    lo_rule->br_s_04( ).
+    lo_rule->br_s_05( ).
+    lo_rule->br_s_06( ).
+    lo_rule->br_s_07( ).
+    lo_rule->br_s_08( ).
+    lo_rule->br_s_09( ).
+    lo_rule->br_s_10( ).
+    lo_rule->br_z_01( ).
+    lo_rule->br_z_02( ).
+    lo_rule->br_z_03( ).
+    lo_rule->br_z_04( ).
+    lo_rule->br_z_05( ).
+    lo_rule->br_z_06( ).
+    lo_rule->br_z_07( ).
+    lo_rule->br_z_08( ).
+    lo_rule->br_z_09( ).
+    lo_rule->br_z_10( ).
+    lo_rule->br_e_01( ).
+    lo_rule->br_e_02( ).
+    lo_rule->br_e_03( ).
+    lo_rule->br_e_04( ).
+    lo_rule->br_e_05( ).
+    lo_rule->br_e_06( ).
+    lo_rule->br_e_07( ).
+    lo_rule->br_e_08( ).
+    lo_rule->br_e_09( ).
+    lo_rule->br_e_10( ).
+    lo_rule->br_ae_01( ).
+    lo_rule->br_ae_02( ).
+    lo_rule->br_ae_03( ).
+    lo_rule->br_ae_04( ).
+    lo_rule->br_ae_05( ).
+    lo_rule->br_ae_06( ).
+    lo_rule->br_ae_07( ).
+    lo_rule->br_ae_08( ).
+    lo_rule->br_ae_09( ).
+    lo_rule->br_ae_10( ).
+    lo_rule->br_ic_01( ).
+    lo_rule->br_ic_02( ).
+    lo_rule->br_ic_03( ).
+    lo_rule->br_ic_04( ).
+    lo_rule->br_ic_05( ).
+    lo_rule->br_ic_06( ).
+    lo_rule->br_ic_07( ).
+    lo_rule->br_ic_08( ).
+    lo_rule->br_ic_09( ).
+    lo_rule->br_ic_10( ).
+    lo_rule->br_g_01( ).
+    lo_rule->br_g_02( ).
+    lo_rule->br_g_03( ).
+    lo_rule->br_g_04( ).
+    lo_rule->br_g_05( ).
+    lo_rule->br_g_06( ).
+    lo_rule->br_g_07( ).
+    lo_rule->br_g_08( ).
+    lo_rule->br_g_09( ).
+    lo_rule->br_g_10( ).
+    lo_rule->br_o_01( ).
+    lo_rule->br_o_02( ).
+    lo_rule->br_o_03( ).
+    lo_rule->br_o_04( ).
+    lo_rule->br_o_05( ).
+    lo_rule->br_o_06( ).
+    lo_rule->br_o_07( ).
+    lo_rule->br_o_08( ).
+    lo_rule->br_o_09( ).
+    lo_rule->br_o_10( ).
+    lo_rule->br_ig_01( ).
+    lo_rule->br_ig_02( ).
+    lo_rule->br_ig_03( ).
+    lo_rule->br_ig_04( ).
+    lo_rule->br_ig_05( ).
+    lo_rule->br_ig_06( ).
+    lo_rule->br_ig_07( ).
+    lo_rule->br_ig_08( ).
+    lo_rule->br_ig_09( ).
+    lo_rule->br_ig_10( ).
+    lo_rule->br_ip_01( ).
+    lo_rule->br_ip_02( ).
+    lo_rule->br_ip_03( ).
+    lo_rule->br_ip_04( ).
+    lo_rule->br_ip_05( ).
+    lo_rule->br_ip_06( ).
+    lo_rule->br_ip_07( ).
+    lo_rule->br_ip_08( ).
+    lo_rule->br_ip_09( ).
+    lo_rule->br_ip_10( ).
+    lo_rule->br_ic_11( ).
+    lo_rule->br_ic_12( ).
+    lo_rule->br_o_11( ).
+    lo_rule->br_o_12( ).
+    lo_rule->br_o_13( ).
+    lo_rule->br_o_14( ).
+    lo_rule->br_b_01( ).
+    lo_rule->br_b_02( ).
 
     result = lo_rule->mt_finding.
 
@@ -1220,6 +1649,796 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
 
     code( list = zabaputil_cl_util_einv_code=>list-identifier_scheme code = ms_invoice-delivery-location_id-scheme
           rule = `BR-CL-26` term = `BT-71-1` path = `DELIVERY-LOCATION_ID-SCHEME` ).
+
+  ENDMETHOD.
+
+  METHOD uses.
+
+    result = xsdbool( line_exists( ms_invoice-t_line[ vat_category = category ] )
+                   OR line_exists( ms_invoice-t_allowance_charge[ vat_category = category ] ) ).
+
+  ENDMETHOD.
+
+  METHOD cat_breakdown.
+
+    IF uses( category ) = abap_true AND NOT line_exists( ms_invoice-t_vat[ category = category ] ).
+      add( rule = rule term = `BG-23` path = `T_VAT`
+           text = |The VAT category { category } is used, but the VAT breakdown has no row for it.| ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD cat_identifiers.
+
+    DATA(lv_used) = SWITCH abap_bool( what
+      WHEN `LINE` THEN xsdbool( line_exists( ms_invoice-t_line[ vat_category = category ] ) )
+      WHEN `ALLOWANCE` THEN xsdbool( line_exists( ms_invoice-t_allowance_charge[ charge       = abap_false
+                                                                                  vat_category = category ] ) )
+      ELSE xsdbool( line_exists( ms_invoice-t_allowance_charge[ charge = abap_true vat_category = category ] ) ) ).
+    IF lv_used = abap_false.
+      RETURN.
+    ENDIF.
+
+    DATA(lv_seller) = xsdbool( ms_invoice-seller-vat_id IS NOT INITIAL
+                            OR ms_invoice-tax_representative-vat_id IS NOT INITIAL ).
+    DATA(lv_ok) = SWITCH abap_bool( ids
+      WHEN `VAT_TAX_REP` THEN xsdbool( lv_seller = abap_true OR ms_invoice-seller-tax_id IS NOT INITIAL )
+      WHEN `VAT_REP` THEN lv_seller
+      WHEN `VAT_REP_BUYER` THEN xsdbool( lv_seller = abap_true AND ms_invoice-buyer-vat_id IS NOT INITIAL )
+      WHEN `VAT_REP_BUYER_LEGAL` THEN xsdbool( lv_seller = abap_true
+                                               AND (    ms_invoice-buyer-vat_id IS NOT INITIAL
+                                                     OR ms_invoice-buyer-legal_id-id IS NOT INITIAL ) )
+      ELSE xsdbool(     lv_seller = abap_false AND ms_invoice-buyer-vat_id IS INITIAL ) ).
+    IF lv_ok = abap_false.
+      add( rule = rule term = `BT-31` path = `SELLER-VAT_ID`
+           text = COND #( WHEN ids = `NONE`
+                          THEN |With the VAT category { category } no VAT identifier may be given.|
+                          ELSE |The VAT category { category } asks for VAT identifiers the invoice does not have.| ) ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD cat_rate.
+
+    TYPES:
+      BEGIN OF ty_s_item,
+        path TYPE string,
+        rate TYPE zabaputil_cl_util_einv=>ty_percent,
+      END OF ty_s_item.
+    DATA lt_item TYPE STANDARD TABLE OF ty_s_item WITH EMPTY KEY.
+
+    IF what = `LINE`.
+      LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE vat_category = category.
+        INSERT VALUE #( path = |{ line_path( sy-tabix ) }-VAT_RATE| rate = ls_line-vat_rate ) INTO TABLE lt_item.
+      ENDLOOP.
+    ELSE.
+      LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge) WHERE vat_category = category.
+        IF xsdbool( what = `CHARGE` ) = ls_charge-charge.
+          INSERT VALUE #( path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-VAT_RATE| rate = ls_charge-vat_rate ) INTO TABLE lt_item.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+
+    LOOP AT lt_item INTO DATA(ls_item).
+      DATA(lv_ok) = SWITCH abap_bool( mode
+        WHEN `POSITIVE` THEN xsdbool( ls_item-rate > 0 )
+        WHEN `NOT_NEGATIVE` THEN xsdbool( ls_item-rate >= 0 )
+        ELSE xsdbool( ls_item-rate = 0 ) ).
+      IF lv_ok = abap_false.
+        add( rule = rule term = term path = ls_item-path
+             text = |The VAT rate { ls_item-rate } does not fit the VAT category { category }.| ).
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD cat_taxable.
+
+    LOOP AT ms_invoice-t_vat INTO DATA(ls_vat) WHERE category = category.
+      DATA(lv_row) = sy-tabix.
+      DATA(lv_expected) = REDUCE zabaputil_cl_util_einv=>ty_amount(
+                            INIT sum = CONV zabaputil_cl_util_einv=>ty_amount( 0 )
+                            FOR line IN ms_invoice-t_line WHERE ( vat_category = category AND vat_rate = ls_vat-rate )
+                            NEXT sum = sum + line-net_amount ).
+      LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge)
+           WHERE vat_category = category AND vat_rate = ls_vat-rate.
+        lv_expected = COND #( WHEN ls_charge-charge = abap_true THEN lv_expected + ls_charge-amount
+                              ELSE lv_expected - ls_charge-amount ).
+      ENDLOOP.
+      sum_differs( rule = rule term = `BT-116` path = |T_VAT[{ lv_row }]-TAXABLE_AMOUNT|
+                   expected = lv_expected
+                   actual   = ls_vat-taxable_amount
+                   what     = |The taxable amount of the VAT category { category } at { ls_vat-rate } %| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD cat_tax.
+
+    TYPES ty_exact TYPE p LENGTH 16 DECIMALS 10.
+
+    LOOP AT ms_invoice-t_vat INTO DATA(ls_vat) WHERE category = category.
+      DATA(lv_expected) = COND zabaputil_cl_util_einv=>ty_amount(
+                            WHEN zero = abap_false
+                            THEN CONV ty_exact( ls_vat-taxable_amount * ls_vat-rate / 100 ) ).
+      sum_differs( rule = rule term = `BT-117` path = |T_VAT[{ sy-tabix }]-TAX_AMOUNT|
+                   expected = lv_expected
+                   actual   = ls_vat-tax_amount
+                   what     = |The tax amount of the VAT category { category }| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD cat_exemption.
+
+    LOOP AT ms_invoice-t_vat INTO DATA(ls_vat) WHERE category = category.
+      DATA(lv_given) = xsdbool( ls_vat-exemption_reason IS NOT INITIAL OR ls_vat-exemption_code IS NOT INITIAL ).
+      IF required = abap_true AND lv_given = abap_false.
+        add( rule = rule term = `BT-120` path = |T_VAT[{ sy-tabix }]-EXEMPTION_REASON|
+             text = |The VAT category { category } asks for an exemption reason or its code.| ).
+      ELSEIF required = abap_false AND lv_given = abap_true.
+        add( rule = rule term = `BT-120` path = |T_VAT[{ sy-tabix }]-EXEMPTION_REASON|
+             text = |The VAT category { category } has no exemption reason.| ).
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD ic_delivery_date.
+
+    IF     uses( `K` ) = abap_true AND ms_invoice-delivery-date IS INITIAL
+       AND ms_invoice-period_start IS INITIAL AND ms_invoice-period_end IS INITIAL.
+      add( rule = `BR-IC-11` term = `BT-72` path = `DELIVERY-DATE`
+           text = `An intra-community supply has neither a delivery date nor an invoicing period.` ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD ic_delivery_country.
+
+    IF uses( `K` ) = abap_true AND ms_invoice-delivery-address-country IS INITIAL.
+      add( rule = `BR-IC-12` term = `BT-80` path = `DELIVERY-ADDRESS-COUNTRY`
+           text = `An intra-community supply does not say to which country it is delivered.` ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD o_only.
+
+    IF NOT line_exists( ms_invoice-t_vat[ category = `O` ] ).
+      RETURN.
+    ENDIF.
+    DATA(lv_other) = abap_false.
+    CASE what.
+      WHEN `VAT`.
+        LOOP AT ms_invoice-t_vat TRANSPORTING NO FIELDS WHERE category <> `O`.
+          lv_other = abap_true.
+        ENDLOOP.
+      WHEN `LINE`.
+        LOOP AT ms_invoice-t_line TRANSPORTING NO FIELDS WHERE vat_category <> `O`.
+          lv_other = abap_true.
+        ENDLOOP.
+      WHEN `ALLOWANCE`.
+        LOOP AT ms_invoice-t_allowance_charge TRANSPORTING NO FIELDS WHERE charge = abap_false AND vat_category <> `O`.
+          lv_other = abap_true.
+        ENDLOOP.
+      WHEN OTHERS.
+        LOOP AT ms_invoice-t_allowance_charge TRANSPORTING NO FIELDS WHERE charge = abap_true AND vat_category <> `O`.
+          lv_other = abap_true.
+        ENDLOOP.
+    ENDCASE.
+    IF lv_other = abap_true.
+      add( rule = rule term = `BG-23` path = SWITCH #( what WHEN `VAT` THEN `T_VAT` WHEN `LINE` THEN `T_LINE`
+                                                        ELSE `T_ALLOWANCE_CHARGE` )
+           text = `Not subject to VAT (O) does not go together with another VAT category.` ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD b_domestic.
+
+    IF     uses( `B` ) = abap_true
+       AND ( ms_invoice-seller-address-country <> `IT` OR ms_invoice-buyer-address-country <> `IT` ).
+      add( rule = `BR-B-01` term = `BT-151` path = `T_LINE`
+           text = `Split payment (B) is for invoices from Italy to Italy only.` ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD b_not_standard.
+
+    IF uses( `B` ) = abap_true AND uses( `S` ) = abap_true.
+      add( rule = `BR-B-02` term = `BT-151` path = `T_LINE`
+           text = `Split payment (B) does not go together with the VAT category S.` ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD br_s_01.
+
+    cat_breakdown( category = `S` rule = `BR-S-01` ).
+
+  ENDMETHOD.
+
+  METHOD br_s_02.
+
+    cat_identifiers( category = `S` rule = `BR-S-02` what = `LINE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_s_03.
+
+    cat_identifiers( category = `S` rule = `BR-S-03` what = `ALLOWANCE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_s_04.
+
+    cat_identifiers( category = `S` rule = `BR-S-04` what = `CHARGE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_s_05.
+
+    cat_rate( category = `S` rule = `BR-S-05` what = `LINE` term = `BT-152` mode = `POSITIVE` ).
+
+  ENDMETHOD.
+
+  METHOD br_s_06.
+
+    cat_rate( category = `S` rule = `BR-S-06` what = `ALLOWANCE` term = `BT-96` mode = `POSITIVE` ).
+
+  ENDMETHOD.
+
+  METHOD br_s_07.
+
+    cat_rate( category = `S` rule = `BR-S-07` what = `CHARGE` term = `BT-103` mode = `POSITIVE` ).
+
+  ENDMETHOD.
+
+  METHOD br_s_08.
+
+    cat_taxable( category = `S` rule = `BR-S-08` ).
+
+  ENDMETHOD.
+
+  METHOD br_s_09.
+
+    cat_tax( category = `S` rule = `BR-S-09` zero = abap_false ).
+
+  ENDMETHOD.
+
+  METHOD br_s_10.
+
+    cat_exemption( category = `S` rule = `BR-S-10` required = abap_false ).
+
+  ENDMETHOD.
+
+  METHOD br_z_01.
+
+    cat_breakdown( category = `Z` rule = `BR-Z-01` ).
+
+  ENDMETHOD.
+
+  METHOD br_z_02.
+
+    cat_identifiers( category = `Z` rule = `BR-Z-02` what = `LINE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_z_03.
+
+    cat_identifiers( category = `Z` rule = `BR-Z-03` what = `ALLOWANCE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_z_04.
+
+    cat_identifiers( category = `Z` rule = `BR-Z-04` what = `CHARGE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_z_05.
+
+    cat_rate( category = `Z` rule = `BR-Z-05` what = `LINE` term = `BT-152` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_z_06.
+
+    cat_rate( category = `Z` rule = `BR-Z-06` what = `ALLOWANCE` term = `BT-96` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_z_07.
+
+    cat_rate( category = `Z` rule = `BR-Z-07` what = `CHARGE` term = `BT-103` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_z_08.
+
+    cat_taxable( category = `Z` rule = `BR-Z-08` ).
+
+  ENDMETHOD.
+
+  METHOD br_z_09.
+
+    cat_tax( category = `Z` rule = `BR-Z-09` zero = abap_true ).
+
+  ENDMETHOD.
+
+  METHOD br_z_10.
+
+    cat_exemption( category = `Z` rule = `BR-Z-10` required = abap_false ).
+
+  ENDMETHOD.
+
+  METHOD br_e_01.
+
+    cat_breakdown( category = `E` rule = `BR-E-01` ).
+
+  ENDMETHOD.
+
+  METHOD br_e_02.
+
+    cat_identifiers( category = `E` rule = `BR-E-02` what = `LINE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_e_03.
+
+    cat_identifiers( category = `E` rule = `BR-E-03` what = `ALLOWANCE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_e_04.
+
+    cat_identifiers( category = `E` rule = `BR-E-04` what = `CHARGE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_e_05.
+
+    cat_rate( category = `E` rule = `BR-E-05` what = `LINE` term = `BT-152` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_e_06.
+
+    cat_rate( category = `E` rule = `BR-E-06` what = `ALLOWANCE` term = `BT-96` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_e_07.
+
+    cat_rate( category = `E` rule = `BR-E-07` what = `CHARGE` term = `BT-103` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_e_08.
+
+    cat_taxable( category = `E` rule = `BR-E-08` ).
+
+  ENDMETHOD.
+
+  METHOD br_e_09.
+
+    cat_tax( category = `E` rule = `BR-E-09` zero = abap_true ).
+
+  ENDMETHOD.
+
+  METHOD br_e_10.
+
+    cat_exemption( category = `E` rule = `BR-E-10` required = abap_true ).
+
+  ENDMETHOD.
+
+  METHOD br_ae_01.
+
+    cat_breakdown( category = `AE` rule = `BR-AE-01` ).
+
+  ENDMETHOD.
+
+  METHOD br_ae_02.
+
+    cat_identifiers( category = `AE` rule = `BR-AE-02` what = `LINE` ids = `VAT_REP_BUYER_LEGAL` ).
+
+  ENDMETHOD.
+
+  METHOD br_ae_03.
+
+    cat_identifiers( category = `AE` rule = `BR-AE-03` what = `ALLOWANCE` ids = `VAT_REP_BUYER_LEGAL` ).
+
+  ENDMETHOD.
+
+  METHOD br_ae_04.
+
+    cat_identifiers( category = `AE` rule = `BR-AE-04` what = `CHARGE` ids = `VAT_REP_BUYER_LEGAL` ).
+
+  ENDMETHOD.
+
+  METHOD br_ae_05.
+
+    cat_rate( category = `AE` rule = `BR-AE-05` what = `LINE` term = `BT-152` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_ae_06.
+
+    cat_rate( category = `AE` rule = `BR-AE-06` what = `ALLOWANCE` term = `BT-96` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_ae_07.
+
+    cat_rate( category = `AE` rule = `BR-AE-07` what = `CHARGE` term = `BT-103` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_ae_08.
+
+    cat_taxable( category = `AE` rule = `BR-AE-08` ).
+
+  ENDMETHOD.
+
+  METHOD br_ae_09.
+
+    cat_tax( category = `AE` rule = `BR-AE-09` zero = abap_true ).
+
+  ENDMETHOD.
+
+  METHOD br_ae_10.
+
+    cat_exemption( category = `AE` rule = `BR-AE-10` required = abap_true ).
+
+  ENDMETHOD.
+
+  METHOD br_ic_01.
+
+    cat_breakdown( category = `K` rule = `BR-IC-01` ).
+
+  ENDMETHOD.
+
+  METHOD br_ic_02.
+
+    cat_identifiers( category = `K` rule = `BR-IC-02` what = `LINE` ids = `VAT_REP_BUYER` ).
+
+  ENDMETHOD.
+
+  METHOD br_ic_03.
+
+    cat_identifiers( category = `K` rule = `BR-IC-03` what = `ALLOWANCE` ids = `VAT_REP_BUYER` ).
+
+  ENDMETHOD.
+
+  METHOD br_ic_04.
+
+    cat_identifiers( category = `K` rule = `BR-IC-04` what = `CHARGE` ids = `VAT_REP_BUYER` ).
+
+  ENDMETHOD.
+
+  METHOD br_ic_05.
+
+    cat_rate( category = `K` rule = `BR-IC-05` what = `LINE` term = `BT-152` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_ic_06.
+
+    cat_rate( category = `K` rule = `BR-IC-06` what = `ALLOWANCE` term = `BT-96` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_ic_07.
+
+    cat_rate( category = `K` rule = `BR-IC-07` what = `CHARGE` term = `BT-103` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_ic_08.
+
+    cat_taxable( category = `K` rule = `BR-IC-08` ).
+
+  ENDMETHOD.
+
+  METHOD br_ic_09.
+
+    cat_tax( category = `K` rule = `BR-IC-09` zero = abap_true ).
+
+  ENDMETHOD.
+
+  METHOD br_ic_10.
+
+    cat_exemption( category = `K` rule = `BR-IC-10` required = abap_true ).
+
+  ENDMETHOD.
+
+  METHOD br_g_01.
+
+    cat_breakdown( category = `G` rule = `BR-G-01` ).
+
+  ENDMETHOD.
+
+  METHOD br_g_02.
+
+    cat_identifiers( category = `G` rule = `BR-G-02` what = `LINE` ids = `VAT_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_g_03.
+
+    cat_identifiers( category = `G` rule = `BR-G-03` what = `ALLOWANCE` ids = `VAT_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_g_04.
+
+    cat_identifiers( category = `G` rule = `BR-G-04` what = `CHARGE` ids = `VAT_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_g_05.
+
+    cat_rate( category = `G` rule = `BR-G-05` what = `LINE` term = `BT-152` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_g_06.
+
+    cat_rate( category = `G` rule = `BR-G-06` what = `ALLOWANCE` term = `BT-96` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_g_07.
+
+    cat_rate( category = `G` rule = `BR-G-07` what = `CHARGE` term = `BT-103` mode = `ZERO` ).
+
+  ENDMETHOD.
+
+  METHOD br_g_08.
+
+    cat_taxable( category = `G` rule = `BR-G-08` ).
+
+  ENDMETHOD.
+
+  METHOD br_g_09.
+
+    cat_tax( category = `G` rule = `BR-G-09` zero = abap_true ).
+
+  ENDMETHOD.
+
+  METHOD br_g_10.
+
+    cat_exemption( category = `G` rule = `BR-G-10` required = abap_true ).
+
+  ENDMETHOD.
+
+  METHOD br_o_01.
+
+    cat_breakdown( category = `O` rule = `BR-O-01` ).
+
+  ENDMETHOD.
+
+  METHOD br_o_02.
+
+    cat_identifiers( category = `O` rule = `BR-O-02` what = `LINE` ids = `NONE` ).
+
+  ENDMETHOD.
+
+  METHOD br_o_03.
+
+    cat_identifiers( category = `O` rule = `BR-O-03` what = `ALLOWANCE` ids = `NONE` ).
+
+  ENDMETHOD.
+
+  METHOD br_o_04.
+
+    cat_identifiers( category = `O` rule = `BR-O-04` what = `CHARGE` ids = `NONE` ).
+
+  ENDMETHOD.
+
+  METHOD br_o_05.
+
+    cat_rate( category = `O` rule = `BR-O-05` what = `LINE` term = `BT-152` mode = `NONE` ).
+
+  ENDMETHOD.
+
+  METHOD br_o_06.
+
+    cat_rate( category = `O` rule = `BR-O-06` what = `ALLOWANCE` term = `BT-96` mode = `NONE` ).
+
+  ENDMETHOD.
+
+  METHOD br_o_07.
+
+    cat_rate( category = `O` rule = `BR-O-07` what = `CHARGE` term = `BT-103` mode = `NONE` ).
+
+  ENDMETHOD.
+
+  METHOD br_o_08.
+
+    cat_taxable( category = `O` rule = `BR-O-08` ).
+
+  ENDMETHOD.
+
+  METHOD br_o_09.
+
+    cat_tax( category = `O` rule = `BR-O-09` zero = abap_true ).
+
+  ENDMETHOD.
+
+  METHOD br_o_10.
+
+    cat_exemption( category = `O` rule = `BR-O-10` required = abap_true ).
+
+  ENDMETHOD.
+
+  METHOD br_ig_01.
+
+    cat_breakdown( category = `L` rule = `BR-IG-01` ).
+
+  ENDMETHOD.
+
+  METHOD br_ig_02.
+
+    cat_identifiers( category = `L` rule = `BR-IG-02` what = `LINE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_ig_03.
+
+    cat_identifiers( category = `L` rule = `BR-IG-03` what = `ALLOWANCE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_ig_04.
+
+    cat_identifiers( category = `L` rule = `BR-IG-04` what = `CHARGE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_ig_05.
+
+    cat_rate( category = `L` rule = `BR-IG-05` what = `LINE` term = `BT-152` mode = `NOT_NEGATIVE` ).
+
+  ENDMETHOD.
+
+  METHOD br_ig_06.
+
+    cat_rate( category = `L` rule = `BR-IG-06` what = `ALLOWANCE` term = `BT-96` mode = `NOT_NEGATIVE` ).
+
+  ENDMETHOD.
+
+  METHOD br_ig_07.
+
+    cat_rate( category = `L` rule = `BR-IG-07` what = `CHARGE` term = `BT-103` mode = `NOT_NEGATIVE` ).
+
+  ENDMETHOD.
+
+  METHOD br_ig_08.
+
+    cat_taxable( category = `L` rule = `BR-IG-08` ).
+
+  ENDMETHOD.
+
+  METHOD br_ig_09.
+
+    cat_tax( category = `L` rule = `BR-IG-09` zero = abap_false ).
+
+  ENDMETHOD.
+
+  METHOD br_ig_10.
+
+    cat_exemption( category = `L` rule = `BR-IG-10` required = abap_false ).
+
+  ENDMETHOD.
+
+  METHOD br_ip_01.
+
+    cat_breakdown( category = `M` rule = `BR-IP-01` ).
+
+  ENDMETHOD.
+
+  METHOD br_ip_02.
+
+    cat_identifiers( category = `M` rule = `BR-IP-02` what = `LINE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_ip_03.
+
+    cat_identifiers( category = `M` rule = `BR-IP-03` what = `ALLOWANCE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_ip_04.
+
+    cat_identifiers( category = `M` rule = `BR-IP-04` what = `CHARGE` ids = `VAT_TAX_REP` ).
+
+  ENDMETHOD.
+
+  METHOD br_ip_05.
+
+    cat_rate( category = `M` rule = `BR-IP-05` what = `LINE` term = `BT-152` mode = `NOT_NEGATIVE` ).
+
+  ENDMETHOD.
+
+  METHOD br_ip_06.
+
+    cat_rate( category = `M` rule = `BR-IP-06` what = `ALLOWANCE` term = `BT-96` mode = `NOT_NEGATIVE` ).
+
+  ENDMETHOD.
+
+  METHOD br_ip_07.
+
+    cat_rate( category = `M` rule = `BR-IP-07` what = `CHARGE` term = `BT-103` mode = `NOT_NEGATIVE` ).
+
+  ENDMETHOD.
+
+  METHOD br_ip_08.
+
+    cat_taxable( category = `M` rule = `BR-IP-08` ).
+
+  ENDMETHOD.
+
+  METHOD br_ip_09.
+
+    cat_tax( category = `M` rule = `BR-IP-09` zero = abap_false ).
+
+  ENDMETHOD.
+
+  METHOD br_ip_10.
+
+    cat_exemption( category = `M` rule = `BR-IP-10` required = abap_false ).
+
+  ENDMETHOD.
+
+  METHOD br_ic_11.
+
+    ic_delivery_date( ).
+
+  ENDMETHOD.
+
+  METHOD br_ic_12.
+
+    ic_delivery_country( ).
+
+  ENDMETHOD.
+
+  METHOD br_o_11.
+
+    o_only( rule = `BR-O-11` what = `VAT` ).
+
+  ENDMETHOD.
+
+  METHOD br_o_12.
+
+    o_only( rule = `BR-O-12` what = `LINE` ).
+
+  ENDMETHOD.
+
+  METHOD br_o_13.
+
+    o_only( rule = `BR-O-13` what = `ALLOWANCE` ).
+
+  ENDMETHOD.
+
+  METHOD br_o_14.
+
+    o_only( rule = `BR-O-14` what = `CHARGE` ).
+
+  ENDMETHOD.
+
+  METHOD br_b_01.
+
+    b_domestic( ).
+
+  ENDMETHOD.
+
+  METHOD br_b_02.
+
+    b_not_standard( ).
 
   ENDMETHOD.
 

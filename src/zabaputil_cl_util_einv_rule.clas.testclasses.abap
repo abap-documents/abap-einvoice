@@ -21,6 +21,25 @@ CLASS ltcl_rule DEFINITION FINAL
     METHODS conditions         FOR TESTING.
     METHODS calculations       FOR TESTING.
     METHODS code_lists         FOR TESTING.
+    METHODS vat_s FOR TESTING.
+    METHODS vat_z FOR TESTING.
+    METHODS vat_e FOR TESTING.
+    METHODS vat_ae FOR TESTING.
+    METHODS vat_ic FOR TESTING.
+    METHODS vat_g FOR TESTING.
+    METHODS vat_o FOR TESTING.
+    METHODS vat_ig FOR TESTING.
+    METHODS vat_ip FOR TESTING.
+    METHODS vat_b FOR TESTING.
+
+    "! The valid invoice with its line in another VAT category: a VAT breakdown, totals,
+    "! the exemption reason and the parties the category asks for
+    CLASS-METHODS of_category
+      IMPORTING
+        category      TYPE string
+        rate          TYPE zabaputil_cl_util_einv=>ty_percent
+      RETURNING
+        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
 
     "! The invoice breaks the rule - and that rule is reported
     CLASS-METHODS assert_breaks
@@ -455,6 +474,431 @@ CLASS ltcl_rule IMPLEMENTATION.
     ls_invoice-seller-t_id = VALUE #( ( id = `4000001123452` scheme = `0088` ) ).
     ls_invoice-t_note = VALUE #( ( subject_code = `AAI` text = `Note` ) ).
     cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule=>check( ls_invoice ) ).
+
+  ENDMETHOD.
+
+  METHOD of_category.
+
+    result = valid( ).
+    result-t_line[ 1 ]-vat_category = category.
+    result-t_line[ 1 ]-vat_rate = rate.
+    result = zabaputil_cl_util_einv=>calculate( result ).
+    IF category = `E` OR category = `AE` OR category = `K` OR category = `G` OR category = `O`.
+      result-t_vat[ 1 ]-exemption_reason = `Exempt`.
+    ENDIF.
+    IF category = `AE` OR category = `K`.
+      result-buyer-vat_id = `FR12345678901`.
+    ENDIF.
+    IF category = `K`.
+      result-delivery-address-country = `FR`.
+    ENDIF.
+    IF category = `O`.
+      CLEAR result-seller-vat_id.
+      result-seller-legal_id-id = `HRB 12345`.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD vat_s.
+
+    DATA(ls_valid) = of_category( category = `S` rate = 19 ).
+    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+                                         msg = `S` ).
+    DATA(ls_invoice) = ls_valid.
+
+    CLEAR ls_invoice-t_vat.
+    assert_breaks( invoice = ls_invoice rule = `BR-S-01` ).
+
+    ls_invoice = ls_valid.
+    CLEAR: ls_invoice-seller-vat_id, ls_invoice-seller-tax_id.
+    assert_breaks( invoice = ls_invoice rule = `BR-S-02` ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `S` vat_rate = 19 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `S` vat_rate = 19 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-S-03` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-S-04` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_line[ 1 ]-vat_rate = 0.
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `S` vat_rate = 0 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `S` vat_rate = 0 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-S-05` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-S-06` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-S-07` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-taxable_amount = ls_invoice-t_vat[ 1 ]-taxable_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-S-08` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-tax_amount = ls_invoice-t_vat[ 1 ]-tax_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-S-09` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-exemption_reason = `Exempt`.
+    assert_breaks( invoice = ls_invoice rule = `BR-S-10` ).
+
+  ENDMETHOD.
+
+  METHOD vat_z.
+
+    DATA(ls_valid) = of_category( category = `Z` rate = 0 ).
+    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+                                         msg = `Z` ).
+    DATA(ls_invoice) = ls_valid.
+
+    CLEAR ls_invoice-t_vat.
+    assert_breaks( invoice = ls_invoice rule = `BR-Z-01` ).
+
+    ls_invoice = ls_valid.
+    CLEAR: ls_invoice-seller-vat_id, ls_invoice-seller-tax_id.
+    assert_breaks( invoice = ls_invoice rule = `BR-Z-02` ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `Z` vat_rate = 0 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `Z` vat_rate = 0 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-Z-03` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-Z-04` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_line[ 1 ]-vat_rate = 5.
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `Z` vat_rate = 5 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `Z` vat_rate = 5 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-Z-05` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-Z-06` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-Z-07` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-taxable_amount = ls_invoice-t_vat[ 1 ]-taxable_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-Z-08` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-tax_amount = ls_invoice-t_vat[ 1 ]-tax_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-Z-09` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-exemption_reason = `Exempt`.
+    assert_breaks( invoice = ls_invoice rule = `BR-Z-10` ).
+
+  ENDMETHOD.
+
+  METHOD vat_e.
+
+    DATA(ls_valid) = of_category( category = `E` rate = 0 ).
+    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+                                         msg = `E` ).
+    DATA(ls_invoice) = ls_valid.
+
+    CLEAR ls_invoice-t_vat.
+    assert_breaks( invoice = ls_invoice rule = `BR-E-01` ).
+
+    ls_invoice = ls_valid.
+    CLEAR: ls_invoice-seller-vat_id, ls_invoice-seller-tax_id.
+    assert_breaks( invoice = ls_invoice rule = `BR-E-02` ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `E` vat_rate = 0 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `E` vat_rate = 0 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-E-03` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-E-04` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_line[ 1 ]-vat_rate = 5.
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `E` vat_rate = 5 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `E` vat_rate = 5 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-E-05` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-E-06` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-E-07` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-taxable_amount = ls_invoice-t_vat[ 1 ]-taxable_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-E-08` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-tax_amount = ls_invoice-t_vat[ 1 ]-tax_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-E-09` ).
+
+    ls_invoice = ls_valid.
+    CLEAR: ls_invoice-t_vat[ 1 ]-exemption_reason, ls_invoice-t_vat[ 1 ]-exemption_code.
+    assert_breaks( invoice = ls_invoice rule = `BR-E-10` ).
+
+  ENDMETHOD.
+
+  METHOD vat_ae.
+
+    DATA(ls_valid) = of_category( category = `AE` rate = 0 ).
+    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+                                         msg = `AE` ).
+    DATA(ls_invoice) = ls_valid.
+
+    CLEAR ls_invoice-t_vat.
+    assert_breaks( invoice = ls_invoice rule = `BR-AE-01` ).
+
+    ls_invoice = ls_valid.
+    CLEAR: ls_invoice-buyer-vat_id, ls_invoice-buyer-legal_id.
+    assert_breaks( invoice = ls_invoice rule = `BR-AE-02` ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `AE` vat_rate = 0 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `AE` vat_rate = 0 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-AE-03` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-AE-04` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_line[ 1 ]-vat_rate = 5.
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `AE` vat_rate = 5 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `AE` vat_rate = 5 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-AE-05` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-AE-06` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-AE-07` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-taxable_amount = ls_invoice-t_vat[ 1 ]-taxable_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-AE-08` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-tax_amount = ls_invoice-t_vat[ 1 ]-tax_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-AE-09` ).
+
+    ls_invoice = ls_valid.
+    CLEAR: ls_invoice-t_vat[ 1 ]-exemption_reason, ls_invoice-t_vat[ 1 ]-exemption_code.
+    assert_breaks( invoice = ls_invoice rule = `BR-AE-10` ).
+
+  ENDMETHOD.
+
+  METHOD vat_ic.
+
+    DATA(ls_valid) = of_category( category = `K` rate = 0 ).
+    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+                                         msg = `K` ).
+    DATA(ls_invoice) = ls_valid.
+
+    CLEAR ls_invoice-t_vat.
+    assert_breaks( invoice = ls_invoice rule = `BR-IC-01` ).
+
+    ls_invoice = ls_valid.
+    CLEAR: ls_invoice-buyer-vat_id, ls_invoice-buyer-legal_id.
+    assert_breaks( invoice = ls_invoice rule = `BR-IC-02` ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `K` vat_rate = 0 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `K` vat_rate = 0 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IC-03` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IC-04` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_line[ 1 ]-vat_rate = 5.
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `K` vat_rate = 5 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `K` vat_rate = 5 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IC-05` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IC-06` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IC-07` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-taxable_amount = ls_invoice-t_vat[ 1 ]-taxable_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-IC-08` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-tax_amount = ls_invoice-t_vat[ 1 ]-tax_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-IC-09` ).
+
+    ls_invoice = ls_valid.
+    CLEAR: ls_invoice-t_vat[ 1 ]-exemption_reason, ls_invoice-t_vat[ 1 ]-exemption_code.
+    assert_breaks( invoice = ls_invoice rule = `BR-IC-10` ).
+
+    ls_invoice = ls_valid.
+    CLEAR: ls_invoice-delivery-date, ls_invoice-period_start, ls_invoice-period_end.
+    assert_breaks( invoice = ls_invoice rule = `BR-IC-11` ).
+
+    ls_invoice = ls_valid.
+    CLEAR ls_invoice-delivery-address-country.
+    assert_breaks( invoice = ls_invoice rule = `BR-IC-12` ).
+
+  ENDMETHOD.
+
+  METHOD vat_g.
+
+    DATA(ls_valid) = of_category( category = `G` rate = 0 ).
+    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+                                         msg = `G` ).
+    DATA(ls_invoice) = ls_valid.
+
+    CLEAR ls_invoice-t_vat.
+    assert_breaks( invoice = ls_invoice rule = `BR-G-01` ).
+
+    ls_invoice = ls_valid.
+    CLEAR: ls_invoice-seller-vat_id, ls_invoice-seller-tax_id.
+    assert_breaks( invoice = ls_invoice rule = `BR-G-02` ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `G` vat_rate = 0 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `G` vat_rate = 0 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-G-03` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-G-04` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_line[ 1 ]-vat_rate = 5.
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `G` vat_rate = 5 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `G` vat_rate = 5 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-G-05` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-G-06` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-G-07` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-taxable_amount = ls_invoice-t_vat[ 1 ]-taxable_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-G-08` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-tax_amount = ls_invoice-t_vat[ 1 ]-tax_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-G-09` ).
+
+    ls_invoice = ls_valid.
+    CLEAR: ls_invoice-t_vat[ 1 ]-exemption_reason, ls_invoice-t_vat[ 1 ]-exemption_code.
+    assert_breaks( invoice = ls_invoice rule = `BR-G-10` ).
+
+  ENDMETHOD.
+
+  METHOD vat_o.
+
+    DATA(ls_valid) = of_category( category = `O` rate = 0 ).
+    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+                                         msg = `O` ).
+    DATA(ls_invoice) = ls_valid.
+
+    CLEAR ls_invoice-t_vat.
+    assert_breaks( invoice = ls_invoice rule = `BR-O-01` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-seller-vat_id = `DE123456789`.
+    assert_breaks( invoice = ls_invoice rule = `BR-O-02` ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `O` vat_rate = 0 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `O` vat_rate = 0 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-O-03` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-O-04` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_line[ 1 ]-vat_rate = 5.
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `O` vat_rate = 5 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `O` vat_rate = 5 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-O-05` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-O-06` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-O-07` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-taxable_amount = ls_invoice-t_vat[ 1 ]-taxable_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-O-08` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-tax_amount = ls_invoice-t_vat[ 1 ]-tax_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-O-09` ).
+
+    ls_invoice = ls_valid.
+    CLEAR: ls_invoice-t_vat[ 1 ]-exemption_reason, ls_invoice-t_vat[ 1 ]-exemption_code.
+    assert_breaks( invoice = ls_invoice rule = `BR-O-10` ).
+
+    ls_invoice = ls_valid.
+    INSERT VALUE #( category = `S` rate = 19 ) INTO TABLE ls_invoice-t_vat.
+    assert_breaks( invoice = ls_invoice rule = `BR-O-11` ).
+
+    ls_invoice = ls_valid.
+    INSERT VALUE #( id = `2` name = `Pump` quantity = 1 unit = `C62` vat_category = `S` vat_rate = 19 )
+           INTO TABLE ls_invoice-t_line.
+    assert_breaks( invoice = ls_invoice rule = `BR-O-12` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `S` vat_rate = 19 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `S` vat_rate = 19 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-O-13` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-O-14` ).
+
+  ENDMETHOD.
+
+  METHOD vat_ig.
+
+    DATA(ls_valid) = of_category( category = `L` rate = 7 ).
+    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+                                         msg = `L` ).
+    DATA(ls_invoice) = ls_valid.
+
+    CLEAR ls_invoice-t_vat.
+    assert_breaks( invoice = ls_invoice rule = `BR-IG-01` ).
+
+    ls_invoice = ls_valid.
+    CLEAR: ls_invoice-seller-vat_id, ls_invoice-seller-tax_id.
+    assert_breaks( invoice = ls_invoice rule = `BR-IG-02` ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `L` vat_rate = 7 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `L` vat_rate = 7 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IG-03` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IG-04` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_line[ 1 ]-vat_rate = -1.
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `L` vat_rate = -1 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `L` vat_rate = -1 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IG-05` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IG-06` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IG-07` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-taxable_amount = ls_invoice-t_vat[ 1 ]-taxable_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-IG-08` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-tax_amount = ls_invoice-t_vat[ 1 ]-tax_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-IG-09` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-exemption_reason = `Exempt`.
+    assert_breaks( invoice = ls_invoice rule = `BR-IG-10` ).
+
+  ENDMETHOD.
+
+  METHOD vat_ip.
+
+    DATA(ls_valid) = of_category( category = `M` rate = 7 ).
+    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+                                         msg = `M` ).
+    DATA(ls_invoice) = ls_valid.
+
+    CLEAR ls_invoice-t_vat.
+    assert_breaks( invoice = ls_invoice rule = `BR-IP-01` ).
+
+    ls_invoice = ls_valid.
+    CLEAR: ls_invoice-seller-vat_id, ls_invoice-seller-tax_id.
+    assert_breaks( invoice = ls_invoice rule = `BR-IP-02` ).
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `M` vat_rate = 7 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `M` vat_rate = 7 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IP-03` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IP-04` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_line[ 1 ]-vat_rate = -1.
+    ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false vat_category = `M` vat_rate = -1 reason = `Discount` )
+                                             ( charge = abap_true vat_category = `M` vat_rate = -1 reason = `Freight` ) ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IP-05` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IP-06` ).
+    assert_breaks( invoice = ls_invoice rule = `BR-IP-07` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-taxable_amount = ls_invoice-t_vat[ 1 ]-taxable_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-IP-08` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-tax_amount = ls_invoice-t_vat[ 1 ]-tax_amount + 1.
+    assert_breaks( invoice = ls_invoice rule = `BR-IP-09` ).
+
+    ls_invoice = ls_valid.
+    ls_invoice-t_vat[ 1 ]-exemption_reason = `Exempt`.
+    assert_breaks( invoice = ls_invoice rule = `BR-IP-10` ).
+
+  ENDMETHOD.
+
+  METHOD vat_b.
+
+    DATA(ls_valid) = of_category( category = `B` rate = 22 ).
+    ls_valid-seller-address-country = `IT`.
+    ls_valid-buyer-address-country = `IT`.
+    ls_valid-seller-vat_id = `IT12345678901`.
+    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+                                         msg = `B` ).
+
+    DATA(ls_invoice) = ls_valid.
+    ls_invoice-buyer-address-country = `DE`.
+    assert_breaks( invoice = ls_invoice rule = `BR-B-01` ).
+
+    ls_invoice = ls_valid.
+    INSERT VALUE #( id = `2` name = `Pump` quantity = 1 unit = `C62` vat_category = `S` vat_rate = 22 )
+           INTO TABLE ls_invoice-t_line.
+    assert_breaks( invoice = ls_invoice rule = `BR-B-02` ).
 
   ENDMETHOD.
 

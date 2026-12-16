@@ -175,7 +175,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 6 - Validation in ABAP
 
-- [ ] **6.1 `zabaputil_cl_util_einv_rule=>check( invoice )`** returns `ty_t_finding`. One method
+- [x] **6.1 `zabaputil_cl_util_einv_rule=>check( invoice )`** returns `ty_t_finding`. One method
   per rule, named after it (`br_01`, `br_co_10`, `br_s_08`); its ABAP Doc says in one sentence
   of this repository's own what the rule demands. In this order, each group a pull request:
   1. The presence rules (`BR-01` ...).

@@ -59,6 +59,19 @@ model holds (5, 29, 72). For the lists the BR-CL rules need beyond the nine of t
 the code lists class got `tax_point_code`, `object_scheme`, `note_subject`,
 `identifier_scheme`, `classification`, `exemption_reason` and `mime_code`.
 
+**The VAT rules per category.** S, Z, E, AE, K (BR-IC), G, O, L (BR-IG), M (BR-IP): rules
+01 to 10 each, through shared helpers (`cat_breakdown`, `cat_identifiers`, `cat_rate`,
+`cat_taxable`, `cat_tax`, `cat_exemption`); BR-IC-11, -12, BR-O-11 to -14 and BR-B-01, -02
+(split payment) have methods of their own. Where the wording left room, this was taken:
+the identifiers of 02 to 04 - S, Z, E, L, M: the seller's VAT identifier, tax registration
+identifier or a tax representative's VAT identifier; G: VAT identifier of seller or
+representative; AE: that and the buyer's VAT identifier or legal registration identifier;
+K: that and the buyer's VAT identifier; O: no VAT identifier at all. A rate "not given"
+(O) is a rate of zero in the model. BR-AE-10 asks for an exemption reason or code, not
+for the words "Reverse charge" (they may be in any language). BR-B-01 reads "domestic
+Italian" as seller and buyer in Italy. The measure of 6.4 shows where the reference
+validator decides otherwise.
+
 **Not decidable on data.** BR-CO-05 to BR-CO-08 ask that the reason code and the reason
 text of an allowance or a charge mean the same - no program can tell; they have no method.
 
