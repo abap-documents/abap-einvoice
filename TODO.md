@@ -139,7 +139,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   validates every file of 3.1. Any error fails the workflow; the report is uploaded as an
   artifact.
   *Done when:* the workflow is green, and a file broken on purpose in a test run makes it red.
-- [ ] **3.3 The public test instances.** A script downloads the XRechnung test suite and the
+- [x] **3.3 The public test instances.** A script downloads the XRechnung test suite and the
   ZUGFeRD corpus at pinned versions into a folder that is ignored by git - they are not
   committed. Later tasks read them from there.
 

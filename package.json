@@ -21,7 +21,8 @@
     "lint:cloud": "abaplint .github/abaplint/abap_cloud.jsonc",
     "check": "npm run lint && npm run lint:cloud && npm run rename && node .github/scripts/test-expected.mjs --check",
     "test": "npm run check && npm run auto_transpile && npm run unit",
-    "expected": "node .github/scripts/test-expected.mjs"
+    "expected": "node .github/scripts/test-expected.mjs",
+    "instances": "node .github/scripts/test-instances.mjs"
   },
   "devDependencies": {
     "@abaplint/cli": "^2.120.125",

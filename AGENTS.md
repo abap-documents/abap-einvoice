@@ -214,6 +214,12 @@ as XML into the folder, with `samples.json` naming profile and syntax of each fi
 three invoices of the unit tests and at least one per profile and document type. A new
 sample is added there, and nowhere else.
 
+**The public test instances.** `npm run instances` (`.github/scripts/test-instances.mjs
+[folder]`) fetches the XRechnung test suite (KoSIT, tag `v2026-08-31`, commit `44c3905c`)
+and the ZUGFeRD corpus (commit `031269e9`) into `test/instances/`, which git ignores. Each
+is pinned by its commit id. They are never committed; the tasks that read them take them
+from there. To move a version, change the commit in the script.
+
 `npm run downport` rewrites `src/` in place: run it on a copy, or restore `src/` with git
 afterwards.
 
@@ -295,6 +301,11 @@ Choices TODO.md left open, and what was taken.
   quantity, calculated with 10 decimals before it is rounded. The tax amount of a VAT
   breakdown row is its taxable amount times its rate, rounded; it is zero for the
   categories E, Z, AE, K, G and O.
+- **The test instances (3.3)**: fetched with git by commit id rather than as release
+  archives - the ZUGFeRD corpus has no releases, and a commit id pins the content as a
+  checksum does. The XRechnung test suite is taken from its GitHub repository at the tag
+  of the release the validator configuration names. Nothing runs them yet: the tasks of
+  phase 4 and 6 read them.
 - **The workflow (3.2)**: the KoSIT validator checks both profiles - its XRechnung
   configuration has a scenario `EN16931 (CII)` besides the XRechnung ones. The XRechnung
   configuration is downloaded from KoSIT's own package registry (projekte.kosit.org), the
