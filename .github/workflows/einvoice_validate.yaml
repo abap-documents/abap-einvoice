@@ -8,7 +8,10 @@ name: einvoice_validate
 # say. A file the validators accept is valid for them - no assurance that an
 # invoice meets the law.
 #
-# .github/scripts/einvoice-validate.mjs writes the files. Any error of either
+# .github/scripts/einvoice-validate.mjs writes the files - at least one per
+# profile: EN 16931 and XRECHNUNG in both syntaxes, the profiles of ZUGFeRD
+# (MINIMUM, BASIC WL, BASIC, EXTENDED) in CII in zugferd/, which only Mustang
+# validates. Any error of either
 # validator fails the workflow. Every run also hands both validators two files
 # broken on purpose (one against the schema, one against a business rule) and
 # fails unless both reject them - the checks below cannot pass by accident.

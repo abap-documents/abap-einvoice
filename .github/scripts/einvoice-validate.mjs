@@ -23,7 +23,8 @@
  *
  * The samples of the profiles of ZUGFeRD (ltcl_samples=>zugferd( )) are CII
  * only and go into the subfolder zugferd/, as <name>.xml: the KoSIT validator
- * has no scenario for them, Mustang validates them.
+ * has no scenario for them, Mustang validates them. The script fails when a
+ * profile of zabaputil_cl_util_einv=>profiles has no file.
  *
  *   node .github/scripts/einvoice-validate.mjs <folder>
  *
@@ -80,6 +81,13 @@ for (const row of (await samples.zugferd()).array()) {
   fs.writeFileSync(path.join(folder, file), Buffer.from(xml.get(), 'hex'));
   list.push({ file, profile: sample.profile.get(), syntax: 'CII' });
   console.log(`einvoice-validate: ${file} (CII, ${sample.profile.get()})`);
+}
+// every profile of zabaputil_cl_util_einv=>profiles has a file Mustang validates
+const profiles = Object.values(einv.profiles.get()).map((value) => value.get());
+const missing = profiles.filter((profile) => !list.some((entry) => entry.profile === profile));
+if (missing.length) {
+  console.error(`einvoice-validate: no sample for the profile ${missing.join(', ')}`);
+  process.exit(1);
 }
 fs.writeFileSync(path.join(folder, 'samples.json'), `${JSON.stringify(list, null, 2)}\n`);
 console.log(`einvoice-validate: ${list.length} files in ${folder}`);

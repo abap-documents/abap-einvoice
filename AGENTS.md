@@ -348,7 +348,9 @@ lints it. Every action is pinned to a commit sha with the tag as a comment.
 `einvoice-validate.mjs` (both syntaxes) and hands them to the reference validators, each pinned with its
 sha256: the KoSIT validator 1.6.3 (Maven Central) with the validator configuration for
 XRechnung 3.0.2, release 2026-08-31 (the zip its release on projekte.kosit.org links to),
-and Mustang-CLI 2.27.0 (Maven Central). Any error of either fails it. Every run also gives
+and Mustang-CLI 2.27.0 (Maven Central). Every profile has a file - the script fails
+otherwise; those of ZUGFeRD are CII only and validated by Mustang alone, as the KoSIT
+configuration has no scenario for them. Any error of either fails it. Every run also gives
 both two files broken on purpose and fails unless both reject them. Files and reports are
 the artifact `einvoice-validate`. To move a validator: change version, URL and sha256 in
 the `env` of the workflow together, and say so in the change.
