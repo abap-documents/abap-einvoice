@@ -83,7 +83,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 1 - The model
 
-- [ ] **1.1 The types of the invoice** in `zabaputil_cl_util_einv`: `ty_s_invoice` with the
+- [x] **1.1 The types of the invoice** in `zabaputil_cl_util_einv`: `ty_s_invoice` with the
   header (number, type code, issue date, due date, currency, buyer reference, order and
   contract references, notes), `ty_s_party` for seller, buyer, payee and tax representative
   (name, identifiers, VAT id, address, contact, electronic address), delivery, payment

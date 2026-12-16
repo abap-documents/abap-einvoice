@@ -1,6 +1,8 @@
 "! <p class="shorttext synchronized">einvoice - write, read and validate</p>
-"! The facade of the e-invoice classes. Nothing is built yet: the methods
-"! write( ), read( ) and validate( ) and the types of the model follow.
+"! The facade of the e-invoice classes and the types of the model: the invoice of
+"! EN 16931 as ABAP data. Every field is named after what it is; its ABAP Doc names
+"! the business term (BT-n) or business group (BG-n) it holds, so that a rule and a
+"! mapping can be traced. AGENTS.md lists every business term with its field.
 CLASS zabaputil_cl_util_einv DEFINITION
   PUBLIC
   FINAL
@@ -10,6 +12,436 @@ CLASS zabaputil_cl_util_einv DEFINITION
 
     "! The name of the package, for a caller that asks what is installed
     CONSTANTS product TYPE string VALUE `abap-einvoice`.
+
+    "! An amount: 2 decimals
+    TYPES ty_amount   TYPE p LENGTH 16 DECIMALS 2.
+    "! A quantity: 6 decimals
+    TYPES ty_quantity TYPE p LENGTH 16 DECIMALS 6.
+    "! A unit price: 6 decimals
+    TYPES ty_price    TYPE p LENGTH 16 DECIMALS 6.
+    "! A percentage - a VAT rate, the percentage of an allowance or a charge
+    TYPES ty_percent  TYPE p LENGTH 8 DECIMALS 2.
+
+    "! An identifier with the identifier of its scheme
+    TYPES:
+      BEGIN OF ty_s_id,
+        "! The identifier
+        id     TYPE string,
+        "! The identifier of its scheme (BT-n-1)
+        scheme TYPE string,
+      END OF ty_s_id.
+    "! Identifiers with their schemes
+    TYPES ty_t_id TYPE STANDARD TABLE OF ty_s_id WITH EMPTY KEY.
+
+    "! A postal address - BG-5 (seller), BG-8 (buyer), BG-12 (tax representative),
+    "! BG-15 (deliver to)
+    TYPES:
+      BEGIN OF ty_s_address,
+        "! Address line 1 - BT-35, BT-50, BT-64, BT-75
+        line1       TYPE string,
+        "! Address line 2 - BT-36, BT-51, BT-65, BT-76
+        line2       TYPE string,
+        "! Address line 3 - BT-162, BT-163, BT-164, BT-165
+        line3       TYPE string,
+        "! City - BT-37, BT-52, BT-66, BT-77
+        city        TYPE string,
+        "! Post code - BT-38, BT-53, BT-67, BT-78
+        post_code   TYPE string,
+        "! Country subdivision - BT-39, BT-54, BT-68, BT-79
+        subdivision TYPE string,
+        "! Country code - BT-40, BT-55, BT-69, BT-80
+        country     TYPE string,
+      END OF ty_s_address.
+
+    "! A contact - BG-6 (seller), BG-9 (buyer)
+    TYPES:
+      BEGIN OF ty_s_contact,
+        "! Contact point - BT-41, BT-56
+        name  TYPE string,
+        "! Telephone number - BT-42, BT-57
+        phone TYPE string,
+        "! E-mail address - BT-43, BT-58
+        email TYPE string,
+      END OF ty_s_contact.
+
+    "! A party - BG-4 seller, BG-7 buyer, BG-10 payee, BG-11 seller tax representative
+    TYPES:
+      BEGIN OF ty_s_party,
+        "! Name - BT-27, BT-44, BT-59, BT-62
+        name               TYPE string,
+        "! Trading name - BT-28, BT-45
+        trading_name       TYPE string,
+        "! Identifiers with their schemes - BT-29 / BT-29-1 (several), BT-46 / BT-46-1,
+        "! BT-60 / BT-60-1
+        t_id               TYPE ty_t_id,
+        "! Legal registration identifier and its scheme - BT-30 / BT-30-1,
+        "! BT-47 / BT-47-1, BT-61 / BT-61-1
+        legal_id           TYPE ty_s_id,
+        "! VAT identifier - BT-31, BT-48, BT-63
+        vat_id             TYPE string,
+        "! Tax registration identifier - BT-32
+        tax_id             TYPE string,
+        "! Additional legal information - BT-33
+        legal_info         TYPE string,
+        "! Electronic address and its scheme - BT-34 / BT-34-1, BT-49 / BT-49-1
+        electronic_address TYPE ty_s_id,
+        "! Postal address - BG-5, BG-8, BG-12
+        address            TYPE ty_s_address,
+        "! Contact - BG-6, BG-9
+        contact            TYPE ty_s_contact,
+      END OF ty_s_party.
+
+    "! An invoice note - BG-1
+    TYPES:
+      BEGIN OF ty_s_note,
+        "! Invoice note subject code - BT-21
+        subject_code TYPE string,
+        "! Invoice note - BT-22
+        text         TYPE string,
+      END OF ty_s_note.
+    "! The invoice notes - BG-1
+    TYPES ty_t_note TYPE STANDARD TABLE OF ty_s_note WITH EMPTY KEY.
+
+    "! A preceding invoice reference - BG-3
+    TYPES:
+      BEGIN OF ty_s_preceding,
+        "! Preceding invoice reference - BT-25
+        number     TYPE string,
+        "! Preceding invoice issue date - BT-26
+        issue_date TYPE d,
+      END OF ty_s_preceding.
+    "! The preceding invoice references - BG-3
+    TYPES ty_t_preceding TYPE STANDARD TABLE OF ty_s_preceding WITH EMPTY KEY.
+
+    "! Delivery information - BG-13
+    TYPES:
+      BEGIN OF ty_s_delivery,
+        "! Deliver to party name - BT-70
+        party_name  TYPE string,
+        "! Deliver to location identifier and its scheme - BT-71 / BT-71-1
+        location_id TYPE ty_s_id,
+        "! Actual delivery date - BT-72
+        date        TYPE d,
+        "! Deliver to address - BG-15
+        address     TYPE ty_s_address,
+      END OF ty_s_delivery.
+
+    "! A credit transfer - BG-17
+    TYPES:
+      BEGIN OF ty_s_account,
+        "! Payment account identifier (IBAN) - BT-84
+        id          TYPE string,
+        "! Payment account name - BT-85
+        name        TYPE string,
+        "! Payment service provider identifier (BIC) - BT-86
+        provider_id TYPE string,
+      END OF ty_s_account.
+    "! The credit transfers - BG-17
+    TYPES ty_t_account TYPE STANDARD TABLE OF ty_s_account WITH EMPTY KEY.
+
+    "! Payment card information - BG-18
+    TYPES:
+      BEGIN OF ty_s_card,
+        "! Payment card primary account number - BT-87
+        number TYPE string,
+        "! Payment card holder name - BT-88
+        holder TYPE string,
+      END OF ty_s_card.
+
+    "! Direct debit - BG-19
+    TYPES:
+      BEGIN OF ty_s_mandate,
+        "! Mandate reference identifier - BT-89
+        id              TYPE string,
+        "! Bank assigned creditor identifier - BT-90
+        creditor_id     TYPE string,
+        "! Debited account identifier - BT-91
+        debited_account TYPE string,
+      END OF ty_s_mandate.
+
+    "! Payment instructions - BG-16, and the payment terms
+    TYPES:
+      BEGIN OF ty_s_payment,
+        "! Payment means type code - BT-81
+        means_code   TYPE string,
+        "! Payment means text - BT-82
+        means_text   TYPE string,
+        "! Remittance information - BT-83
+        remittance   TYPE string,
+        "! Credit transfers - BG-17
+        t_account    TYPE ty_t_account,
+        "! Payment card information - BG-18
+        card         TYPE ty_s_card,
+        "! Direct debit - BG-19
+        mandate      TYPE ty_s_mandate,
+        "! Payment terms - BT-20
+        terms        TYPE string,
+      END OF ty_s_payment.
+
+    "! An allowance or a charge on document level - BG-20 (allowance), BG-21 (charge)
+    TYPES:
+      BEGIN OF ty_s_allowance_charge,
+        "! abap_true: a charge (BG-21), abap_false: an allowance (BG-20)
+        charge       TYPE abap_bool,
+        "! Amount - BT-92, BT-99
+        amount       TYPE ty_amount,
+        "! Base amount - BT-93, BT-100
+        base_amount  TYPE ty_amount,
+        "! Percentage - BT-94, BT-101
+        percent      TYPE ty_percent,
+        "! VAT category code - BT-95, BT-102
+        vat_category TYPE string,
+        "! VAT rate - BT-96, BT-103
+        vat_rate     TYPE ty_percent,
+        "! Reason - BT-97, BT-104
+        reason       TYPE string,
+        "! Reason code - BT-98, BT-105
+        reason_code  TYPE string,
+      END OF ty_s_allowance_charge.
+    "! The allowances and charges on document level - BG-20, BG-21
+    TYPES ty_t_allowance_charge TYPE STANDARD TABLE OF ty_s_allowance_charge WITH EMPTY KEY.
+
+    "! An allowance or a charge of a line - BG-27 (allowance), BG-28 (charge)
+    TYPES:
+      BEGIN OF ty_s_line_allowance_charge,
+        "! abap_true: a charge (BG-28), abap_false: an allowance (BG-27)
+        charge      TYPE abap_bool,
+        "! Amount - BT-136, BT-141
+        amount      TYPE ty_amount,
+        "! Base amount - BT-137, BT-142
+        base_amount TYPE ty_amount,
+        "! Percentage - BT-138, BT-143
+        percent     TYPE ty_percent,
+        "! Reason - BT-139, BT-144
+        reason      TYPE string,
+        "! Reason code - BT-140, BT-145
+        reason_code TYPE string,
+      END OF ty_s_line_allowance_charge.
+    "! The allowances and charges of a line - BG-27, BG-28
+    TYPES ty_t_line_allowance_charge TYPE STANDARD TABLE OF ty_s_line_allowance_charge WITH EMPTY KEY.
+
+    "! The document totals - BG-22
+    TYPES:
+      BEGIN OF ty_s_totals,
+        "! Sum of invoice line net amounts - BT-106
+        line_total       TYPE ty_amount,
+        "! Sum of allowances on document level - BT-107
+        allowance_total  TYPE ty_amount,
+        "! Sum of charges on document level - BT-108
+        charge_total     TYPE ty_amount,
+        "! Invoice total amount without VAT - BT-109
+        net_total        TYPE ty_amount,
+        "! Invoice total VAT amount - BT-110
+        vat_total        TYPE ty_amount,
+        "! Invoice total VAT amount in the VAT accounting currency - BT-111
+        vat_total_tax_currency TYPE ty_amount,
+        "! Invoice total amount with VAT - BT-112
+        gross_total      TYPE ty_amount,
+        "! Paid amount - BT-113
+        paid             TYPE ty_amount,
+        "! Rounding amount - BT-114
+        rounding         TYPE ty_amount,
+        "! Amount due for payment - BT-115
+        due              TYPE ty_amount,
+      END OF ty_s_totals.
+
+    "! A VAT breakdown - BG-23
+    TYPES:
+      BEGIN OF ty_s_vat,
+        "! VAT category taxable amount - BT-116
+        taxable_amount   TYPE ty_amount,
+        "! VAT category tax amount - BT-117
+        tax_amount       TYPE ty_amount,
+        "! VAT category code - BT-118
+        category         TYPE string,
+        "! VAT category rate - BT-119
+        rate             TYPE ty_percent,
+        "! VAT exemption reason text - BT-120
+        exemption_reason TYPE string,
+        "! VAT exemption reason code - BT-121
+        exemption_code   TYPE string,
+      END OF ty_s_vat.
+    "! The VAT breakdown - BG-23
+    TYPES ty_t_vat TYPE STANDARD TABLE OF ty_s_vat WITH EMPTY KEY.
+
+    "! An additional supporting document - BG-24
+    TYPES:
+      BEGIN OF ty_s_attachment,
+        "! Supporting document reference - BT-122
+        id          TYPE string,
+        "! Supporting document description - BT-123
+        description TYPE string,
+        "! External document location - BT-124
+        uri         TYPE string,
+        "! Attached document - BT-125
+        content     TYPE xstring,
+        "! Attached document MIME code - BT-125-1
+        mime_code   TYPE string,
+        "! Attached document filename - BT-125-2
+        filename    TYPE string,
+      END OF ty_s_attachment.
+    "! The additional supporting documents - BG-24
+    TYPES ty_t_attachment TYPE STANDARD TABLE OF ty_s_attachment WITH EMPTY KEY.
+
+    "! An item classification identifier - BT-158
+    TYPES:
+      BEGIN OF ty_s_classification,
+        "! Item classification identifier - BT-158
+        id      TYPE string,
+        "! Its scheme identifier - BT-158-1
+        scheme  TYPE string,
+        "! Its scheme version identifier - BT-158-2
+        version TYPE string,
+      END OF ty_s_classification.
+    "! The item classification identifiers - BT-158
+    TYPES ty_t_classification TYPE STANDARD TABLE OF ty_s_classification WITH EMPTY KEY.
+
+    "! An item attribute - BG-32
+    TYPES:
+      BEGIN OF ty_s_attribute,
+        "! Item attribute name - BT-160
+        name  TYPE string,
+        "! Item attribute value - BT-161
+        value TYPE string,
+      END OF ty_s_attribute.
+    "! The item attributes - BG-32
+    TYPES ty_t_attribute TYPE STANDARD TABLE OF ty_s_attribute WITH EMPTY KEY.
+
+    "! An invoice line - BG-25, with its period (BG-26), allowances and charges
+    "! (BG-27, BG-28), price details (BG-29), VAT information (BG-30) and item
+    "! information (BG-31, BG-32)
+    TYPES:
+      BEGIN OF ty_s_line,
+        "! Invoice line identifier - BT-126
+        id                  TYPE string,
+        "! Invoice line note - BT-127
+        note                TYPE string,
+        "! Invoice line object identifier and its scheme - BT-128 / BT-128-1
+        object_id           TYPE ty_s_id,
+        "! Invoiced quantity - BT-129
+        quantity            TYPE ty_quantity,
+        "! Invoiced quantity unit of measure code - BT-130
+        unit                TYPE string,
+        "! Invoice line net amount - BT-131
+        net_amount          TYPE ty_amount,
+        "! Referenced purchase order line reference - BT-132
+        order_line_ref      TYPE string,
+        "! Invoice line buyer accounting reference - BT-133
+        accounting_ref      TYPE string,
+        "! Invoice line period start date - BT-134 (BG-26)
+        period_start        TYPE d,
+        "! Invoice line period end date - BT-135 (BG-26)
+        period_end          TYPE d,
+        "! Allowances and charges of the line - BG-27, BG-28
+        t_allowance_charge  TYPE ty_t_line_allowance_charge,
+        "! Item net price - BT-146 (BG-29)
+        net_price           TYPE ty_price,
+        "! Item price discount - BT-147 (BG-29)
+        price_discount      TYPE ty_price,
+        "! Item gross price - BT-148 (BG-29)
+        gross_price         TYPE ty_price,
+        "! Item price base quantity - BT-149 (BG-29)
+        price_base_quantity TYPE ty_quantity,
+        "! Item price base quantity unit of measure code - BT-150 (BG-29)
+        price_base_unit     TYPE string,
+        "! Invoiced item VAT category code - BT-151 (BG-30)
+        vat_category        TYPE string,
+        "! Invoiced item VAT rate - BT-152 (BG-30)
+        vat_rate            TYPE ty_percent,
+        "! Item name - BT-153 (BG-31)
+        name                TYPE string,
+        "! Item description - BT-154 (BG-31)
+        description         TYPE string,
+        "! Item seller's identifier - BT-155 (BG-31)
+        seller_item_id      TYPE string,
+        "! Item buyer's identifier - BT-156 (BG-31)
+        buyer_item_id       TYPE string,
+        "! Item standard identifier and its scheme - BT-157 / BT-157-1 (BG-31)
+        standard_id         TYPE ty_s_id,
+        "! Item classification identifiers - BT-158 (BG-31)
+        t_classification    TYPE ty_t_classification,
+        "! Item country of origin - BT-159 (BG-31)
+        origin_country      TYPE string,
+        "! Item attributes - BG-32
+        t_attribute         TYPE ty_t_attribute,
+      END OF ty_s_line.
+    "! The invoice lines - BG-25
+    TYPES ty_t_line TYPE STANDARD TABLE OF ty_s_line WITH EMPTY KEY.
+
+    "! The invoice - the core model of EN 16931
+    TYPES:
+      BEGIN OF ty_s_invoice,
+        "! Invoice number - BT-1
+        number               TYPE string,
+        "! Invoice issue date - BT-2
+        issue_date           TYPE d,
+        "! Invoice type code - BT-3
+        type_code            TYPE string,
+        "! Invoice currency code - BT-5
+        currency             TYPE string,
+        "! VAT accounting currency code - BT-6
+        tax_currency         TYPE string,
+        "! Value added tax point date - BT-7
+        tax_point_date       TYPE d,
+        "! Value added tax point date code - BT-8
+        tax_point_code       TYPE string,
+        "! Payment due date - BT-9
+        due_date             TYPE d,
+        "! Buyer reference - BT-10
+        buyer_reference      TYPE string,
+        "! Project reference - BT-11
+        project_ref          TYPE string,
+        "! Contract reference - BT-12
+        contract_ref         TYPE string,
+        "! Purchase order reference - BT-13
+        order_ref            TYPE string,
+        "! Sales order reference - BT-14
+        sales_order_ref      TYPE string,
+        "! Receiving advice reference - BT-15
+        receiving_advice_ref TYPE string,
+        "! Despatch advice reference - BT-16
+        despatch_advice_ref  TYPE string,
+        "! Tender or lot reference - BT-17
+        tender_ref           TYPE string,
+        "! Invoiced object identifier and its scheme - BT-18 / BT-18-1
+        object_id            TYPE ty_s_id,
+        "! Buyer accounting reference - BT-19
+        accounting_ref       TYPE string,
+        "! Invoice notes - BG-1
+        t_note               TYPE ty_t_note,
+        "! Business process type - BT-23 (BG-2)
+        business_process     TYPE string,
+        "! Specification identifier - BT-24 (BG-2); write( ) takes it from the profile
+        specification_id     TYPE string,
+        "! Preceding invoice references - BG-3
+        t_preceding          TYPE ty_t_preceding,
+        "! Seller - BG-4
+        seller               TYPE ty_s_party,
+        "! Buyer - BG-7
+        buyer                TYPE ty_s_party,
+        "! Payee - BG-10
+        payee                TYPE ty_s_party,
+        "! Seller tax representative - BG-11
+        tax_representative   TYPE ty_s_party,
+        "! Delivery information - BG-13
+        delivery             TYPE ty_s_delivery,
+        "! Invoicing period start date - BT-73 (BG-14)
+        period_start         TYPE d,
+        "! Invoicing period end date - BT-74 (BG-14)
+        period_end           TYPE d,
+        "! Payment instructions - BG-16, and the payment terms - BT-20
+        payment              TYPE ty_s_payment,
+        "! Allowances and charges on document level - BG-20, BG-21
+        t_allowance_charge   TYPE ty_t_allowance_charge,
+        "! Document totals - BG-22
+        totals               TYPE ty_s_totals,
+        "! VAT breakdown - BG-23
+        t_vat                TYPE ty_t_vat,
+        "! Additional supporting documents - BG-24
+        t_attachment         TYPE ty_t_attachment,
+        "! Invoice lines - BG-25
+        t_line               TYPE ty_t_line,
+      END OF ty_s_invoice.
 
 ENDCLASS.
 

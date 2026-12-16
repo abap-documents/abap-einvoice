@@ -23,6 +23,95 @@ The names are fixed by TODO.md; do not invent others. A class name has at most 3
 characters. The prefix can be swapped as a whole (`npm run rename` checks that every class
 still lints after the swap `zabaputil_<type>_util_` -> `znamespace_<type>_`).
 
+## The model
+
+`zabaputil_cl_util_einv=>ty_s_invoice` is the invoice: one deep structure, its fields named
+after what they are. The ABAP Doc of each field names its business term. Amounts are
+`ty_amount` (packed, 2 decimals), quantities `ty_quantity` and unit prices `ty_price`
+(packed, 6 decimals), rates and percentages `ty_percent` (packed, 2 decimals); dates are
+`d`, texts `string`. No `decfloat`: the branch `702` holds the types.
+
+Every business term (BT) and group (BG) of the core model of EN 16931 and its field. A path
+is relative to `ty_s_invoice`; `id` / `scheme` are the components of `ty_s_id`.
+
+| Term | Field |
+| --- | --- |
+| BT-1 | `number` |
+| BT-2 | `issue_date` |
+| BT-3 | `type_code` |
+| BT-5 | `currency` |
+| BT-6 | `tax_currency` |
+| BT-7 | `tax_point_date` |
+| BT-8 | `tax_point_code` |
+| BT-9 | `due_date` |
+| BT-10 | `buyer_reference` |
+| BT-11 | `project_ref` |
+| BT-12 | `contract_ref` |
+| BT-13 | `order_ref` |
+| BT-14 | `sales_order_ref` |
+| BT-15 | `receiving_advice_ref` |
+| BT-16 | `despatch_advice_ref` |
+| BT-17 | `tender_ref` |
+| BT-18, BT-18-1 | `object_id-id`, `object_id-scheme` |
+| BT-19 | `accounting_ref` |
+| BT-20 | `payment-terms` |
+| BG-1: BT-21, BT-22 | `t_note`: `subject_code`, `text` |
+| BG-2: BT-23, BT-24 | `business_process`, `specification_id` |
+| BG-3: BT-25, BT-26 | `t_preceding`: `number`, `issue_date` |
+| BG-4 | `seller` (`ty_s_party`) |
+| BT-27, BT-28 | `seller-name`, `seller-trading_name` |
+| BT-29, BT-29-1 | `seller-t_id`: `id`, `scheme` |
+| BT-30, BT-30-1 | `seller-legal_id-id`, `seller-legal_id-scheme` |
+| BT-31, BT-32, BT-33 | `seller-vat_id`, `seller-tax_id`, `seller-legal_info` |
+| BT-34, BT-34-1 | `seller-electronic_address-id`, `seller-electronic_address-scheme` |
+| BG-5: BT-35, BT-36, BT-162, BT-37, BT-38, BT-39, BT-40 | `seller-address`: `line1`, `line2`, `line3`, `city`, `post_code`, `subdivision`, `country` |
+| BG-6: BT-41, BT-42, BT-43 | `seller-contact`: `name`, `phone`, `email` |
+| BG-7 | `buyer` (`ty_s_party`) |
+| BT-44, BT-45 | `buyer-name`, `buyer-trading_name` |
+| BT-46, BT-46-1 | `buyer-t_id`: `id`, `scheme` (one row) |
+| BT-47, BT-47-1 | `buyer-legal_id-id`, `buyer-legal_id-scheme` |
+| BT-48 | `buyer-vat_id` |
+| BT-49, BT-49-1 | `buyer-electronic_address-id`, `buyer-electronic_address-scheme` |
+| BG-8: BT-50, BT-51, BT-163, BT-52, BT-53, BT-54, BT-55 | `buyer-address`: `line1`, `line2`, `line3`, `city`, `post_code`, `subdivision`, `country` |
+| BG-9: BT-56, BT-57, BT-58 | `buyer-contact`: `name`, `phone`, `email` |
+| BG-10: BT-59 | `payee-name` |
+| BT-60, BT-60-1 | `payee-t_id`: `id`, `scheme` (one row) |
+| BT-61, BT-61-1 | `payee-legal_id-id`, `payee-legal_id-scheme` |
+| BG-11: BT-62, BT-63 | `tax_representative-name`, `tax_representative-vat_id` |
+| BG-12: BT-64, BT-65, BT-164, BT-66, BT-67, BT-68, BT-69 | `tax_representative-address`: `line1`, `line2`, `line3`, `city`, `post_code`, `subdivision`, `country` |
+| BG-13: BT-70 | `delivery-party_name` |
+| BT-71, BT-71-1 | `delivery-location_id-id`, `delivery-location_id-scheme` |
+| BT-72 | `delivery-date` |
+| BG-14: BT-73, BT-74 | `period_start`, `period_end` |
+| BG-15: BT-75, BT-76, BT-165, BT-77, BT-78, BT-79, BT-80 | `delivery-address`: `line1`, `line2`, `line3`, `city`, `post_code`, `subdivision`, `country` |
+| BG-16: BT-81, BT-82, BT-83 | `payment-means_code`, `payment-means_text`, `payment-remittance` |
+| BG-17: BT-84, BT-85, BT-86 | `payment-t_account`: `id`, `name`, `provider_id` |
+| BG-18: BT-87, BT-88 | `payment-card-number`, `payment-card-holder` |
+| BG-19: BT-89, BT-90, BT-91 | `payment-mandate-id`, `payment-mandate-creditor_id`, `payment-mandate-debited_account` |
+| BG-20: BT-92 ... BT-98 | `t_allowance_charge` with `charge = abap_false`: `amount`, `base_amount`, `percent`, `vat_category`, `vat_rate`, `reason`, `reason_code` |
+| BG-21: BT-99 ... BT-105 | `t_allowance_charge` with `charge = abap_true`: the same fields |
+| BG-22: BT-106 ... BT-115 | `totals`: `line_total`, `allowance_total`, `charge_total`, `net_total`, `vat_total`, `vat_total_tax_currency`, `gross_total`, `paid`, `rounding`, `due` |
+| BG-23: BT-116 ... BT-121 | `t_vat`: `taxable_amount`, `tax_amount`, `category`, `rate`, `exemption_reason`, `exemption_code` |
+| BG-24: BT-122, BT-123, BT-124 | `t_attachment`: `id`, `description`, `uri` |
+| BT-125, BT-125-1, BT-125-2 | `t_attachment`: `content`, `mime_code`, `filename` |
+| BG-25: BT-126, BT-127 | `t_line`: `id`, `note` |
+| BT-128, BT-128-1 | `t_line`: `object_id-id`, `object_id-scheme` |
+| BT-129, BT-130, BT-131 | `t_line`: `quantity`, `unit`, `net_amount` |
+| BT-132, BT-133 | `t_line`: `order_line_ref`, `accounting_ref` |
+| BG-26: BT-134, BT-135 | `t_line`: `period_start`, `period_end` |
+| BG-27: BT-136 ... BT-140 | `t_line-t_allowance_charge` with `charge = abap_false`: `amount`, `base_amount`, `percent`, `reason`, `reason_code` |
+| BG-28: BT-141 ... BT-145 | `t_line-t_allowance_charge` with `charge = abap_true`: the same fields |
+| BG-29: BT-146 ... BT-150 | `t_line`: `net_price`, `price_discount`, `gross_price`, `price_base_quantity`, `price_base_unit` |
+| BG-30: BT-151, BT-152 | `t_line`: `vat_category`, `vat_rate` |
+| BG-31: BT-153, BT-154, BT-155, BT-156 | `t_line`: `name`, `description`, `seller_item_id`, `buyer_item_id` |
+| BT-157, BT-157-1 | `t_line`: `standard_id-id`, `standard_id-scheme` |
+| BT-158, BT-158-1, BT-158-2 | `t_line-t_classification`: `id`, `scheme`, `version` |
+| BT-159 | `t_line`: `origin_country` |
+| BG-32: BT-160, BT-161 | `t_line-t_attribute`: `name`, `value` |
+
+There is no BT-4 in the model of the standard. Fields of `ty_s_party` that a role does not
+have (a trading name of the payee, an address of the payee) are not written.
+
 ## What it needs: the context class
 
 The classes reach the system only through a context class and raise one exception - both
@@ -128,6 +217,11 @@ transpiler - not that a system activates it. Say which checks ran.
 
 Choices TODO.md left open, and what was taken.
 
+- **The model (1.1)**: one deep structure, not classes; fields named after what they
+  are, the business term in their ABAP Doc. One party type `ty_s_party` for seller,
+  buyer, payee and tax representative. Allowances and charges in one table each (document,
+  line) with a flag `charge`, as CII carries them. Quantities and unit prices take 6
+  decimals, percentages 2.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant
   called `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
