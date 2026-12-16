@@ -723,6 +723,7 @@ CLASS ltcl_cii DEFINITION FINAL
     METHODS read_expected_file       FOR TESTING.
     METHODS read_other_prefixes      FOR TESTING.
     METHODS read_skips_unknown       FOR TESTING.
+    METHODS read_department          FOR TESTING.
     METHODS read_not_a_number        FOR TESTING.
     METHODS read_wrong_root          FOR TESTING.
     METHODS read_not_well_formed     FOR TESTING.
@@ -983,6 +984,18 @@ CLASS ltcl_cii IMPLEMENTATION.
                                                                                      profile = ls_sample-profile ) )
           msg = ls_sample-name ).
     ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD read_department.
+
+    " a department as the contact point, when there is no person
+    DATA(lv_xml) = replace( val  = ltcl_samples=>expected( `minimal` )
+                            sub  = `<ram:PersonName>Accounts receivable</ram:PersonName>`
+                            with = `<ram:DepartmentName>Accounting</ram:DepartmentName>` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `Accounting`
+                                        act = zabaputil_cl_util_einv_cii=>read( bytes( lv_xml ) )-seller-contact-name ).
 
   ENDMETHOD.
 

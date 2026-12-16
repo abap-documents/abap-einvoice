@@ -1677,6 +1677,11 @@ CLASS zabaputil_cl_util_einv_cii IMPLEMENTATION.
         IF closing = abap_true.
           mr_party->contact-name = lv_value.
         ENDIF.
+      WHEN `DefinedTradeContact/DepartmentName`.
+        " the contact point (BT-41) may be a department; a person's name comes first
+        IF closing = abap_true AND mr_party->contact-name IS INITIAL.
+          mr_party->contact-name = lv_value.
+        ENDIF.
       WHEN `DefinedTradeContact/TelephoneUniversalCommunication/CompleteNumber`.
         IF closing = abap_true.
           mr_party->contact-phone = lv_value.
