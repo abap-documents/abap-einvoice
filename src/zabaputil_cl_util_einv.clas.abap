@@ -29,6 +29,12 @@ CLASS zabaputil_cl_util_einv DEFINITION
         en16931   TYPE string VALUE `EN 16931`,
         "! XRechnung - the German CIUS of EN 16931
         xrechnung TYPE string VALUE `XRECHNUNG`,
+        "! ZUGFeRD / Factur-X MINIMUM - no invoice in the sense of EN 16931, CII only
+        minimum   TYPE string VALUE `MINIMUM`,
+        "! ZUGFeRD / Factur-X BASIC WL - no lines, no invoice in the sense of EN 16931, CII only
+        basic_wl  TYPE string VALUE `BASIC WL`,
+        "! ZUGFeRD / Factur-X BASIC - a subset of EN 16931, CII only
+        basic     TYPE string VALUE `BASIC`,
       END OF profiles.
 
     "! The document types of BT-3 the writers support
@@ -499,7 +505,9 @@ CLASS zabaputil_cl_util_einv DEFINITION
     "! The invoice as XML
     "! @parameter invoice | the invoice
     "! @parameter syntax  | syntaxes-cii or syntaxes-ubl
-    "! @parameter profile | profiles-en16931 or profiles-xrechnung
+    "! @parameter profile | a constant of profiles; MINIMUM, BASIC WL and BASIC in CII only.
+    "!                      MINIMUM, BASIC WL and BASIC leave out what they have no place for -
+    "!                      left_out( ) of zabaputil_cl_util_einv_cii lists it
     "! @parameter result  | the XML, UTF-8
     "! @raising zabaputil_cx_util_einv_error | the syntax, the profile or the document type is not supported
     CLASS-METHODS write
@@ -540,12 +548,12 @@ CLASS zabaputil_cl_util_einv DEFINITION
         VALUE(result) TYPE ty_s_invoice.
 
     "! What is wrong with an e-invoice: the XML is read (CII or UBL), then the rules the
-    "! profile asks for are checked - for EN 16931 those of EN 16931, for XRECHNUNG
-    "! those and the rules of XRechnung. With the findings of reading: an amount with more
-    "! than 2 decimals (BR-DEC). Without a profile it is the one the specification
-    "! identifier (BT-24) of the document names.
+    "! profile asks for are checked - see validate_invoice( ). With the findings of
+    "! reading: an amount with more than 2 decimals (BR-DEC). Without a profile it is the
+    "! one the specification identifier (BT-24) of the document names; EN 16931 for any
+    "! identifier this repository does not write.
     "! @parameter xml     | the XML
-    "! @parameter profile | profiles-en16931 or profiles-xrechnung; empty: as BT-24 says
+    "! @parameter profile | a constant of profiles; empty: as BT-24 says
     "! @parameter result  | the findings, errors and warnings; empty when the invoice breaks no rule
     "! @raising zabaputil_cx_util_einv_error | the XML cannot be read, or the profile is not supported
     CLASS-METHODS validate
@@ -557,10 +565,14 @@ CLASS zabaputil_cl_util_einv DEFINITION
 
     "! What is wrong with an invoice as data: the rules the profile asks for. An empty
     "! specification identifier (BT-24) is taken as the one of the profile, as write( )
-    "! writes it. With XRECHNUNG the rules BR-CL-21 and BR-CL-23 are warnings, as the
-    "! validator configuration of XRechnung grades them.
+    "! writes it. EN16931: the rules of EN 16931. XRECHNUNG: those and the rules of
+    "! XRechnung; BR-CL-21 and BR-CL-23 are warnings, as the validator configuration of
+    "! XRechnung grades them. BASIC: the rules of EN 16931. MINIMUM and
+    "! BASIC WL are no invoices in the sense of EN 16931, its rules are not checked.
+    "! MINIMUM, BASIC WL and BASIC: a warning NOT-IN-PROFILE for each filled field the
+    "! profile has no place for - write( ) leaves it out; the text names its XML path.
     "! @parameter invoice | the invoice
-    "! @parameter profile | profiles-en16931 or profiles-xrechnung
+    "! @parameter profile | a constant of profiles
     "! @parameter result  | the findings, errors and warnings
     "! @raising zabaputil_cx_util_einv_error | the profile is not supported
     CLASS-METHODS validate_invoice
@@ -705,8 +717,13 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
 
     DATA(lv_profile) = CONV string( profile ).
     IF lv_profile IS INITIAL.
-      lv_profile = COND #( WHEN ls_invoice-specification_id CS `xrechnung` THEN profiles-xrechnung
-                           ELSE profiles-en16931 ).
+      lv_profile = SWITCH #( ls_invoice-specification_id
+                             WHEN zabaputil_cl_util_einv_cii=>guideline-minimum  THEN profiles-minimum
+                             WHEN zabaputil_cl_util_einv_cii=>guideline-basic_wl THEN profiles-basic_wl
+                             WHEN zabaputil_cl_util_einv_cii=>guideline-basic    THEN profiles-basic
+                             ELSE COND #( WHEN ls_invoice-specification_id CS `xrechnung`
+                                          THEN profiles-xrechnung
+                                          ELSE profiles-en16931 ) ).
     ENDIF.
     INSERT LINES OF validate_invoice( invoice = ls_invoice
                                       profile = lv_profile ) INTO TABLE result.
@@ -730,11 +747,29 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
           lr_finding->severity = severity-warning.
         ENDLOOP.
         INSERT LINES OF zabaputil_cl_util_einv_rule_de=>check( ls_invoice ) INTO TABLE result.
+      WHEN profiles-basic.
+        result = zabaputil_cl_util_einv_rule=>check( ls_invoice ).
+      WHEN profiles-minimum OR profiles-basic_wl.
+        " no invoice in the sense of EN 16931 - only what the profile leaves out
       WHEN OTHERS.
         RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
           EXPORTING
             val = |Profile { profile } is not supported|.
     ENDCASE.
+
+    " a document type write( ) does not write: BR-CL-01 or the type code say it already
+    TRY.
+        DATA(lt_left_out) = zabaputil_cl_util_einv_cii=>left_out( invoice = ls_invoice
+                                                                 profile = lv_profile ).
+      CATCH zabaputil_cx_util_einv_error.
+        CLEAR lt_left_out.
+    ENDTRY.
+    LOOP AT lt_left_out INTO DATA(lv_path).
+      INSERT VALUE #( rule     = `NOT-IN-PROFILE`
+                      severity = severity-warning
+                      text     = |{ lv_path } has no place in the profile { lv_profile }, it is left out| )
+             INTO TABLE result.
+    ENDLOOP.
 
   ENDMETHOD.
 
@@ -766,7 +801,9 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
   METHOD write.
 
     DATA(lv_profile) = to_upper( profile ).
-    IF lv_profile <> profiles-en16931 AND lv_profile <> profiles-xrechnung.
+    IF     lv_profile <> profiles-en16931 AND lv_profile <> profiles-xrechnung
+       AND lv_profile <> profiles-minimum AND lv_profile <> profiles-basic_wl
+       AND lv_profile <> profiles-basic.
       RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
         EXPORTING
           val = |Profile { profile } is not supported|.

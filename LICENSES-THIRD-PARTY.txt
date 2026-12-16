@@ -14,6 +14,12 @@ validation artefacts of EN 16931 (EUPL 1.2) by .github/scripts/code-lists.mjs;
 only the code values are taken - no rule and no text of those files is in
 this repository (see AGENTS.md, "The code lists").
 
+The element paths in zabaputil_cl_util_einv_cii=>allowed_paths( ) - which
+elements the ZUGFeRD / Factur-X profiles MINIMUM, BASIC WL and BASIC carry -
+are read from the Factur-X schemas that mustangproject (Apache 2.0) ships, by
+.github/scripts/profiles.mjs; only the names of the elements are taken, no
+file and no text of the schemas is in this repository (see AGENTS.md).
+
 Nothing here is loaded at run time: the classes under src/ are all there is.
 
 ============================================================================

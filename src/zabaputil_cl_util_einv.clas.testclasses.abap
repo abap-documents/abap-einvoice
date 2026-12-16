@@ -26,6 +26,7 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS validate_profiles          FOR TESTING.
     METHODS validate_decimals          FOR TESTING.
     METHODS validate_invoice_profiles  FOR TESTING.
+    METHODS validate_zugferd_subsets   FOR TESTING.
 
     "! An invoice XRechnung accepts
     CLASS-METHODS xrechnung_invoice
@@ -299,7 +300,12 @@ CLASS ltcl_einv IMPLEMENTATION.
   METHOD write_unknown_profile.
 
     cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-cii
-                                              profile = `EXTENDED` ) ).
+                                              profile = `NONE` ) ).
+    " the profiles of ZUGFeRD: CII only
+    cl_abap_unit_assert=>assert_false( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-cii
+                                               profile = zabaputil_cl_util_einv=>profiles-basic ) ).
+    cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
+                                              profile = zabaputil_cl_util_einv=>profiles-minimum ) ).
     cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
                                               profile = `NONE` ) ).
     cl_abap_unit_assert=>assert_false( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-cii
@@ -650,6 +656,37 @@ CLASS ltcl_einv IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD validate_zugferd_subsets.
+
+    DATA(ls_invoice) = xrechnung_invoice( ).
+
+    " MINIMUM: no lines - each a warning, once; no rule of EN 16931
+    DATA(lt_finding) = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
+                                                                 profile = zabaputil_cl_util_einv=>profiles-minimum ).
+    cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_finding[ severity = zabaputil_cl_util_einv=>severity-error ] ) ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists(
+        lt_finding[ rule = `NOT-IN-PROFILE`
+                    text = `SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem has no place in the profile MINIMUM, it is left out` ] ) ) ).
+
+    " the file read: BT-24 names the profile, the rules of EN 16931 are not checked - BR-16 would ask for a line
+    DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+                                                  profile = zabaputil_cl_util_einv=>profiles-minimum ).
+    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv=>validate( lv_xml ) ).
+    lt_finding = zabaputil_cl_util_einv=>validate( xml     = lv_xml
+                                                   profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-16` ] ) ) ).
+
+    " BASIC WL: no lines either; BASIC: the rules of EN 16931
+    lt_finding = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
+                                                           profile = zabaputil_cl_util_einv=>profiles-basic_wl ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `NOT-IN-PROFILE` ] ) ) ).
+    CLEAR ls_invoice-currency.
+    lt_finding = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
+                                                           profile = zabaputil_cl_util_einv=>profiles-basic ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-05` ] ) ) ).
+
+  ENDMETHOD.
+
   METHOD validate_invoice_profiles.
 
     DATA(ls_invoice) = xrechnung_invoice( ).
@@ -669,7 +706,7 @@ CLASS ltcl_einv IMPLEMENTATION.
 
     TRY.
         zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
-                                                  profile = `BASIC` ).
+                                                  profile = `NONE` ).
         cl_abap_unit_assert=>fail( `an unknown profile raises` ).
       CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
     ENDTRY.

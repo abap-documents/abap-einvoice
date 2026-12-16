@@ -204,7 +204,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 7 - The other profiles of ZUGFeRD
 
-- [ ] **7.1 `BASIC`, `BASIC WL`, `MINIMUM`.** Each is a subset: the writer leaves out what the
+- [x] **7.1 `BASIC`, `BASIC WL`, `MINIMUM`.** Each is a subset: the writer leaves out what the
   profile has no place for; `validate( )` reports a filled field that the profile does not
   carry as a warning.
 - [ ] **7.2 `EXTENDED`.** The fields beyond EN 16931 that the profile adds - decide which of

@@ -21,6 +21,10 @@
  * script. Beside the files it writes samples.json: the name, the profile and
  * the syntax of each file, for the workflow.
  *
+ * The samples of the profiles of ZUGFeRD (ltcl_samples=>zugferd( )) are CII
+ * only and go into the subfolder zugferd/, as <name>.xml: the KoSIT validator
+ * has no scenario for them, Mustang validates them.
+ *
  *   node .github/scripts/einvoice-validate.mjs <folder>
  *
  * The workflow einvoice_validate.yaml hands the files to the KoSIT validator
@@ -66,6 +70,16 @@ for (const row of (await samples.samples()).array()) {
     list.push({ file, profile, syntax });
     console.log(`einvoice-validate: ${file} (${syntax}, ${profile})`);
   }
+}
+const zugferd = path.join(folder, 'zugferd');
+fs.mkdirSync(zugferd, { recursive: true });
+for (const row of (await samples.zugferd()).array()) {
+  const sample = row.get();
+  const file = `zugferd/${sample.name.get()}.xml`;
+  const xml = await einv.write({ invoice: sample.invoice, syntax: str('CII'), profile: sample.profile });
+  fs.writeFileSync(path.join(folder, file), Buffer.from(xml.get(), 'hex'));
+  list.push({ file, profile: sample.profile.get(), syntax: 'CII' });
+  console.log(`einvoice-validate: ${file} (CII, ${sample.profile.get()})`);
 }
 fs.writeFileSync(path.join(folder, 'samples.json'), `${JSON.stringify(list, null, 2)}\n`);
 console.log(`einvoice-validate: ${list.length} files in ${folder}`);

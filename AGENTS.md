@@ -383,6 +383,24 @@ transpiler - not that a system activates it. Say which checks ran.
 
 Choices TODO.md left open, and what was taken.
 
+- **The subsets of ZUGFeRD (7.1)**: `MINIMUM`, `BASIC WL` and `BASIC` are written by the
+  CII writer of EN 16931; it leaves out every element (with its content) whose path below
+  the root is not in the schema of the profile. The paths are generated into
+  `zabaputil_cl_util_einv_cii=>allowed_paths( )` by `.github/scripts/profiles.mjs` from the
+  Factur-X schemas Mustang ships - never change the block by hand; to move it, set `COMMIT`
+  in the script to a newer commit of mustangproject and run
+  `node .github/scripts/profiles.mjs <checkout of mustangproject>`. A path the schema has
+  but the profile marks as not used (Mustang warns about it) is in the list `UNUSED` of the
+  script. An element written empty is written as `<name/>` - the delivery of `MINIMUM` has
+  no content. `left_out( )` lists the paths left out; a zero amount the writer puts where
+  EN 16931 asks for one is no field filled and is not listed. `validate_invoice( )`: for
+  `BASIC` the rules of EN 16931; `MINIMUM` and `BASIC WL` are no invoices in the sense of
+  EN 16931 (no lines), so only the warnings `NOT-IN-PROFILE` - the rules of their own
+  schematron are not translated (Mustang checks them in the workflow). These profiles are
+  CII only: UBL raises. Their samples are `ltcl_samples=>zugferd( )`; the workflow writes
+  them into `zugferd/` and only Mustang validates them, the KoSIT configuration has no
+  scenario for them.
+
 - **The model (1.1)**: one deep structure, not classes; fields named after what they
   are, the business term in their ABAP Doc. One party type `ty_s_party` for seller,
   buyer, payee and tax representative. Allowances and charges in one table each (document,
@@ -511,6 +529,13 @@ Choices TODO.md left open, and what was taken.
   `urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0` - the properties
   `cen.spec.id` and `xrechnung.spec.id` of `build.xml` of the XRechnung validator
   configuration `v2026-08-31`, which its scenarios match.
+- **Specification identifiers of ZUGFeRD / Factur-X**: `urn:factur-x.eu:1p0:minimum`,
+  `urn:factur-x.eu:1p0:basicwl` and
+  `urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic` - `Profiles.java` of
+  mustangproject at commit `dfc7d46887b19f1f67af136f91e97e72150c8cf4`
+  (`library/src/main/java/org/mustangproject/ZUGFeRD/Profiles.java`). The element paths of
+  each profile: the schemas `validator/src/main/resources/schema/ZF_260/<profile>` of the
+  same commit.
 - **Business process (BT-23)** `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`: the value of
   every XRechnung test instance `v2026-08-31` that carries one.
 - **UBL namespaces** (`Invoice-2`, `CreditNote-2`, `CommonAggregateComponents-2`,

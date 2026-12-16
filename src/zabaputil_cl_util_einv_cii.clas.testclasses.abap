@@ -21,6 +21,12 @@ CLASS ltcl_samples DEFINITION FINAL
       RETURNING
         VALUE(result) TYPE ty_t_sample.
 
+    "! The samples of the profiles of ZUGFeRD that are a subset of EN 16931, CII only -
+    "! written, they hold less than the invoice
+    CLASS-METHODS zugferd
+      RETURNING
+        VALUE(result) TYPE ty_t_sample.
+
     "! The fields XRechnung asks for and one line - the smallest invoice it accepts
     CLASS-METHODS minimal
       RETURNING
@@ -91,6 +97,22 @@ CLASS ltcl_samples IMPLEMENTATION.
     INSERT VALUE #( name    = `xrechnung-calculated`
                     profile = zabaputil_cl_util_einv=>profiles-xrechnung
                     invoice = zabaputil_cl_util_einv=>calculate( ls_invoice ) ) INTO TABLE result.
+
+  ENDMETHOD.
+
+  METHOD zugferd.
+
+    " the invoice with three VAT rates in each: what the profile has no place for is left out
+    DATA(ls_invoice) = vat_rates( ).
+    ls_invoice-number = `RE-2027-0011`.
+    INSERT VALUE #( name = `minimum` profile = zabaputil_cl_util_einv=>profiles-minimum invoice = ls_invoice )
+           INTO TABLE result.
+    ls_invoice-number = `RE-2027-0012`.
+    INSERT VALUE #( name = `basic-wl` profile = zabaputil_cl_util_einv=>profiles-basic_wl invoice = ls_invoice )
+           INTO TABLE result.
+    ls_invoice-number = `RE-2027-0013`.
+    INSERT VALUE #( name = `basic` profile = zabaputil_cl_util_einv=>profiles-basic invoice = ls_invoice )
+           INTO TABLE result.
 
   ENDMETHOD.
 
@@ -720,6 +742,8 @@ CLASS ltcl_cii DEFINITION FINAL
     METHODS write_unknown_profile    FOR TESTING.
     METHODS write_unknown_type_code  FOR TESTING.
     METHODS guideline_id             FOR TESTING.
+    METHODS write_zugferd_subsets    FOR TESTING.
+    METHODS left_out                 FOR TESTING.
     METHODS read_expected_file       FOR TESTING.
     METHODS read_other_prefixes      FOR TESTING.
     METHODS read_skips_unknown       FOR TESTING.
@@ -855,6 +879,64 @@ CLASS ltcl_cii IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
         exp = `urn:cen.eu:en16931:2017`
         act = zabaputil_cl_util_einv_cii=>guideline_id( `en 16931` ) ).
+
+  ENDMETHOD.
+
+  METHOD write_zugferd_subsets.
+
+    LOOP AT ltcl_samples=>zugferd( ) INTO DATA(ls_sample).
+      DATA(lv_xml) = xml( invoice = ls_sample-invoice
+                          profile = ls_sample-profile ).
+      DATA(ls_read) = zabaputil_cl_util_einv_cii=>read( bytes( lv_xml ) ).
+      cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_cii=>guideline_id( ls_sample-profile )
+                                          act = ls_read-specification_id
+                                          msg = ls_sample-name ).
+      " what every profile carries: the number, the seller, the totals
+      cl_abap_unit_assert=>assert_equals( exp = ls_sample-invoice-number
+                                          act = ls_read-number ).
+      cl_abap_unit_assert=>assert_equals( exp = ls_sample-invoice-seller-name
+                                          act = ls_read-seller-name ).
+      cl_abap_unit_assert=>assert_equals( exp = ls_sample-invoice-totals-due
+                                          act = ls_read-totals-due ).
+      " a line in BASIC only
+      cl_abap_unit_assert=>assert_equals( exp = xsdbool( ls_sample-profile = zabaputil_cl_util_einv=>profiles-basic )
+                                          act = xsdbool( ls_read-t_line IS NOT INITIAL )
+                                          msg = ls_sample-name ).
+      " nothing written empty but the delivery of MINIMUM, which has no content
+      cl_abap_unit_assert=>assert_char_np( act = lv_xml
+                                           exp = `*<ram:SpecifiedTradeSettlementHeaderMonetarySummation/>*` ).
+    ENDLOOP.
+
+    cl_abap_unit_assert=>assert_char_cp( act = xml( invoice = ltcl_samples=>vat_rates( )
+                                                    profile = zabaputil_cl_util_einv=>profiles-minimum )
+                                         exp = `*<ram:ApplicableHeaderTradeDelivery/>*` ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `urn:factur-x.eu:1p0:basicwl`
+        act = zabaputil_cl_util_einv_cii=>guideline_id( zabaputil_cl_util_einv=>profiles-basic_wl ) ).
+
+  ENDMETHOD.
+
+  METHOD left_out.
+
+    DATA(ls_invoice) = ltcl_samples=>vat_rates( ).
+
+    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_cii=>left_out(
+                                             invoice = ls_invoice
+                                             profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+    DATA(lt_path) = zabaputil_cl_util_einv_cii=>left_out( invoice = ls_invoice
+                                                          profile = zabaputil_cl_util_einv=>profiles-minimum ).
+    " each path once, an element with its content as one
+    cl_abap_unit_assert=>assert_equals(
+        exp = 1
+        act = REDUCE i( INIT n = 0
+                        FOR lv_path IN lt_path
+                        WHERE ( table_line = `SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem` )
+                        NEXT n = n + 1 ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( line_exists(
+        lt_path[ table_line = `SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/AssociatedDocumentLineDocument` ] ) ) ).
+    " the buyer's address: in the schema of MINIMUM, but not used
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists(
+        lt_path[ table_line = `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/BuyerTradeParty/PostalTradeAddress` ] ) ) ).
 
   ENDMETHOD.
 
