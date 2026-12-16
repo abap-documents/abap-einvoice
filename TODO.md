@@ -186,6 +186,10 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
      `BR-O-*`, and the remaining categories).
 
   *Done when:* every rule has a test with an invoice that breaks it and one that does not.
+  Rules the model cannot break (the presence of a number, the decimals of an amount, a
+  period without dates) have no method; the readers check the decimals (BR-DEC) when they
+  read XML. The rule identifiers are those of the CEN validation artefacts - the categories
+  L and M are BR-AF and BR-AG there. AGENTS.md lists all of this.
 - [x] **6.2 `zabaputil_cl_util_einv_rule_de=>check( invoice )`**: the rules of XRechnung
   (`BR-DE-*` and the ones that follow them), with errors and warnings as that specification
   says.
