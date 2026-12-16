@@ -324,6 +324,17 @@ Choices TODO.md left open, and what was taken.
   allowance, written whenever there is a gross price. The UBL unit tests assert parts of
   the XML and the round trip (5.2); there are no expected files for UBL - the reference
   validators check the files of 3.1 in both syntaxes (5.3).
+- **Reading UBL (5.2)**: as reading CII - local names along the path below the root
+  `Invoice` or `CreditNote`, unknown elements into `skipped( )`. Read as the writer
+  writes: a `#code#text` note is split into BT-21 and BT-22; the order identifier `NA` is
+  read as no BT-13; an additional document reference without type code (or 916) is an
+  attachment, of type 130 BT-18, of type 50 BT-11, any other is skipped; a
+  `PartyIdentification` of the scheme `SEPA` is BT-90; `PartyName` is the trading name of
+  seller and buyer and the name of payee and tax representative; a `PartyTaxScheme` of the
+  scheme `VAT` is the VAT identifier, of any other the tax registration identifier
+  (BT-32); the codes of BT-8 are turned into those of CII; the card network is dropped.
+  Under the transpiler a very large document is slow (the 25 MB invoice of 26,000 lines of
+  the ZUGFeRD corpus takes minutes); on a system the sXML reader does the work.
 - **The round trip (4.3)**: compared field by field after `read( )`, initial values
   left out; BT-24 is not compared (the writer writes that of its profile), nor a BT-23 the
   first file did not have (XRECHNUNG adds it). The profile to write in: XRECHNUNG when BT-24

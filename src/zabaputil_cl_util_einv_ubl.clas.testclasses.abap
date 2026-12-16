@@ -9,6 +9,21 @@ CLASS ltcl_ubl DEFINITION FINAL
     METHODS write_zugferd_profile   FOR TESTING.
     METHODS write_unknown_type_code FOR TESTING.
     METHODS tax_point_codes         FOR TESTING.
+    METHODS round_trip_invoice      FOR TESTING.
+    METHODS round_trip_credit_note  FOR TESTING.
+    METHODS read_other_prefixes     FOR TESTING.
+    METHODS read_skips_unknown      FOR TESTING.
+    METHODS read_wrong_root         FOR TESTING.
+
+    "! An invoice with every field of the model filled
+    CLASS-METHODS full
+      RETURNING
+        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+
+    "! The invoice, written in UBL and read, against what was written
+    CLASS-METHODS assert_round_trip
+      IMPORTING
+        invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice.
 
     "! An invoice XRechnung accepts: the fields it asks for and one line
     CLASS-METHODS minimal
@@ -194,6 +209,198 @@ CLASS ltcl_ubl IMPLEMENTATION.
                                         act = zabaputil_cl_util_einv_ubl=>tax_point_code_cii( `432` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `X`
                                         act = zabaputil_cl_util_einv_ubl=>tax_point_code_cii( `X` ) ).
+
+  ENDMETHOD.
+
+  METHOD full.
+
+
+    result = VALUE #(
+      number               = `RE-2027-0001`
+      issue_date           = `20270115`
+      type_code            = `380`
+      currency             = `EUR`
+      tax_currency         = `EUR`
+      tax_point_date       = `20270115`
+      tax_point_code       = `5`
+      due_date             = `20270214`
+      buyer_reference      = `04011000-12345-34`
+      project_ref          = `PRJ-7`
+      contract_ref         = `CON-2026-17`
+      order_ref            = `PO-4711`
+      sales_order_ref      = `SO-0815`
+      receiving_advice_ref = `RA-1`
+      despatch_advice_ref  = `DA-1`
+      tender_ref           = `LOT-3`
+      object_id            = VALUE #( id = `OBJ-9` scheme = `AAA` )
+      accounting_ref       = `4711-0001`
+      t_note               = VALUE #( ( subject_code = `AAI` text = `Thank you for your order.` )
+                                      ( subject_code = `REG` text = `ACME GmbH, Example Street 1` ) )
+      business_process     = `urn:fdc:example.com:process:01`
+      t_preceding          = VALUE #( ( number = `RE-2026-0099` issue_date = `20261201` ) )
+      seller               = VALUE #(
+        name               = `ACME GmbH`
+        trading_name       = `ACME`
+        t_id               = VALUE #( ( id = `4000001123452` scheme = `0088` ) )
+        legal_id           = VALUE #( id = `HRB 12345` )
+        vat_id             = `DE123456789`
+        tax_id             = `201/113/40209`
+        legal_info         = `Managing director: Example Person`
+        electronic_address = VALUE #( id = `invoice@acme.example` scheme = `EM` )
+        address            = VALUE #( line1 = `Example Street 1` line2 = `Building B` line3 = `Floor 3`
+                                      city = `Berlin` post_code = `10115` subdivision = `BE` country = `DE` )
+        contact            = VALUE #( name = `Accounts receivable` phone = `+49 30 1234567`
+                                      email = `ar@acme.example` ) )
+      buyer                = VALUE #(
+        name               = `Example AG`
+        trading_name       = `Example`
+        t_id               = VALUE #( ( id = `B-100` ) )
+        legal_id           = VALUE #( id = `HRB 54321` scheme = `0002` )
+        vat_id             = `DE987654321`
+        electronic_address = VALUE #( id = `invoices@example.example` scheme = `EM` )
+        address            = VALUE #( line1 = `Sample Road 2` city = `Hamburg` post_code = `20095` country = `DE` )
+        contact            = VALUE #( name = `Purchasing` phone = `+49 40 7654321` email = `buy@example.example` ) )
+      payee                = VALUE #(
+        name               = `Example Factoring GmbH`
+        t_id               = VALUE #( ( id = `P-1` ) )
+        legal_id           = VALUE #( id = `HRB 999` ) )
+      tax_representative   = VALUE #(
+        name               = `Example Tax Representative`
+        vat_id             = `DE111111111`
+        address            = VALUE #( line1 = `Tax Lane 3` city = `Munich` post_code = `80331` country = `DE` ) )
+      delivery             = VALUE #(
+        party_name         = `Example AG, warehouse`
+        location_id        = VALUE #( id = `4000001987658` scheme = `0088` )
+        date               = `20270110`
+        address            = VALUE #( line1 = `Dock 4` city = `Hamburg` post_code = `20097` country = `DE` ) )
+      period_start         = `20270101`
+      period_end           = `20270131`
+      payment              = VALUE #(
+        means_code         = `58`
+        means_text         = `SEPA credit transfer`
+        remittance         = `RE-2027-0001`
+        t_account          = VALUE #( ( id = `DE02120300000000202051` name = `ACME GmbH` provider_id = `BYLADEM1001` ) )
+        card               = VALUE #( number = `1234` holder = `Example Person` )
+        mandate            = VALUE #( id = `MANDATE-1` creditor_id = `DE98ZZZ09999999999`
+                                      debited_account = `DE02500105170137075030` )
+        terms              = `30 days net` )
+      t_allowance_charge   = VALUE #( ( charge = abap_false amount = `10.00` base_amount = `1200.00` percent = 1
+                                        vat_category = `S` vat_rate = 19 reason = `Discount` reason_code = `95` )
+                                      ( charge = abap_true amount = `20.00` vat_category = `S` vat_rate = 19
+                                        reason = `Freight` reason_code = `FC` ) )
+      totals               = VALUE #( line_total = `1200.00` allowance_total = `10.00` charge_total = `20.00`
+                                      net_total = `1210.00` vat_total = `229.90` vat_total_tax_currency = `229.90`
+                                      gross_total = `1439.90` paid = `0.00` rounding = `0.00` due = `1439.90` )
+      t_vat                = VALUE #( ( taxable_amount = `1210.00` tax_amount = `229.90` category = `S` rate = 19 ) )
+      t_attachment         = VALUE #( ( id = `TS-1` description = `Timesheet` uri = `https://acme.example/ts/1`
+                                        content = `25504446` mime_code = `application/pdf` filename = `ts.pdf` ) )
+      t_line               = VALUE #( (
+        id                  = `1`
+        note                = `Spare part`
+        object_id           = VALUE #( id = `OBJ-L1` scheme = `AAA` )
+        quantity            = 12
+        unit                = `C62`
+        net_amount          = `1200.00`
+        order_line_ref      = `10`
+        accounting_ref      = `4711-0002`
+        period_start        = `20270101`
+        period_end          = `20270131`
+        t_allowance_charge  = VALUE #( ( charge = abap_false amount = `0.00` base_amount = `1200.00` percent = 0
+                                         reason = `None` reason_code = `95` ) )
+        net_price           = `100.00`
+        price_discount      = `5.00`
+        gross_price         = `105.00`
+        price_base_quantity = 1
+        price_base_unit     = `C62`
+        vat_category        = `S`
+        vat_rate            = 19
+        name                = `Pump`
+        description         = `Centrifugal pump`
+        seller_item_id      = `P-100`
+        buyer_item_id       = `B-200`
+        standard_id         = VALUE #( id = `4012345000009` scheme = `0160` )
+        t_classification    = VALUE #( ( id = `42121500` scheme = `MP` version = `25` ) )
+        origin_country      = `DE`
+        t_attribute         = VALUE #( ( name = `Colour` value = `Blue` ) ) ) ) ).
+
+
+  ENDMETHOD.
+
+  METHOD assert_round_trip.
+
+    DATA(ls_read) = zabaputil_cl_util_einv_ubl=>read( zabaputil_cl_util_einv_ubl=>write(
+                                                          invoice = invoice
+                                                          profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+
+    " what the writer adds or leaves out: BT-24 of the profile; BT-111 is written only
+    " when the VAT accounting currency differs from the invoice currency
+    DATA(ls_expected) = invoice.
+    ls_expected-specification_id = zabaputil_cl_util_einv_cii=>guideline-en16931.
+    CLEAR ls_expected-totals-vat_total_tax_currency.
+    cl_abap_unit_assert=>assert_equals( exp = ls_expected
+                                        act = ls_read ).
+    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_ubl=>skipped( ) ).
+
+  ENDMETHOD.
+
+  METHOD round_trip_invoice.
+
+    assert_round_trip( full( ) ).
+    assert_round_trip( minimal( ) ).
+
+  ENDMETHOD.
+
+  METHOD round_trip_credit_note.
+
+    DATA(ls_invoice) = full( ).
+    ls_invoice-type_code = zabaputil_cl_util_einv=>type_codes-credit_note.
+    ls_invoice-t_preceding = VALUE #( ( number = `RE-2026-0099` issue_date = `20261201` )
+                                      ( number = `RE-2026-0100` issue_date = `20261202` ) ).
+
+    assert_round_trip( ls_invoice ).
+
+  ENDMETHOD.
+
+  METHOD read_other_prefixes.
+
+    DATA(lv_xml) = xml( minimal( ) ).
+    DATA(lv_other) = lv_xml.
+    lv_other = replace( val = lv_other sub = `xmlns:cac=` with = `xmlns:a=` occ = 0 ).
+    lv_other = replace( val = lv_other sub = `cac:` with = `a:` occ = 0 ).
+    lv_other = replace( val = lv_other sub = `xmlns:cbc=` with = `xmlns:b=` occ = 0 ).
+    lv_other = replace( val = lv_other sub = `cbc:` with = `b:` occ = 0 ).
+    lv_other = replace( val = lv_other sub = `<Invoice xmlns=` with = `<inv:Invoice xmlns:inv=` occ = 0 ).
+    lv_other = replace( val = lv_other sub = `</Invoice>` with = `</inv:Invoice>` occ = 0 ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = zabaputil_cl_util_einv_ubl=>read( zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( lv_xml ) )
+        act = zabaputil_cl_util_einv_ubl=>read( zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( lv_other ) ) ).
+
+  ENDMETHOD.
+
+  METHOD read_skips_unknown.
+
+    DATA(lv_xml) = replace( val  = xml( minimal( ) )
+                            sub  = `<cbc:BuyerReference>`
+                            with = `<cbc:LineCountNumeric>1</cbc:LineCountNumeric><cbc:BuyerReference>` ).
+
+    DATA(ls_invoice) = zabaputil_cl_util_einv_ubl=>read( zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( `/Invoice/LineCountNumeric` ) )
+                                        act = zabaputil_cl_util_einv_ubl=>skipped( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `04011000-12345-34`
+                                        act = ls_invoice-buyer_reference ).
+
+  ENDMETHOD.
+
+  METHOD read_wrong_root.
+
+    TRY.
+        zabaputil_cl_util_einv_ubl=>read( zabaputil_cl_util_einv_context=>conv_get_xstring_by_string(
+                                              `<Order><ID>1</ID></Order>` ) ).
+        cl_abap_unit_assert=>fail( `a root other than Invoice or CreditNote raises` ).
+      CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+    ENDTRY.
 
   ENDMETHOD.
 

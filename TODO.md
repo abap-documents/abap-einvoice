@@ -169,7 +169,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   invoice, `CreditNote` for a credit note, with their namespaces, customization and profile
   identifier. Only the profiles that exist in UBL: `EN 16931` and `XRECHNUNG`; the profiles of
   ZUGFeRD raise.
-- [ ] **5.2 `zabaputil_cl_util_einv_ubl=>read( xml )`.**
+- [x] **5.2 `zabaputil_cl_util_einv_ubl=>read( xml )`.**
 - [ ] **5.3 Both ways.** The files of 3.1 are written in UBL too and validated by 3.2. An
   invoice written as CII and read, and the same written as UBL and read, give the same data.
 
