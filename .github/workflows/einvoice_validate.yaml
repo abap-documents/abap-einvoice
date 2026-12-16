@@ -1,0 +1,132 @@
+name: einvoice_validate
+
+# The XML the classes write, checked by the reference validators: the KoSIT
+# validator with the configuration of XRechnung (the XML schema of CII D16B,
+# the Schematron of EN 16931 and of XRechnung) and Mustang. The unit tests
+# compare the XML with expected files; this is what an e-invoice portal would
+# say. A file the validators accept is valid for them - no assurance that an
+# invoice meets the law.
+#
+# .github/scripts/einvoice-validate.mjs writes the files. Any error of either
+# validator fails the workflow. Every run also hands both validators two files
+# broken on purpose (one against the schema, one against a business rule) and
+# fails unless both reject them - the checks below cannot pass by accident.
+# The files and the reports are uploaded as the artifact einvoice-validate.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: einvoice_validate-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # the KoSIT validator, standalone, from Maven Central
+  KOSIT_VERSION: '1.6.3'
+  KOSIT_SHA256: '799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9'
+  # the validator configuration for XRechnung 3.0.2, release 2026-08-31 - the
+  # download its release on projekte.kosit.org links to
+  XRECHNUNG_CONFIG_URL: 'https://projekte.kosit.org/api/v4/projects/356/packages/maven/de/xeinkauf/xrechnung-3.0.2-validator-configuration/2026-08-31/xrechnung-3.0.2-validator-configuration-2026-08-31.zip'
+  XRECHNUNG_CONFIG_SHA256: '2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8'
+  # Mustang-CLI from Maven Central
+  MUSTANG_VERSION: '2.27.0'
+  MUSTANG_SHA256: 'b1e6b4acc5ff0ea9458d3c57f21291f2614560a10e9ac9bb47df826b5b7641b0'
+
+jobs:
+  einvoice_validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: '22'
+    - run: npm ci
+    - run: npm run auto_transpile
+
+    - name: The files
+      run: node .github/scripts/einvoice-validate.mjs "$RUNNER_TEMP/einvoice/xml"
+
+    - name: The validators, pinned
+      run: |
+        tools="$RUNNER_TEMP/tools"
+        mkdir -p "$tools/xrechnung"
+        curl -sSfL -o "$tools/kosit.jar" "https://repo1.maven.org/maven2/org/kosit/validator/$KOSIT_VERSION/validator-$KOSIT_VERSION-standalone.jar"
+        echo "$KOSIT_SHA256  $tools/kosit.jar" | sha256sum -c -
+        curl -sSfL -o "$tools/xrechnung.zip" "$XRECHNUNG_CONFIG_URL"
+        echo "$XRECHNUNG_CONFIG_SHA256  $tools/xrechnung.zip" | sha256sum -c -
+        unzip -q "$tools/xrechnung.zip" -d "$tools/xrechnung"
+        curl -sSfL -o "$tools/mustang.jar" "https://repo1.maven.org/maven2/org/mustangproject/Mustang-CLI/$MUSTANG_VERSION/Mustang-CLI-$MUSTANG_VERSION.jar"
+        echo "$MUSTANG_SHA256  $tools/mustang.jar" | sha256sum -c -
+        java -version
+
+    - name: Files broken on purpose
+      run: |
+        broken="$RUNNER_TEMP/einvoice/broken"
+        mkdir -p "$broken"
+        xml="$RUNNER_TEMP/einvoice/xml/minimal.xml"
+        # no invoice number (BT-1): against the schema
+        sed '0,/<ram:ID>RE-2027-0001<\/ram:ID>/{//d}' "$xml" > "$broken/no-number.xml"
+        # an amount due that is not the total less the paid amount (BR-CO-16)
+        sed 's|<ram:DuePayableAmount>1428.00<|<ram:DuePayableAmount>1428.01<|' "$xml" > "$broken/wrong-due.xml"
+        # a negated command does not stop a bash -e script: test, then fail
+        for f in no-number wrong-due; do
+          if cmp -s "$xml" "$broken/$f.xml"; then echo "::error::$f.xml is not broken"; exit 1; fi
+        done
+
+    - name: KoSIT validator - XRechnung configuration
+      run: |
+        set -o pipefail
+        tools="$RUNNER_TEMP/tools"
+        kosit() {
+          java -jar "$tools/kosit.jar" -s "$tools/xrechnung/scenarios.xml" -r "$tools/xrechnung" \
+            -o "$1/kosit" "$1"/*.xml 2>&1 | tee "$1/kosit/kosit.log"
+        }
+        dir="$RUNNER_TEMP/einvoice/xml"
+        mkdir -p "$dir/kosit"
+        kosit "$dir"
+        count=$(ls "$dir"/*.xml | wc -l)
+        test "$(grep -c 'ACCEPTABLE' "$dir/kosit/kosit.log")" -eq "$count"
+        if grep -l '<rep:message[^>]*level="error"' "$dir"/kosit/*-report.xml; then
+          echo "::error::the KoSIT validator reports an error"; exit 1
+        fi
+        # the broken files: every one rejected
+        dir="$RUNNER_TEMP/einvoice/broken"
+        mkdir -p "$dir/kosit"
+        if kosit "$dir"; then echo "::error::the KoSIT validator accepted a broken file"; exit 1; fi
+        test "$(grep -c 'REJECT' "$dir/kosit/kosit.log")" -eq "$(ls "$dir"/*.xml | wc -l)"
+
+    - name: Mustang
+      run: |
+        tools="$RUNNER_TEMP/tools"
+        # the report of a file into mustang/ beside it
+        report() { echo "$(dirname "$1")/mustang/$(basename "$1")"; }
+        mustang() {
+          mkdir -p "$(dirname "$1")/mustang"
+          java -jar "$tools/mustang.jar" --no-notices --action validate --source "$1" > "$(report "$1")" 2>/dev/null
+        }
+        for xml in "$RUNNER_TEMP"/einvoice/xml/*.xml; do
+          echo "== $xml"
+          if ! mustang "$xml" \
+             || ! grep -q '<summary status="valid"/>' "$(report "$xml")" \
+             || grep -q '<summary status="invalid"/>\|<error' "$(report "$xml")"; then
+            cat "$(report "$xml")"; echo "::error::Mustang finds $xml invalid"; exit 1
+          fi
+        done
+        # the broken files: every one invalid
+        for xml in "$RUNNER_TEMP"/einvoice/broken/*.xml; do
+          echo "== $xml (broken on purpose)"
+          if mustang "$xml"; then echo "::error::Mustang accepted $xml"; exit 1; fi
+          grep -q '<summary status="invalid"/>' "$(report "$xml")"
+        done
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with:
+        name: einvoice-validate
+        path: ${{ runner.temp }}/einvoice

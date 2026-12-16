@@ -134,7 +134,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 - [x] **3.1 `.github/scripts/einvoice-validate.mjs`** writes XML files with the transpiled
   classes - the invoices of the unit tests and at least one per profile and document type -
   into a folder.
-- [ ] **3.2 Workflow `einvoice_validate.yaml`.** Downloads the KoSIT validator with the
+- [x] **3.2 Workflow `einvoice_validate.yaml`.** Downloads the KoSIT validator with the
   configuration of XRechnung and Mustang-CLI, each at a pinned version with its sha256, and
   validates every file of 3.1. Any error fails the workflow; the report is uploaded as an
   artifact.

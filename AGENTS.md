@@ -223,6 +223,15 @@ twice (`test_unit`: as `main` ships and after the downport, linted at v702) and 
 `auto_downport` pushes the downport to the branch `702` on every push to `main`, `ABAP_702`
 lints it. Every action is pinned to a commit sha with the tag as a comment.
 
+`einvoice_validate` (pull request and push to `main`) writes the files of
+`einvoice-validate.mjs` and hands them to the reference validators, each pinned with its
+sha256: the KoSIT validator 1.6.3 (Maven Central) with the validator configuration for
+XRechnung 3.0.2, release 2026-08-31 (the zip its release on projekte.kosit.org links to),
+and Mustang-CLI 2.27.0 (Maven Central). Any error of either fails it. Every run also gives
+both two files broken on purpose and fails unless both reject them. Files and reports are
+the artifact `einvoice-validate`. To move a validator: change version, URL and sha256 in
+the `env` of the workflow together, and say so in the change.
+
 What runs without an SAP system proves that the code parses, lints and runs under the
 transpiler - not that a system activates it. Say which checks ran.
 
@@ -286,6 +295,12 @@ Choices TODO.md left open, and what was taken.
   quantity, calculated with 10 decimals before it is rounded. The tax amount of a VAT
   breakdown row is its taxable amount times its rate, rounded; it is zero for the
   categories E, Z, AE, K, G and O.
+- **The workflow (3.2)**: the KoSIT validator checks both profiles - its XRechnung
+  configuration has a scenario `EN16931 (CII)` besides the XRechnung ones. The XRechnung
+  configuration is downloaded from KoSIT's own package registry (projekte.kosit.org), the
+  download its release there links to; the sha256 was taken from that download, as KoSIT
+  publishes none. The check for "broken on purpose" runs in every run, so a run cannot be
+  green because a check matched nothing.
 - **The facade write( ) (2.2)**: `syntax` defaults to `CII`; syntax and profile are
   case-insensitive. The profile is checked before the syntax, so an unknown profile raises
   for UBL too. UBL raises until task 5.1.
