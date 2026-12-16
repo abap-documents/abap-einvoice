@@ -334,7 +334,8 @@ Choices TODO.md left open, and what was taken.
   scheme `VAT` is the VAT identifier, of any other the tax registration identifier
   (BT-32); the codes of BT-8 are turned into those of CII; the card network is dropped.
   Under the transpiler a very large document is slow (the 25 MB invoice of 26,000 lines of
-  the ZUGFeRD corpus takes minutes); on a system the sXML reader does the work.
+  the ZUGFeRD corpus does not finish within 5 minutes); on a system the sXML reader of the
+  kernel does the work.
 - **The round trip (4.3)**: compared field by field after `read( )`, initial values
   left out; BT-24 is not compared (the writer writes that of its profile), nor a BT-23 the
   first file did not have (XRECHNUNG adds it). The profile to write in: XRECHNUNG when BT-24

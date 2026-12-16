@@ -1747,11 +1747,14 @@ CLASS zabaputil_cl_util_einv_ubl IMPLEMENTATION.
 
     result = abap_true.
     IF closing = abap_false.
-      " what an element is, is known when it closes; containers are known as well
-      result = xsdbool( path = `AddressLine` OR path = `AddressLine/Line` OR path = `Country`
-                     OR path = `Country/IdentificationCode` OR path = `StreetName`
-                     OR path = `AdditionalStreetName` OR path = `CityName` OR path = `PostalZone`
-                     OR path = `CountrySubentity` ).
+      " the elements of an address the model has a place for, and their containers
+      CASE path.
+        WHEN `AddressLine` OR `AddressLine/Line` OR `Country` OR `Country/IdentificationCode`
+          OR `StreetName` OR `AdditionalStreetName` OR `CityName` OR `PostalZone` OR `CountrySubentity`.
+          result = abap_true.
+        WHEN OTHERS.
+          result = abap_false.
+      ENDCASE.
       RETURN.
     ENDIF.
 
