@@ -1,0 +1,679 @@
+CLASS ltcl_einv DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+
+  PRIVATE SECTION.
+    TYPES ty_s_invoice_alias TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+
+    METHODS product            FOR TESTING.
+    METHODS model_full_invoice FOR TESTING.
+    METHODS model_amount_types FOR TESTING.
+    METHODS finding_types      FOR TESTING.
+    METHODS write_cii          FOR TESTING.
+    METHODS write_ubl          FOR TESTING.
+    METHODS write_unknown_syntax FOR TESTING.
+    METHODS write_unknown_profile FOR TESTING.
+
+    METHODS calculate_half_cent        FOR TESTING.
+    METHODS calculate_vat_rates        FOR TESTING.
+    METHODS calculate_document_charges FOR TESTING.
+    METHODS calculate_prepaid          FOR TESTING.
+    METHODS read_cii                   FOR TESTING.
+    METHODS round_trip_full_invoice    FOR TESTING.
+    METHODS read_ubl                   FOR TESTING.
+    METHODS both_syntaxes              FOR TESTING.
+    METHODS decimals                   FOR TESTING.
+    METHODS validate_valid             FOR TESTING.
+    METHODS validate_profiles          FOR TESTING.
+    METHODS validate_decimals          FOR TESTING.
+    METHODS validate_invoice_profiles  FOR TESTING.
+
+    "! An invoice XRechnung accepts
+    CLASS-METHODS xrechnung_invoice
+      RETURNING
+        VALUE(result) TYPE ty_s_invoice_alias.
+
+    "! The XML with a third decimal behind every amount written with two
+    CLASS-METHODS third_decimal
+      IMPORTING
+        xml           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE xstring.
+    METHODS read_other_root_raises     FOR TESTING.
+
+    "! True when read( ) raises for the text
+    CLASS-METHODS read_raises
+      IMPORTING
+        xml           TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! True when write( ) raises for these parameters
+    CLASS-METHODS raises
+      IMPORTING
+        syntax        TYPE string
+        profile       TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! An invoice with every field of the model filled
+    CLASS-METHODS full_invoice
+      RETURNING
+        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+
+ENDCLASS.
+
+
+CLASS ltcl_einv IMPLEMENTATION.
+
+  METHOD product.
+
+    cl_abap_unit_assert=>assert_equals( exp = `abap-einvoice`
+                                        act = zabaputil_cl_util_einv=>product ).
+
+  ENDMETHOD.
+
+  METHOD full_invoice.
+
+    result = VALUE #(
+      number               = `RE-2027-0001`
+      issue_date           = `20270115`
+      type_code            = `380`
+      currency             = `EUR`
+      tax_currency         = `EUR`
+      tax_point_date       = `20270115`
+      tax_point_code       = `5`
+      due_date             = `20270214`
+      buyer_reference      = `04011000-12345-34`
+      project_ref          = `PRJ-7`
+      contract_ref         = `CON-2026-17`
+      order_ref            = `PO-4711`
+      sales_order_ref      = `SO-0815`
+      receiving_advice_ref = `RA-1`
+      despatch_advice_ref  = `DA-1`
+      tender_ref           = `LOT-3`
+      object_id            = VALUE #( id = `OBJ-9` scheme = `AAA` )
+      accounting_ref       = `4711-0001`
+      t_note               = VALUE #( ( subject_code = `AAI` text = `Thank you for your order.` )
+                                      ( subject_code = `REG` text = `ACME GmbH, Example Street 1` ) )
+      business_process     = `urn:fdc:example.com:process:01`
+      t_preceding          = VALUE #( ( number = `RE-2026-0099` issue_date = `20261201` ) )
+      seller               = VALUE #(
+        name               = `ACME GmbH`
+        trading_name       = `ACME`
+        t_id               = VALUE #( ( id = `4000001123452` scheme = `0088` ) )
+        legal_id           = VALUE #( id = `HRB 12345` )
+        vat_id             = `DE123456789`
+        tax_id             = `201/113/40209`
+        legal_info         = `Managing director: Example Person`
+        electronic_address = VALUE #( id = `invoice@acme.example` scheme = `EM` )
+        address            = VALUE #( line1 = `Example Street 1` line2 = `Building B` line3 = `Floor 3`
+                                      city = `Berlin` post_code = `10115` subdivision = `BE` country = `DE` )
+        contact            = VALUE #( name = `Accounts receivable` phone = `+49 30 1234567`
+                                      email = `ar@acme.example` ) )
+      buyer                = VALUE #(
+        name               = `Example AG`
+        trading_name       = `Example`
+        t_id               = VALUE #( ( id = `B-100` ) )
+        legal_id           = VALUE #( id = `HRB 54321` scheme = `0002` )
+        vat_id             = `DE987654321`
+        electronic_address = VALUE #( id = `invoices@example.example` scheme = `EM` )
+        address            = VALUE #( line1 = `Sample Road 2` city = `Hamburg` post_code = `20095` country = `DE` )
+        contact            = VALUE #( name = `Purchasing` phone = `+49 40 7654321` email = `buy@example.example` ) )
+      payee                = VALUE #(
+        name               = `Example Factoring GmbH`
+        t_id               = VALUE #( ( id = `P-1` ) )
+        legal_id           = VALUE #( id = `HRB 999` ) )
+      tax_representative   = VALUE #(
+        name               = `Example Tax Representative`
+        vat_id             = `DE111111111`
+        address            = VALUE #( line1 = `Tax Lane 3` city = `Munich` post_code = `80331` country = `DE` ) )
+      delivery             = VALUE #(
+        party_name         = `Example AG, warehouse`
+        location_id        = VALUE #( id = `4000001987658` scheme = `0088` )
+        date               = `20270110`
+        address            = VALUE #( line1 = `Dock 4` city = `Hamburg` post_code = `20097` country = `DE` ) )
+      period_start         = `20270101`
+      period_end           = `20270131`
+      payment              = VALUE #(
+        means_code         = `58`
+        means_text         = `SEPA credit transfer`
+        remittance         = `RE-2027-0001`
+        t_account          = VALUE #( ( id = `DE02120300000000202051` name = `ACME GmbH` provider_id = `BYLADEM1001` ) )
+        card               = VALUE #( number = `1234` holder = `Example Person` )
+        mandate            = VALUE #( id = `MANDATE-1` creditor_id = `DE98ZZZ09999999999`
+                                      debited_account = `DE02500105170137075030` )
+        terms              = `30 days net` )
+      t_allowance_charge   = VALUE #( ( charge = abap_false amount = `10.00` base_amount = `1200.00` percent = 1
+                                        vat_category = `S` vat_rate = 19 reason = `Discount` reason_code = `95` )
+                                      ( charge = abap_true amount = `20.00` vat_category = `S` vat_rate = 19
+                                        reason = `Freight` reason_code = `FC` ) )
+      totals               = VALUE #( line_total = `1200.00` allowance_total = `10.00` charge_total = `20.00`
+                                      net_total = `1210.00` vat_total = `229.90` vat_total_tax_currency = `229.90`
+                                      gross_total = `1439.90` paid = `0.00` rounding = `0.00` due = `1439.90` )
+      t_vat                = VALUE #( ( taxable_amount = `1210.00` tax_amount = `229.90` category = `S` rate = 19 ) )
+      t_attachment         = VALUE #( ( id = `TS-1` description = `Timesheet` uri = `https://acme.example/ts/1`
+                                        content = `25504446` mime_code = `application/pdf` filename = `ts.pdf` ) )
+      t_line               = VALUE #( (
+        id                  = `1`
+        note                = `Spare part`
+        object_id           = VALUE #( id = `OBJ-L1` scheme = `AAA` )
+        quantity            = 12
+        unit                = `C62`
+        net_amount          = `1200.00`
+        order_line_ref      = `10`
+        accounting_ref      = `4711-0002`
+        period_start        = `20270101`
+        period_end          = `20270131`
+        t_allowance_charge  = VALUE #( ( charge = abap_false amount = `0.00` base_amount = `1200.00` percent = 0
+                                         reason = `None` reason_code = `95` ) )
+        net_price           = `100.00`
+        price_discount      = `5.00`
+        gross_price         = `105.00`
+        price_base_quantity = 1
+        price_base_unit     = `C62`
+        vat_category        = `S`
+        vat_rate            = 19
+        name                = `Pump`
+        description         = `Centrifugal pump`
+        seller_item_id      = `P-100`
+        buyer_item_id       = `B-200`
+        standard_id         = VALUE #( id = `4012345000009` scheme = `0160` )
+        t_classification    = VALUE #( ( id = `42121500` scheme = `MP` version = `25` ) )
+        origin_country      = `DE`
+        t_attribute         = VALUE #( ( name = `Colour` value = `Blue` ) ) ) ) ).
+
+  ENDMETHOD.
+
+  METHOD model_full_invoice.
+
+    DATA(ls_invoice) = full_invoice( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `RE-2027-0001`
+                                        act = ls_invoice-number ).
+    cl_abap_unit_assert=>assert_equals( exp = `ACME GmbH`
+                                        act = ls_invoice-seller-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `DE`
+                                        act = ls_invoice-seller-address-country ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( ls_invoice-t_line ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Pump`
+                                        act = ls_invoice-t_line[ 1 ]-name ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( ls_invoice-t_allowance_charge ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `1439.90`
+                                        act = ls_invoice-totals-due ).
+
+  ENDMETHOD.
+
+  METHOD model_amount_types.
+
+    DATA lv_amount   TYPE zabaputil_cl_util_einv=>ty_amount.
+    DATA lv_quantity TYPE zabaputil_cl_util_einv=>ty_quantity.
+    DATA lv_price    TYPE zabaputil_cl_util_einv=>ty_price.
+
+    lv_amount = `1234.565`.
+    lv_quantity = `1.123456`.
+    lv_price = `0.000001`.
+
+    " an amount holds 2 decimals and rounds half up, a quantity and a price hold 6
+    cl_abap_unit_assert=>assert_equals( exp = `1234.57`
+                                        act = lv_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `1.123456`
+                                        act = lv_quantity ).
+    cl_abap_unit_assert=>assert_equals( exp = `0.000001`
+                                        act = lv_price ).
+
+  ENDMETHOD.
+
+  METHOD finding_types.
+
+    DATA(lt_finding) = VALUE zabaputil_cl_util_einv=>ty_t_finding(
+      ( rule = `BR-01` severity = zabaputil_cl_util_einv=>severity-error term = `BT-24`
+        path = `SPECIFICATION_ID` text = `The specification identifier is missing.` )
+      ( rule = `BR-DE-1` severity = zabaputil_cl_util_einv=>severity-warning term = `BG-16`
+        path = `PAYMENT` text = `Example warning.` ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( lt_finding ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ERROR`
+                                        act = lt_finding[ 1 ]-severity ).
+    cl_abap_unit_assert=>assert_equals( exp = `WARNING`
+                                        act = lt_finding[ 2 ]-severity ).
+    cl_abap_unit_assert=>assert_differs( exp = zabaputil_cl_util_einv=>severity-error
+                                         act = zabaputil_cl_util_einv=>severity-warning ).
+
+  ENDMETHOD.
+
+  METHOD write_cii.
+
+    DATA(ls_invoice) = full_invoice( ).
+
+    DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+                                                  syntax  = `cii`
+                                                  profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_cii=>write(
+                                                  invoice = ls_invoice
+                                                  profile = zabaputil_cl_util_einv=>profiles-xrechnung )
+                                        act = lv_xml ).
+    " CII is the default syntax
+    cl_abap_unit_assert=>assert_equals( exp = lv_xml
+                                        act = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+                                                                             profile = `XRECHNUNG` ) ).
+
+  ENDMETHOD.
+
+  METHOD raises.
+
+    TRY.
+        zabaputil_cl_util_einv=>write( invoice = full_invoice( )
+                                       syntax  = syntax
+                                       profile = profile ).
+      CATCH zabaputil_cx_util_einv_error.
+        result = abap_true.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD write_ubl.
+
+    DATA(ls_invoice) = full_invoice( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_ubl=>write(
+                                                  invoice = ls_invoice
+                                                  profile = zabaputil_cl_util_einv=>profiles-en16931 )
+                                        act = zabaputil_cl_util_einv=>write(
+                                                  invoice = ls_invoice
+                                                  syntax  = `ubl`
+                                                  profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+
+  ENDMETHOD.
+
+  METHOD write_unknown_syntax.
+
+    cl_abap_unit_assert=>assert_true( raises( syntax  = `EDIFACT`
+                                              profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+
+  ENDMETHOD.
+
+  METHOD write_unknown_profile.
+
+    cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-cii
+                                              profile = `EXTENDED` ) ).
+    cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
+                                              profile = `NONE` ) ).
+    cl_abap_unit_assert=>assert_false( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-cii
+                                               profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+
+  ENDMETHOD.
+
+  METHOD calculate_half_cent.
+
+    DATA(ls_invoice) = zabaputil_cl_util_einv=>calculate( VALUE #(
+      t_line = VALUE #(
+        " 1 x 0.125 = 0.125: half a cent, up
+        ( id = `1` quantity = 1 net_price = `0.125` vat_category = `S` vat_rate = 19 )
+        " -1 x 0.125: half a cent, away from zero
+        ( id = `2` quantity = -1 net_price = `0.125` vat_category = `S` vat_rate = 19 )
+        " 3 x 1.115 / 2 = 1.6725, the gross price less the discount gives the net price
+        ( id = `3` quantity = 3 gross_price = `1.215` price_discount = `0.1` price_base_quantity = 2
+          vat_category = `S` vat_rate = 7 )
+        " 0.50 at 19 % = 0.095 VAT: half a cent, up
+        ( id = `4` quantity = 1 net_price = `0.50` vat_category = `S` vat_rate = 16 ) ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `0.13`
+                                        act = ls_invoice-t_line[ 1 ]-net_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `-0.13`
+                                        act = ls_invoice-t_line[ 2 ]-net_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `1.115`
+                                        act = ls_invoice-t_line[ 3 ]-net_price ).
+    cl_abap_unit_assert=>assert_equals( exp = `1.67`
+                                        act = ls_invoice-t_line[ 3 ]-net_amount ).
+    " 0.13 - 0.13 = 0.00 at 19 %, 1.67 at 7 % = 0.1169, 0.50 at 16 % = 0.08
+    cl_abap_unit_assert=>assert_equals( exp = 3
+                                        act = lines( ls_invoice-t_vat ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `0.12`
+                                        act = ls_invoice-t_vat[ 2 ]-tax_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `0.08`
+                                        act = ls_invoice-t_vat[ 3 ]-tax_amount ).
+
+    ls_invoice = zabaputil_cl_util_einv=>calculate( VALUE #(
+      t_line = VALUE #( ( id = `1` quantity = 1 net_price = `0.50` vat_category = `S` vat_rate = 19 ) ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `0.10`
+                                        act = ls_invoice-t_vat[ 1 ]-tax_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `0.60`
+                                        act = ls_invoice-totals-gross_total ).
+
+  ENDMETHOD.
+
+  METHOD calculate_vat_rates.
+
+    DATA(ls_invoice) = zabaputil_cl_util_einv=>calculate( VALUE #(
+      t_line = VALUE #( ( id = `1` quantity = 1 net_price = `100.00` vat_category = `S` vat_rate = 19 )
+                        ( id = `2` quantity = 3 net_price = `20.00` vat_category = `S` vat_rate = 7 )
+                        ( id = `3` quantity = 1 net_price = `50.00` vat_category = `E` vat_rate = 0 )
+                        ( id = `4` quantity = 2 net_price = `10.00` vat_category = `S` vat_rate = 19 ) )
+      t_vat  = VALUE #( ( category = `E` rate = 0 exemption_reason = `Exempt training service` ) ) ) ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = VALUE zabaputil_cl_util_einv=>ty_t_vat(
+                  ( taxable_amount = `120.00` tax_amount = `22.80` category = `S` rate = 19 )
+                  ( taxable_amount = `60.00` tax_amount = `4.20` category = `S` rate = 7 )
+                  ( taxable_amount = `50.00` tax_amount = `0.00` category = `E` rate = 0
+                    exemption_reason = `Exempt training service` ) )
+        act = ls_invoice-t_vat ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = VALUE zabaputil_cl_util_einv=>ty_s_totals( line_total = `230.00` net_total = `230.00`
+                                                         vat_total = `27.00` gross_total = `257.00`
+                                                         due = `257.00` )
+        act = ls_invoice-totals ).
+
+  ENDMETHOD.
+
+  METHOD calculate_document_charges.
+
+    DATA(ls_invoice) = zabaputil_cl_util_einv=>calculate( VALUE #(
+      t_line             = VALUE #(
+        ( id = `1` quantity = 10 net_price = `50.00` vat_category = `S` vat_rate = 19
+          t_allowance_charge = VALUE #( ( charge = abap_false base_amount = `500.00` percent = 5 ) ) )
+        ( id = `2` quantity = 2 net_price = `120.00` vat_category = `S` vat_rate = 19
+          t_allowance_charge = VALUE #( ( charge = abap_true amount = `10.00` ) ) ) )
+      t_allowance_charge = VALUE #(
+        ( charge = abap_false base_amount = `725.00` percent = 10 vat_category = `S` vat_rate = 19 )
+        ( charge = abap_true amount = `15.00` vat_category = `S` vat_rate = 19 ) ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `25.00`
+                                        act = ls_invoice-t_line[ 1 ]-t_allowance_charge[ 1 ]-amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `475.00`
+                                        act = ls_invoice-t_line[ 1 ]-net_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `250.00`
+                                        act = ls_invoice-t_line[ 2 ]-net_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `72.50`
+                                        act = ls_invoice-t_allowance_charge[ 1 ]-amount ).
+    " 667.50 at 19 % = 126.825: half a cent, up
+    cl_abap_unit_assert=>assert_equals(
+        exp = VALUE zabaputil_cl_util_einv=>ty_t_vat(
+                  ( taxable_amount = `667.50` tax_amount = `126.83` category = `S` rate = 19 ) )
+        act = ls_invoice-t_vat ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = VALUE zabaputil_cl_util_einv=>ty_s_totals( line_total = `725.00` allowance_total = `72.50`
+                                                         charge_total = `15.00` net_total = `667.50`
+                                                         vat_total = `126.83` gross_total = `794.33`
+                                                         due = `794.33` )
+        act = ls_invoice-totals ).
+
+  ENDMETHOD.
+
+  METHOD calculate_prepaid.
+
+    DATA(ls_invoice) = zabaputil_cl_util_einv=>calculate( VALUE #(
+      t_line = VALUE #( ( id = `1` quantity = 12 net_price = `100.00` vat_category = `S` vat_rate = 19 ) )
+      totals = VALUE #( paid = `500.00` rounding = `0.01` line_total = `999.99` ) ) ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = VALUE zabaputil_cl_util_einv=>ty_s_totals( line_total = `1200.00` net_total = `1200.00`
+                                                         vat_total = `228.00` gross_total = `1428.00`
+                                                         paid = `500.00` rounding = `0.01` due = `928.01` )
+        act = ls_invoice-totals ).
+
+  ENDMETHOD.
+
+  METHOD read_cii.
+
+    DATA(ls_invoice) = full_invoice( ).
+    DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+                                                  profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_cii=>read( lv_xml )
+                                        act = zabaputil_cl_util_einv=>read( lv_xml ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_invoice-number
+                                        act = zabaputil_cl_util_einv=>read( lv_xml )-number ).
+
+  ENDMETHOD.
+
+  METHOD read_raises.
+
+    TRY.
+        zabaputil_cl_util_einv=>read( zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( xml ) ).
+      CATCH zabaputil_cx_util_einv_error.
+        result = abap_true.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD read_ubl.
+
+    DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = full_invoice( )
+                                                  syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
+                                                  profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_ubl=>read( lv_xml )
+                                        act = zabaputil_cl_util_einv=>read( lv_xml ) ).
+    cl_abap_unit_assert=>assert_false( read_raises(
+        `<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"><ID>1</ID></CreditNote>` ) ).
+
+  ENDMETHOD.
+
+  METHOD both_syntaxes.
+
+    " written as CII and read, written as UBL and read: the same data
+    DATA(ls_invoice) = full_invoice( ).
+    DO 2 TIMES.
+      IF sy-index = 2.
+        ls_invoice-type_code = zabaputil_cl_util_einv=>type_codes-credit_note.
+      ENDIF.
+      cl_abap_unit_assert=>assert_equals(
+          exp = zabaputil_cl_util_einv=>read( zabaputil_cl_util_einv=>write(
+                                                  invoice = ls_invoice
+                                                  syntax  = zabaputil_cl_util_einv=>syntaxes-cii
+                                                  profile = zabaputil_cl_util_einv=>profiles-xrechnung ) )
+          act = zabaputil_cl_util_einv=>read( zabaputil_cl_util_einv=>write(
+                                                  invoice = ls_invoice
+                                                  syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
+                                                  profile = zabaputil_cl_util_einv=>profiles-xrechnung ) )
+          msg = ls_invoice-type_code ).
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD read_other_root_raises.
+
+    cl_abap_unit_assert=>assert_true( read_raises( `<Order><ID>1</ID></Order>` ) ).
+
+  ENDMETHOD.
+
+  METHOD round_trip_full_invoice.
+
+    DATA(ls_invoice) = full_invoice( ).
+
+    DATA(ls_read) = zabaputil_cl_util_einv=>read( zabaputil_cl_util_einv=>write(
+                                                      invoice = ls_invoice
+                                                      profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+
+    " what the writer adds or leaves out: BT-24 of the profile; BT-111 is written only
+    " when the VAT accounting currency differs from the invoice currency
+    ls_invoice-specification_id = zabaputil_cl_util_einv_cii=>guideline-en16931.
+    CLEAR ls_invoice-totals-vat_total_tax_currency.
+    cl_abap_unit_assert=>assert_equals( exp = ls_invoice
+                                        act = ls_read ).
+    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_cii=>skipped( ) ).
+
+  ENDMETHOD.
+
+  METHOD third_decimal.
+
+    SPLIT zabaputil_cl_util_einv_context=>conv_get_string_by_xstring( xml ) AT `<` INTO TABLE DATA(lt_part).
+    LOOP AT lt_part REFERENCE INTO DATA(lr_part).
+      DATA(lv_length) = strlen( lr_part->* ).
+      IF     lv_length > 3
+         AND substring( val = lr_part->* off = lv_length - 3 len = 1 ) = `.`
+         AND substring( val = lr_part->* off = lv_length - 2 ) CO `0123456789`.
+        lr_part->* = |{ lr_part->* }1|.
+      ENDIF.
+    ENDLOOP.
+    result = zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( concat_lines_of( table = lt_part
+                                                                                          sep   = `<` ) ).
+
+  ENDMETHOD.
+
+  METHOD decimals.
+
+    " every amount the rules BR-DEC-* are about
+    DATA(ls_invoice) = full_invoice( ).
+    ls_invoice-tax_currency = `USD`.
+    ls_invoice-totals-vat_total_tax_currency = `250.00`.
+    ls_invoice-totals-paid = `1.00`.
+    ls_invoice-totals-rounding = `0.01`.
+    ls_invoice-t_allowance_charge[ 2 ]-base_amount = `200.00`.
+    INSERT VALUE #( charge = abap_true amount = `5.00` base_amount = `50.00` reason = `Packing` )
+           INTO TABLE ls_invoice-t_line[ 1 ]-t_allowance_charge.
+    DATA(lt_rule) = VALUE string_table( ( `BR-DEC-01` ) ( `BR-DEC-02` ) ( `BR-DEC-05` ) ( `BR-DEC-06` )
+                                        ( `BR-DEC-09` ) ( `BR-DEC-10` ) ( `BR-DEC-11` ) ( `BR-DEC-12` )
+                                        ( `BR-DEC-13` ) ( `BR-DEC-14` ) ( `BR-DEC-15` ) ( `BR-DEC-16` )
+                                        ( `BR-DEC-17` ) ( `BR-DEC-18` ) ( `BR-DEC-19` ) ( `BR-DEC-20` )
+                                        ( `BR-DEC-23` ) ( `BR-DEC-24` ) ( `BR-DEC-25` ) ( `BR-DEC-27` )
+                                        ( `BR-DEC-28` ) ).
+
+    DO 2 TIMES.
+      DATA(lv_syntax) = COND string( WHEN sy-index = 1 THEN zabaputil_cl_util_einv=>syntaxes-cii
+                                     ELSE zabaputil_cl_util_einv=>syntaxes-ubl ).
+      DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+                                                    syntax  = lv_syntax
+                                                    profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+
+      " as written: 2 decimals, no finding
+      zabaputil_cl_util_einv=>read( lv_xml ).
+      DATA(lt_finding) = COND zabaputil_cl_util_einv=>ty_t_finding(
+                           WHEN sy-index = 1 THEN zabaputil_cl_util_einv_cii=>findings( )
+                           ELSE zabaputil_cl_util_einv_ubl=>findings( ) ).
+      cl_abap_unit_assert=>assert_initial( act = lt_finding
+                                           msg = lv_syntax ).
+
+      " 3 decimals: every rule
+      zabaputil_cl_util_einv=>read( third_decimal( lv_xml ) ).
+      lt_finding = COND #( WHEN lv_syntax = zabaputil_cl_util_einv=>syntaxes-cii
+                           THEN zabaputil_cl_util_einv_cii=>findings( )
+                           ELSE zabaputil_cl_util_einv_ubl=>findings( ) ).
+      LOOP AT lt_rule INTO DATA(lv_rule).
+        cl_abap_unit_assert=>assert_true( act = xsdbool( line_exists( lt_finding[ rule = lv_rule ] ) )
+                                          msg = |{ lv_syntax }: { lv_rule }| ).
+      ENDLOOP.
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD xrechnung_invoice.
+
+    result = VALUE #(
+      number          = `RE-2027-0001`
+      issue_date      = `20270115`
+      type_code       = `380`
+      currency        = `EUR`
+      due_date        = `20270214`
+      buyer_reference = `04011000-12345-34`
+      seller          = VALUE #(
+        name               = `ACME GmbH`
+        vat_id             = `DE123456789`
+        electronic_address = VALUE #( id = `invoice@acme.example` scheme = `EM` )
+        address            = VALUE #( line1 = `Example Street 1` city = `Berlin` post_code = `10115` country = `DE` )
+        contact            = VALUE #( name = `Accounts receivable` phone = `+49 30 1234567`
+                                      email = `ar@acme.example` ) )
+      buyer           = VALUE #(
+        name               = `Example AG`
+        electronic_address = VALUE #( id = `invoices@example.example` scheme = `EM` )
+        address            = VALUE #( line1 = `Sample Road 2` city = `Hamburg` post_code = `20095` country = `DE` ) )
+      delivery        = VALUE #( date = `20270110` )
+      payment         = VALUE #( means_code = `58`
+                                 t_account  = VALUE #( ( id = `DE91100000000123456789` ) )
+                                 terms      = `Payable within 30 days net` )
+      t_line          = VALUE #( ( id = `1` name = `Pump` quantity = 12 unit = `C62` net_price = `100.00`
+                                   vat_category = `S` vat_rate = 19 ) ) ).
+    result = zabaputil_cl_util_einv=>calculate( result ).
+
+  ENDMETHOD.
+
+  METHOD validate_valid.
+
+    DO 2 TIMES.
+      DATA(lv_xml) = zabaputil_cl_util_einv=>write(
+                         invoice = xrechnung_invoice( )
+                         syntax  = COND #( WHEN sy-index = 1 THEN zabaputil_cl_util_einv=>syntaxes-cii
+                                           ELSE zabaputil_cl_util_einv=>syntaxes-ubl )
+                         profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+      cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv=>validate( lv_xml ) ).
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD validate_profiles.
+
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    CLEAR ls_invoice-buyer_reference.
+
+    " an XRechnung: its own rules - BR-DE-15 asks for the buyer reference
+    DATA(lt_finding) = zabaputil_cl_util_einv=>validate( zabaputil_cl_util_einv=>write(
+                                                             invoice = ls_invoice
+                                                             profile = zabaputil_cl_util_einv=>profiles-xrechnung ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-DE-15` ] ) ) ).
+
+    " the same as EN 16931: no rule of XRechnung
+    lt_finding = zabaputil_cl_util_einv=>validate( zabaputil_cl_util_einv=>write(
+                                                       invoice = ls_invoice
+                                                       profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+    cl_abap_unit_assert=>assert_initial( lt_finding ).
+
+    " the profile given wins over BT-24
+    lt_finding = zabaputil_cl_util_einv=>validate(
+                     xml     = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+                                                              profile = zabaputil_cl_util_einv=>profiles-en16931 )
+                     profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-DE-15` ] ) ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_decimals.
+
+    DATA(lv_xml) = zabaputil_cl_util_einv_context=>conv_get_string_by_xstring(
+                       zabaputil_cl_util_einv=>write( invoice = xrechnung_invoice( )
+                                                      profile = zabaputil_cl_util_einv=>profiles-xrechnung ) ).
+    lv_xml = replace( val  = lv_xml
+                      sub  = `<ram:DuePayableAmount>1428.00</ram:DuePayableAmount>`
+                      with = `<ram:DuePayableAmount>1428.001</ram:DuePayableAmount>` ).
+
+    DATA(lt_finding) = zabaputil_cl_util_einv=>validate( zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lt_finding ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `BR-DEC-18`
+                                        act = lt_finding[ 1 ]-rule ).
+
+  ENDMETHOD.
+
+  METHOD validate_invoice_profiles.
+
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    ls_invoice-t_line[ 1 ]-unit = `PIECE`.
+
+    " an empty BT-24 is the profile's
+    DATA(lt_finding) = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
+                                                                 profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+    cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_finding[ rule = `BR-01` ] ) ) ).
+    " BR-CL-23 an error in EN 16931, a warning in XRechnung
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv=>severity-error
+                                        act = lt_finding[ rule = `BR-CL-23` ]-severity ).
+    lt_finding = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
+                                                           profile = `xrechnung` ).
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv=>severity-warning
+                                        act = lt_finding[ rule = `BR-CL-23` ]-severity ).
+
+    TRY.
+        zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
+                                                  profile = `BASIC` ).
+        cl_abap_unit_assert=>fail( `an unknown profile raises` ).
+      CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+ENDCLASS.

@@ -59,31 +59,33 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 0 - The repository
 
-- [ ] **0.1 Build setup.** Take the setup of
+- [x] **0.1 Build setup.** Take the setup of
   [abap-util/abap-pdf](https://github.com/abap-util/abap-pdf) as the template: `package.json`
   with its scripts (`lint`, `lint:cloud`, `rename`, `auto_transpile`, `unit`, `test`,
   `downport`), `abaplint.jsonc`, `.github/abaplint/` (ABAP Cloud, 7.02, rename), `node/setup/`,
   `.abapgit.xml`, `.gitignore`.
   *Done when:* `npm ci && npm test` is green with one placeholder class under `src/`.
-- [ ] **0.2 Workflows.** As abap-pdf has them: the lints for Standard ABAP and ABAP Cloud, the
+- [x] **0.2 Workflows.** As abap-pdf has them: the lints for Standard ABAP and ABAP Cloud, the
   rename check, the transpiled unit tests as `main` ships and after the downport, the push of
   the downport to the branch `702`, the lint of `702`. Every action pinned to a commit sha with
   the tag as a comment.
-  *Done when:* all workflows are green on a pull request.
-- [ ] **0.3 The context class.** Take over `zabaputil_cl_util_einv_context` and
+  *Done when:* all workflows that run on a pull request are green. `auto_downport` and
+  `ABAP_702` run only after a push to `main` (or to `702`) and cannot be checked on a pull
+  request.
+- [x] **0.3 The context class.** Take over `zabaputil_cl_util_einv_context` and
   `zabaputil_cx_util_einv_error` as copies from abap-util/technical-api, trimmed to the methods
   the classes here name - with `.github/scripts/vendor-context.mjs`, `.github/abap-util.json`
   and the workflow `sync` as in abap-pdf. The copies are never edited here.
   *Done when:* the script reproduces the copies, and the sync check fails for a change made
   only here.
-- [ ] **0.4 `LICENSES-THIRD-PARTY.txt`.** The notice and licence of technical-api for the copies.
-- [ ] **0.5 `AGENTS.md` and `CLAUDE.md`.** `AGENTS.md` is the single source of truth: what the
+- [x] **0.4 `LICENSES-THIRD-PARTY.txt`.** The notice and licence of technical-api for the copies.
+- [x] **0.5 `AGENTS.md` and `CLAUDE.md`.** `AGENTS.md` is the single source of truth: what the
   repository is, the classes, the rules above, build and validation, the decisions taken.
   `CLAUDE.md` only points to it.
 
 ## 1 - The model
 
-- [ ] **1.1 The types of the invoice** in `zabaputil_cl_util_einv`: `ty_s_invoice` with the
+- [x] **1.1 The types of the invoice** in `zabaputil_cl_util_einv`: `ty_s_invoice` with the
   header (number, type code, issue date, due date, currency, buyer reference, order and
   contract references, notes), `ty_s_party` for seller, buyer, payee and tax representative
   (name, identifiers, VAT id, address, contact, electronic address), delivery, payment
@@ -100,9 +102,9 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
   *Done when:* a test builds a full invoice with `VALUE #( )`, and a list in `AGENTS.md` maps
   every business term to its field.
-- [ ] **1.2 `ty_s_finding` / `ty_t_finding`**: rule id, severity (error, warning), the business
+- [x] **1.2 `ty_s_finding` / `ty_t_finding`**: rule id, severity (error, warning), the business
   term, the path of the field in the model, the text.
-- [ ] **1.3 `zabaputil_cl_util_einv_code`.** The code lists the rules check against: currency,
+- [x] **1.3 `zabaputil_cl_util_einv_code`.** The code lists the rules check against: currency,
   country, unit of measure, VAT category, document type, payment means, electronic address
   scheme, allowance and charge reason. One method `exists( list code )` and one constant per
   list. The values are in the class; write into `AGENTS.md` which release of the lists they
@@ -110,7 +112,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 2 - Writing CII
 
-- [ ] **2.1 `zabaputil_cl_util_einv_cii=>write( invoice profile )`** returns the XML as an
+- [x] **2.1 `zabaputil_cl_util_einv_cii=>write( invoice profile )`** returns the XML as an
   `xstring` in UTF-8: the root `CrossIndustryInvoice` with its namespaces, the document context
   with the guideline identifier of the profile, the exchanged document, the supply chain trade
   transaction with lines, agreement, delivery and settlement. Element order as the schema
@@ -120,10 +122,12 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   - Document types in this task: invoice (380) and credit note (381).
 
   *Done when:* unit tests compare the XML of three invoices - minimal, with allowances and
-  charges, with several VAT rates - against expected files under `test/`.
-- [ ] **2.2 `zabaputil_cl_util_einv=>write( invoice syntax profile )`**: the facade; `syntax` is
+  charges, with several VAT rates - against expected files under `test/`. An ABAP unit test
+  cannot read a file of the repository (abapGit installs `src/` only): `npm run expected`
+  writes the files into the test class, and `npm test` fails when the two differ.
+- [x] **2.2 `zabaputil_cl_util_einv=>write( invoice syntax profile )`**: the facade; `syntax` is
   `CII` or `UBL` (UBL raises until 5.1), raises for an unknown profile.
-- [ ] **2.3 The totals.** `zabaputil_cl_util_einv=>calculate( invoice )` fills line net amounts,
+- [x] **2.3 The totals.** `zabaputil_cl_util_einv=>calculate( invoice )` fills line net amounts,
   the VAT breakdown and the document totals from quantities, prices, allowances and charges,
   rounded as the standard says. A caller may fill them itself; then `validate( )` checks them.
   *Done when:* tests cover rounding at the half cent, several VAT rates, document level
@@ -131,26 +135,29 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 3 - The reference validators in a workflow
 
-- [ ] **3.1 `.github/scripts/einvoice-validate.mjs`** writes XML files with the transpiled
+- [x] **3.1 `.github/scripts/einvoice-validate.mjs`** writes XML files with the transpiled
   classes - the invoices of the unit tests and at least one per profile and document type -
   into a folder.
-- [ ] **3.2 Workflow `einvoice_validate.yaml`.** Downloads the KoSIT validator with the
+- [x] **3.2 Workflow `einvoice_validate.yaml`.** Downloads the KoSIT validator with the
   configuration of XRechnung and Mustang-CLI, each at a pinned version with its sha256, and
   validates every file of 3.1. Any error fails the workflow; the report is uploaded as an
   artifact.
   *Done when:* the workflow is green, and a file broken on purpose in a test run makes it red.
-- [ ] **3.3 The public test instances.** A script downloads the XRechnung test suite and the
+- [x] **3.3 The public test instances.** A script downloads the XRechnung test suite and the
   ZUGFeRD corpus at pinned versions into a folder that is ignored by git - they are not
-  committed. Later tasks read them from there.
+  committed. Later tasks read them from there. The XRechnung test suite holds valid
+  instances only; instances with a known error are in the ZUGFeRD corpus (and in the test
+  instances of the XRechnung validator configuration, Apache 2.0) - what 6.4 compares
+  verdicts on.
 
 ## 4 - Reading CII
 
-- [ ] **4.1 `zabaputil_cl_util_einv_cii=>read( xml )`** returns `ty_s_invoice`. Namespace
+- [x] **4.1 `zabaputil_cl_util_einv_cii=>read( xml )`** returns `ty_s_invoice`. Namespace
   prefixes may differ from the ones the writer uses. An element the model has no place for is
   skipped: `read( )` returns the invoice, a second method `skipped( )` the list of what was left
   out.
-- [ ] **4.2 `zabaputil_cl_util_einv=>read( xml )`** detects the syntax from the root element.
-- [ ] **4.3 Round trip.** Written, read, the same data - for every invoice of the unit tests.
+- [x] **4.2 `zabaputil_cl_util_einv=>read( xml )`** detects the syntax from the root element.
+- [x] **4.3 Round trip.** Written, read, the same data - for every invoice of the unit tests.
   Read, written, read again, the same data - for every valid CII instance of 3.3; the script
   prints how many of how many.
   *Done when:* the second number is written into `AGENTS.md` with the instances that differ and
@@ -158,17 +165,17 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 5 - UBL
 
-- [ ] **5.1 `zabaputil_cl_util_einv_ubl=>write( invoice profile )`**: root `Invoice` for an
+- [x] **5.1 `zabaputil_cl_util_einv_ubl=>write( invoice profile )`**: root `Invoice` for an
   invoice, `CreditNote` for a credit note, with their namespaces, customization and profile
   identifier. Only the profiles that exist in UBL: `EN 16931` and `XRECHNUNG`; the profiles of
   ZUGFeRD raise.
-- [ ] **5.2 `zabaputil_cl_util_einv_ubl=>read( xml )`.**
-- [ ] **5.3 Both ways.** The files of 3.1 are written in UBL too and validated by 3.2. An
+- [x] **5.2 `zabaputil_cl_util_einv_ubl=>read( xml )`.**
+- [x] **5.3 Both ways.** The files of 3.1 are written in UBL too and validated by 3.2. An
   invoice written as CII and read, and the same written as UBL and read, give the same data.
 
 ## 6 - Validation in ABAP
 
-- [ ] **6.1 `zabaputil_cl_util_einv_rule=>check( invoice )`** returns `ty_t_finding`. One method
+- [x] **6.1 `zabaputil_cl_util_einv_rule=>check( invoice )`** returns `ty_t_finding`. One method
   per rule, named after it (`br_01`, `br_co_10`, `br_s_08`); its ABAP Doc says in one sentence
   of this repository's own what the rule demands. In this order, each group a pull request:
   1. The presence rules (`BR-01` ...).
@@ -179,12 +186,16 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
      `BR-O-*`, and the remaining categories).
 
   *Done when:* every rule has a test with an invoice that breaks it and one that does not.
-- [ ] **6.2 `zabaputil_cl_util_einv_rule_de=>check( invoice )`**: the rules of XRechnung
+  Rules the model cannot break (the presence of a number, the decimals of an amount, a
+  period without dates) have no method; the readers check the decimals (BR-DEC) when they
+  read XML. The rule identifiers are those of the CEN validation artefacts - the categories
+  L and M are BR-AF and BR-AG there. AGENTS.md lists all of this.
+- [x] **6.2 `zabaputil_cl_util_einv_rule_de=>check( invoice )`**: the rules of XRechnung
   (`BR-DE-*` and the ones that follow them), with errors and warnings as that specification
   says.
-- [ ] **6.3 `zabaputil_cl_util_einv=>validate( xml profile )`** reads the XML and runs the rules
+- [x] **6.3 `zabaputil_cl_util_einv=>validate( xml profile )`** reads the XML and runs the rules
   the profile asks for; `validate_invoice( invoice profile )` does the same for data.
-- [ ] **6.4 The measure.** A script validates every instance of 3.3 with the ABAP classes and
+- [x] **6.4 The measure.** A script validates every instance of 3.3 with the ABAP classes and
   with the reference validator and compares: valid or not, and which rules fired. It prints
   `n of m with the same verdict` and writes the differences into a file. The workflow fails
   when the number falls below the one recorded in the repository; raise the recorded number
