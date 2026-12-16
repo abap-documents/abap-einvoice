@@ -70,7 +70,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   the downport to the branch `702`, the lint of `702`. Every action pinned to a commit sha with
   the tag as a comment.
   *Done when:* all workflows are green on a pull request.
-- [ ] **0.3 The context class.** Take over `zabaputil_cl_util_einv_context` and
+- [x] **0.3 The context class.** Take over `zabaputil_cl_util_einv_context` and
   `zabaputil_cx_util_einv_error` as copies from abap-util/technical-api, trimmed to the methods
   the classes here name - with `.github/scripts/vendor-context.mjs`, `.github/abap-util.json`
   and the workflow `sync` as in abap-pdf. The copies are never edited here.
