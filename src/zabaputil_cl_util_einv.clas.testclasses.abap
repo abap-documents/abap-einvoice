@@ -15,6 +15,16 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS calculate_vat_rates        FOR TESTING.
     METHODS calculate_document_charges FOR TESTING.
     METHODS calculate_prepaid          FOR TESTING.
+    METHODS read_cii                   FOR TESTING.
+    METHODS read_ubl_raises            FOR TESTING.
+    METHODS read_other_root_raises     FOR TESTING.
+
+    "! True when read( ) raises for the text
+    CLASS-METHODS read_raises
+      IMPORTING
+        xml           TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
 
     "! True when write( ) raises for these parameters
     CLASS-METHODS raises
@@ -378,6 +388,44 @@ CLASS ltcl_einv IMPLEMENTATION.
                                                          vat_total = `228.00` gross_total = `1428.00`
                                                          paid = `500.00` rounding = `0.01` due = `928.01` )
         act = ls_invoice-totals ).
+
+  ENDMETHOD.
+
+  METHOD read_cii.
+
+    DATA(ls_invoice) = full_invoice( ).
+    DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+                                                  profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_cii=>read( lv_xml )
+                                        act = zabaputil_cl_util_einv=>read( lv_xml ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_invoice-number
+                                        act = zabaputil_cl_util_einv=>read( lv_xml )-number ).
+
+  ENDMETHOD.
+
+  METHOD read_raises.
+
+    TRY.
+        zabaputil_cl_util_einv=>read( zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( xml ) ).
+      CATCH zabaputil_cx_util_einv_error.
+        result = abap_true.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD read_ubl_raises.
+
+    cl_abap_unit_assert=>assert_true( read_raises(
+        `<?xml version="1.0"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"/>` ) ).
+    cl_abap_unit_assert=>assert_true( read_raises(
+        `<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"/>` ) ).
+
+  ENDMETHOD.
+
+  METHOD read_other_root_raises.
+
+    cl_abap_unit_assert=>assert_true( read_raises( `<Order><ID>1</ID></Order>` ) ).
 
   ENDMETHOD.
 

@@ -292,6 +292,9 @@ Choices TODO.md left open, and what was taken.
   `ram:GlobalID`. CII holds one preceding invoice (BG-3): the first one is written.
   BT-149/BT-150 go into the net price and, when there is one, the gross price. BT-11 gets
   the name `Project reference` (the schema asks for a name).
+- **The facade read( ) (4.2)**: the syntax is the local name of the root element -
+  `CrossIndustryInvoice` CII, `Invoice` or `CreditNote` UBL (raises until 5.2), any other
+  raises. What was left out is asked from `zabaputil_cl_util_einv_cii=>skipped( )`.
 - **Reading CII (4.1)**: the sXML reader of the context class, node by node; elements
   are matched by their local names along their path from the root, so any namespace
   prefix is read. An element the model has no place for is left out with everything

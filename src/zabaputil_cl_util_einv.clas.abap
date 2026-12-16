@@ -528,7 +528,25 @@ CLASS zabaputil_cl_util_einv DEFINITION
       RETURNING
         VALUE(result) TYPE ty_s_invoice.
 
+    "! The invoice of an XML document; the syntax is told by the root element:
+    "! CrossIndustryInvoice is CII, Invoice or CreditNote is UBL (not supported yet)
+    "! @parameter xml    | the XML
+    "! @parameter result | the invoice; zabaputil_cl_util_einv_cii=&gt;skipped( ) lists what the model has no place for
+    "! @raising zabaputil_cx_util_einv_error | the XML is not well-formed, UBL, or of another root
+    CLASS-METHODS read
+      IMPORTING
+        xml           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE ty_s_invoice.
+
   PRIVATE SECTION.
+
+    "! The local name of the root element of a document
+    CLASS-METHODS root
+      IMPORTING
+        xml           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE string.
 
     "! The categories whose tax amount is zero whatever the rate
     CLASS-METHODS is_zero_category
@@ -628,6 +646,41 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
                                                 NEXT sum = sum + vat-tax_amount ).
     result-totals-gross_total = result-totals-net_total + result-totals-vat_total.
     result-totals-due = result-totals-gross_total - result-totals-paid + result-totals-rounding.
+
+  ENDMETHOD.
+
+  METHOD read.
+
+    DATA(lv_root) = root( xml ).
+    CASE lv_root.
+      WHEN `CrossIndustryInvoice`.
+        result = zabaputil_cl_util_einv_cii=>read( xml ).
+      WHEN `Invoice` OR `CreditNote`.
+        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+          EXPORTING
+            val = `The syntax UBL is not supported yet`.
+      WHEN OTHERS.
+        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+          EXPORTING
+            val = |The root { lv_root } is neither CII nor UBL|.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD root.
+
+    DATA lv_kind TYPE string.
+
+    DATA(lo_reader) = zabaputil_cl_util_einv_context=>xml_reader_create( xml ).
+    DO.
+      zabaputil_cl_util_einv_context=>xml_reader_next( EXPORTING reader = lo_reader
+                                                       IMPORTING kind   = lv_kind
+                                                                 name   = result ).
+      IF    lv_kind = zabaputil_cl_util_einv_context=>cs_xml_node-open
+         OR lv_kind = zabaputil_cl_util_einv_context=>cs_xml_node-end.
+        RETURN.
+      ENDIF.
+    ENDDO.
 
   ENDMETHOD.
 
