@@ -12,6 +12,15 @@
  *                   totals - as PDF/A-3b, the XML attached as factur-x.xml
  *                   (xrechnung.xml for XRECHNUNG)
  *   <profile>.xml   the XML that is attached
+ *
+ * and reads each PDF back as a receiver would (task 8.3): attachments( ) of
+ * zabaputil_cl_util_pdf_reader gives the embedded files, the XML is taken
+ * out and has to be the bytes attached; read( ) of zabaputil_cl_util_einv
+ * makes an invoice of it, which has to be the one read from the XML before
+ * it went into the PDF - and, for EN 16931, XRECHNUNG and EXTENDED, which
+ * carry all of the model, the invoice that went in (with BT-24, and BT-23
+ * for XRECHNUNG, as write( ) fills them), nothing skipped. The script fails
+ * otherwise.
  *   broken/en-16931.pdf
  *                   the file of EN 16931 broken on purpose: an amount due
  *                   that is not the total less the paid amount (BR-CO-16) -
@@ -65,6 +74,8 @@ const module = async (file) => import(pathToFileURL(path.join(output, 'project',
 const { zabaputil_cl_util_einv: einv } = await module('zabaputil_cl_util_einv.clas.mjs');
 const { ltcl_samples: samples } = await module('zabaputil_cl_util_einv_cii.clas.testclasses.mjs');
 const { zabaputil_cl_util_pdf: pdf } = await module('zabaputil_cl_util_pdf.clas.mjs');
+const { zabaputil_cl_util_pdf_reader: reader } = await module('zabaputil_cl_util_pdf_reader.clas.mjs');
+const { zabaputil_cl_util_einv_cii: cii } = await module('zabaputil_cl_util_einv_cii.clas.mjs');
 
 const str = (value) => {
   const result = new abap.types.String();
@@ -169,6 +180,36 @@ for (const [profile, sample] of chosen) {
   fs.writeFileSync(path.join(folder, `${name}.pdf`), bytes(await document.get().render()));
   list.push({ file: `${name}.pdf`, profile });
   console.log(`zugferd-pdf: ${name}.pdf (${profile}, ${sample.name.get()})`);
+  await readBack(name, profile, sample, xml);
+}
+
+// the PDF read back as a receiver reads it: the embedded XML out, read( )
+async function readBack(name, profile, sample, xml) {
+  const fail = (text) => { throw new Error(`zugferd-pdf: ${name}.pdf read back - ${text}`); };
+  const file = profile === 'XRECHNUNG' ? 'xrechnung.xml' : 'factur-x.xml';
+  const content = xstr(fs.readFileSync(path.join(folder, `${name}.pdf`)));
+  const attachments = (await reader.attachments({ content })).array().map((row) => row.get());
+  const attachment = attachments.find((a) => a.name.get() === file);
+  if (attachments.length !== 1 || !attachment) fail(`one attachment ${file} expected, found ${attachments.map((a) => a.name.get()).join(', ')}`);
+  if (attachment.mime.get() !== 'text/xml') fail(`mime ${attachment.mime.get()}`);
+  if (attachment.content.get() !== xml.get()) fail('the XML is not the one attached');
+  const read = await einv.read({ xml: attachment.content });
+  if ((await cii.skipped()).array().length && !subset(profile)) fail('read( ) skipped elements');
+  if (!abap.compare.eq(read, await einv.read({ xml }))) fail('read( ) gives another invoice than the XML before');
+  if (!subset(profile)) {
+    const expected = sample.invoice.clone();
+    expected.get().specification_id.set(await cii.guideline_id({ profile: str(profile) }));
+    if (profile === 'XRECHNUNG' && expected.get().business_process.get() === '') {
+      expected.get().business_process.set(cii.business_process_xrechnung.get());
+    }
+    if (!abap.compare.eq(read, expected)) fail('read( ) gives another invoice than went in');
+  }
+  console.log(`zugferd-pdf: ${name}.pdf read back - ${file}, ${subset(profile) ? 'the invoice of the XML' : 'the invoice that went in'}`);
+}
+
+// the profiles that carry a part of the model only
+function subset(profile) {
+  return ['MINIMUM', 'BASIC WL', 'BASIC'].includes(profile);
 }
 // broken on purpose: the XML of EN 16931 with an amount due one cent off
 const sample = chosen.get('EN 16931');

@@ -372,7 +372,12 @@ with `attach_invoice( level = <profile> )`; Mustang-CLI 2.27.0 then has to find 
 PDF/A compliant (veraPDF) with three parts valid and nothing invalid, and has to reject a
 file whose XML is broken on purpose (BR-CO-16). abap-pdf is no part of this repository and
 nothing of it is copied. To move it: change `ABAP_PDF_COMMIT` to a commit of its `main` and
-say so in the change.
+say so in the change. The script also reads every PDF back as a receiver would (8.3):
+`zabaputil_cl_util_pdf_reader=>attachments( )` gives the embedded files - exactly one, named
+`factur-x.xml` (`xrechnung.xml` for XRECHNUNG), `text/xml`, the bytes attached -, `read( )`
+makes an invoice of it, which has to equal the one read from the XML before; for EN 16931,
+XRECHNUNG and EXTENDED it has to equal the invoice that went in (with BT-24, and BT-23 for
+XRECHNUNG, as `write( )` fills them), with nothing in `skipped( )`. It fails otherwise.
 
 What runs without an SAP system proves that the code parses, lints and runs under the
 transpiler - not that a system activates it. Say which checks ran.
@@ -404,6 +409,15 @@ transpiler - not that a system activates it. Say which checks ran.
 
 Choices TODO.md left open, and what was taken.
 
+- **Reading a received PDF (8.3)**: no class under `src/` for it. Rule 4 forbids naming
+  abap-pdf there, and taking the XML out of a PDF is abap-pdf's
+  `zabaputil_cl_util_pdf_reader=>attachments( )`; what is left for this repository is
+  `read( )` of the content, which it has. So the reading lives where phase 8 puts what is
+  done together with abap-pdf: the few lines for the caller in README (loop over the
+  attachments, the first one `read( )` takes - CII or UBL; it raises for any other file, so
+  the file name need not be known) and the round trip in the workflow `zugferd_pdf`. The
+  lines of README pass the syntax check of the transpiler together with abap-pdf at the
+  pinned commit.
 - **ZUGFeRD EXTENDED (7.2)**: the model takes none of the fields EXTENDED adds beyond
   EN 16931. They are many (the schema of EXTENDED has some 1,000 element paths more than the
   one of EN 16931), and each would need a field, a writer, a reader and a test. `EXTENDED` writes what the model holds with its own
