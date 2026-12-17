@@ -173,17 +173,37 @@ DATA(lv_file) = lo_pdf->render( ).
 
 The profile of `write( )` and the level of `attach_invoice( )` are the same text for every
 profile: `MINIMUM`, `BASIC WL`, `BASIC`, `EN 16931`, `EXTENDED` and `XRECHNUNG` (the file is
-then called `xrechnung.xml`). The workflow `zugferd_pdf` does this for one invoice of each
-profile, with abap-pdf at a pinned commit, and has Mustang validate every file as a whole.
-Reading the XML out of a received PDF is not possible yet: abap-pdf has no method that returns
-the attachments of a file.
+then called `xrechnung.xml`).
+
+A received ZUGFeRD or Factur-X file is read the other way round: abap-pdf takes the embedded
+files out, `read( )` reads the XML among them:
+
+```abap
+DATA ls_invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+DATA lt_finding TYPE zabaputil_cl_util_einv=>ty_t_finding.
+
+" the files embedded into the PDF - abap-pdf
+DATA(lt_attachment) = zabaputil_cl_util_pdf_reader=>attachments( lv_pdf ).
+
+" the invoice: the attachment read( ) takes - CII or UBL; it raises for any other file
+LOOP AT lt_attachment INTO DATA(ls_attachment).
+  TRY.
+      ls_invoice = zabaputil_cl_util_einv=>read( ls_attachment-content ).
+      lt_finding = zabaputil_cl_util_einv=>validate( ls_attachment-content ).
+      EXIT.
+    CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+  ENDTRY.
+ENDLOOP.
+```
+
+The workflow `zugferd_pdf` does both for one invoice of each profile, with abap-pdf at a pinned
+commit: it writes the PDF, has Mustang validate the whole file, reads it back with
+`attachments( )` and `read( )` and compares the invoice with the one that went in.
 
 ## What is not supported
 
 - **Document types** other than invoice (380) and credit note (381): `write( )` raises; `read( )`
   and `validate( )` take them.
-- **Reading a ZUGFeRD PDF**: taking the XML out of a received PDF needs a method that abap-pdf
-  does not have yet. Read the XML once it is out.
 - **The fields EXTENDED adds** beyond EN 16931 - listed below.
 - **The own rules of MINIMUM and BASIC WL**: they are no invoices in the sense of EN 16931; only
   what the profile has no place for is reported.
@@ -243,7 +263,8 @@ a system activates the code:
   Mustang. Files broken on purpose have to be rejected. Then the public test instances are
   validated by the classes and by the KoSIT validator, and the verdicts compared.
 - **`zugferd_pdf`**: a ZUGFeRD file for every profile, printed with abap-pdf; Mustang validates
-  the whole file - PDF/A, the XMP of Factur-X, the XML and the rules of its profile.
+  the whole file - PDF/A, the XMP of Factur-X, the XML and the rules of its profile. Each file is
+  read back with abap-pdf and `read( )`: the same invoice has to come out.
 
 A green run proves that the files are valid for those validators - not that an invoice is right
 for the tax office.

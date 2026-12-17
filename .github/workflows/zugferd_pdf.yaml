@@ -26,7 +26,7 @@ concurrency:
 
 env:
   # abap-pdf at a commit of its main branch; move it in AGENTS.md as well
-  ABAP_PDF_COMMIT: '41e59886654559e1f7131d20531a8b9b1a75b2fb'
+  ABAP_PDF_COMMIT: '5a9dc00534174ccafc2680fd6cda1fb28292e3dc'
   # Mustang-CLI from Maven Central, with veraPDF
   MUSTANG_VERSION: '2.27.0'
   MUSTANG_SHA256: 'b1e6b4acc5ff0ea9458d3c57f21291f2614560a10e9ac9bb47df826b5b7641b0'
@@ -57,12 +57,22 @@ jobs:
     - name: The files
       run: node .github/scripts/zugferd-pdf.mjs .abap-pdf "$RUNNER_TEMP/zugferd" /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
 
+    # the downloads, kept between runs: Maven Central answers 429 at times. The key
+    # holds version and sha256, and the sha256 is checked on every run all the same
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/einvoice-tools
+        key: einvoice-tools-mustang-${{ env.MUSTANG_SHA256 }}
+
     - name: Mustang, pinned
       run: |
-        jar="$RUNNER_TEMP/mustang.jar"
-        # a download host may answer 429 or 503 for a while: curl tries again
-        curl -sSfL --retry 6 --retry-delay 20 -o "$jar" "https://repo1.maven.org/maven2/org/mustangproject/Mustang-CLI/$MUSTANG_VERSION/Mustang-CLI-$MUSTANG_VERSION.jar"
+        jar="$HOME/.cache/einvoice-tools/mustang.jar"
+        mkdir -p "$(dirname "$jar")"
+        # not in the cache: downloaded - a download host may answer 429 or 503 for a
+        # while: curl tries again; the sha256 is checked either way
+        [ -f "$jar" ] || curl -sSfL --retry 6 --retry-delay 20 -o "$jar" "https://repo1.maven.org/maven2/org/mustangproject/Mustang-CLI/$MUSTANG_VERSION/Mustang-CLI-$MUSTANG_VERSION.jar"
         echo "$MUSTANG_SHA256  $jar" | sha256sum -c -
+        cp "$jar" "$RUNNER_TEMP/mustang.jar"
 
     - name: Mustang
       run: |

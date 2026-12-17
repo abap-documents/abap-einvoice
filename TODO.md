@@ -218,7 +218,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   `attach_invoice( )` and has Mustang validate the whole file.
   *Done when:* the workflow is green for the profiles `EN 16931` and `XRECHNUNG`.
 - [x] **8.2 README.** The few lines of ABAP that make a ZUGFeRD file from an invoice.
-- [ ] **8.3 Reading a received PDF** needs a method in abap-pdf that returns the attachments of
+- [x] **8.3 Reading a received PDF** needs a method in abap-pdf that returns the attachments of
   a file. That is a task of abap-pdf, not of this repository; once it exists, add the lines to
   README.
 
