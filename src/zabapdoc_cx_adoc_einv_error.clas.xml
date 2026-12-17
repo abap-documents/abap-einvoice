@@ -3,14 +3,14 @@
  <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
   <asx:values>
    <VSEOCLASS>
-    <CLSNAME>ZABAPUTIL_CL_UTIL_EINV_RULE_DE</CLSNAME>
+    <CLSNAME>ZABAPDOC_CX_ADOC_EINV_ERROR</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>einvoice - rules of XRechnung</DESCRIPT>
+    <DESCRIPT>util - exception</DESCRIPT>
+    <CATEGORY>40</CATEGORY>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>
     <UNICODE>X</UNICODE>
-    <WITH_UNIT_TESTS>X</WITH_UNIT_TESTS>
    </VSEOCLASS>
   </asx:values>
  </asx:abap>

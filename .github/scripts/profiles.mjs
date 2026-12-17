@@ -8,7 +8,7 @@
  * profiles from a checkout of Mustang (mustangproject, Apache 2.0, the
  * folder validator/src/main/resources/schema/ZF_260/) and writes the path of
  * every element they declare - local names from below the root, separated by
- * / - into zabaputil_cl_util_einv_cii=>allowed_paths( ), between the lines
+ * / - into zabapdoc_cl_adoc_einv_cii=>allowed_paths( ), between the lines
  * `" BEGIN GENERATED` and `" END GENERATED`. Only the element names are
  * taken, no file.
  *
@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 
 const COMMIT = 'dfc7d46887b19f1f67af136f91e97e72150c8cf4';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const CLASS = path.join(ROOT, 'src', 'zabaputil_cl_util_einv_cii.clas.abap');
+const CLASS = path.join(ROOT, 'src', 'zabapdoc_cl_adoc_einv_cii.clas.abap');
 const checkout = process.argv[2];
 const base = checkout && path.join(checkout, 'validator', 'src', 'main', 'resources', 'schema', 'ZF_260');
 if (!base || !fs.existsSync(base)) {

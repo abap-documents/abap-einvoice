@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /*
  * test-expected - the expected files of the unit tests, test/cii/*.xml, into
- * the test class of zabaputil_cl_util_einv_cii.
+ * the test class of zabapdoc_cl_adoc_einv_cii.
  *
  * An ABAP unit test cannot read a file of the repository - on an SAP system
  * abapGit installs src/ only. So the expected XML lives in test/cii/ (where
  * a person reads it and the reference validators get it) and this script
  * writes it into ltcl_samples=>expected( ), between the lines
  * `" BEGIN GENERATED` and `" END GENERATED` of
- * src/zabaputil_cl_util_einv_cii.clas.testclasses.abap.
+ * src/zabapdoc_cl_adoc_einv_cii.clas.testclasses.abap.
  *
  *   node .github/scripts/test-expected.mjs           write the block
  *   node .github/scripts/test-expected.mjs --check   exit 1 when the block and
@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DIR = path.join(ROOT, 'test', 'cii');
-const CLASS = path.join(ROOT, 'src', 'zabaputil_cl_util_einv_cii.clas.testclasses.abap');
+const CLASS = path.join(ROOT, 'src', 'zabapdoc_cl_adoc_einv_cii.clas.testclasses.abap');
 const check = process.argv.includes('--check');
 
 // a line of the file as ABAP: backtick literals of at most 120 characters

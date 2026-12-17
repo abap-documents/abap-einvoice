@@ -15,17 +15,17 @@
  *                          one more per profile and document type
  *   xrechnung-calculated.xml
  *                          an invoice whose amounts calculate( ) filled
- *   demo.xml               the invoice of zabaputil_cl_util_einv_demo=>invoice( )
+ *   demo.xml               the invoice of zabapdoc_cl_adoc_einv_demo=>invoice( )
  *
  * The samples are those of ltcl_samples=>samples( ), the local test class of
- * zabaputil_cl_util_einv_cii - one place for the unit tests and for this
+ * zabapdoc_cl_adoc_einv_cii - one place for the unit tests and for this
  * script. Beside the files it writes samples.json: the name, the profile and
  * the syntax of each file, for the workflow.
  *
  * The samples of the profiles of ZUGFeRD (ltcl_samples=>zugferd( )) are CII
  * only and go into the subfolder zugferd/, as <name>.xml: the KoSIT validator
  * has no scenario for them, Mustang validates them. The script fails when a
- * profile of zabaputil_cl_util_einv=>profiles has no file.
+ * profile of zabapdoc_cl_adoc_einv=>profiles has no file.
  *
  *   node .github/scripts/einvoice-validate.mjs <folder>
  *
@@ -51,8 +51,8 @@ if (!fs.existsSync(path.join(output, 'init.mjs'))) {
 const init = await import(pathToFileURL(path.join(output, 'init.mjs')).href);
 await init.initializeABAP();
 const module = async (file) => import(pathToFileURL(path.join(output, 'project', file)).href);
-const { zabaputil_cl_util_einv: einv } = await module('zabaputil_cl_util_einv.clas.mjs');
-const { ltcl_samples: samples } = await module('zabaputil_cl_util_einv_cii.clas.testclasses.mjs');
+const { zabapdoc_cl_adoc_einv: einv } = await module('zabapdoc_cl_adoc_einv.clas.mjs');
+const { ltcl_samples: samples } = await module('zabapdoc_cl_adoc_einv_cii.clas.testclasses.mjs');
 
 const str = (value) => {
   const result = new abap.types.String();
@@ -83,7 +83,7 @@ for (const row of (await samples.zugferd()).array()) {
   list.push({ file, profile: sample.profile.get(), syntax: 'CII' });
   console.log(`einvoice-validate: ${file} (CII, ${sample.profile.get()})`);
 }
-// every profile of zabaputil_cl_util_einv=>profiles has a file Mustang validates
+// every profile of zabapdoc_cl_adoc_einv=>profiles has a file Mustang validates
 const profiles = Object.values(einv.profiles.get()).map((value) => value.get());
 const missing = profiles.filter((profile) => !list.some((entry) => entry.profile === profile));
 if (missing.length) {

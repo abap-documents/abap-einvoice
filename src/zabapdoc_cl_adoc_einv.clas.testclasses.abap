@@ -2,7 +2,7 @@ CLASS ltcl_einv DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
   PRIVATE SECTION.
-    TYPES ty_s_invoice_alias TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+    TYPES ty_s_invoice_alias TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     METHODS product            FOR TESTING.
     METHODS model_full_invoice FOR TESTING.
@@ -61,7 +61,7 @@ CLASS ltcl_einv DEFINITION FINAL
     "! An invoice with every field of the model filled
     CLASS-METHODS full_invoice
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
 ENDCLASS.
 
@@ -71,7 +71,7 @@ CLASS ltcl_einv IMPLEMENTATION.
   METHOD product.
 
     cl_abap_unit_assert=>assert_equals( exp = `abap-einvoice`
-                                        act = zabaputil_cl_util_einv=>product ).
+                                        act = zabapdoc_cl_adoc_einv=>product ).
 
   ENDMETHOD.
 
@@ -210,9 +210,9 @@ CLASS ltcl_einv IMPLEMENTATION.
 
   METHOD model_amount_types.
 
-    DATA lv_amount   TYPE zabaputil_cl_util_einv=>ty_amount.
-    DATA lv_quantity TYPE zabaputil_cl_util_einv=>ty_quantity.
-    DATA lv_price    TYPE zabaputil_cl_util_einv=>ty_price.
+    DATA lv_amount   TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+    DATA lv_quantity TYPE zabapdoc_cl_adoc_einv=>ty_quantity.
+    DATA lv_price    TYPE zabapdoc_cl_adoc_einv=>ty_price.
 
     lv_amount = `1234.565`.
     lv_quantity = `1.123456`.
@@ -230,10 +230,10 @@ CLASS ltcl_einv IMPLEMENTATION.
 
   METHOD finding_types.
 
-    DATA(lt_finding) = VALUE zabaputil_cl_util_einv=>ty_t_finding(
-      ( rule = `BR-01` severity = zabaputil_cl_util_einv=>severity-error term = `BT-24`
+    DATA(lt_finding) = VALUE zabapdoc_cl_adoc_einv=>ty_t_finding(
+      ( rule = `BR-01` severity = zabapdoc_cl_adoc_einv=>severity-error term = `BT-24`
         path = `SPECIFICATION_ID` text = `The specification identifier is missing.` )
-      ( rule = `BR-DE-1` severity = zabaputil_cl_util_einv=>severity-warning term = `BG-16`
+      ( rule = `BR-DE-1` severity = zabapdoc_cl_adoc_einv=>severity-warning term = `BG-16`
         path = `PAYMENT` text = `Example warning.` ) ).
 
     cl_abap_unit_assert=>assert_equals( exp = 2
@@ -242,8 +242,8 @@ CLASS ltcl_einv IMPLEMENTATION.
                                         act = lt_finding[ 1 ]-severity ).
     cl_abap_unit_assert=>assert_equals( exp = `WARNING`
                                         act = lt_finding[ 2 ]-severity ).
-    cl_abap_unit_assert=>assert_differs( exp = zabaputil_cl_util_einv=>severity-error
-                                         act = zabaputil_cl_util_einv=>severity-warning ).
+    cl_abap_unit_assert=>assert_differs( exp = zabapdoc_cl_adoc_einv=>severity-error
+                                         act = zabapdoc_cl_adoc_einv=>severity-warning ).
 
   ENDMETHOD.
 
@@ -251,17 +251,17 @@ CLASS ltcl_einv IMPLEMENTATION.
 
     DATA(ls_invoice) = full_invoice( ).
 
-    DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+    DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
                                                   syntax  = `cii`
-                                                  profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+                                                  profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
 
-    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_cii=>write(
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv_cii=>write(
                                                   invoice = ls_invoice
-                                                  profile = zabaputil_cl_util_einv=>profiles-xrechnung )
+                                                  profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung )
                                         act = lv_xml ).
     " CII is the default syntax
     cl_abap_unit_assert=>assert_equals( exp = lv_xml
-                                        act = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+                                        act = zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
                                                                              profile = `XRECHNUNG` ) ).
 
   ENDMETHOD.
@@ -269,10 +269,10 @@ CLASS ltcl_einv IMPLEMENTATION.
   METHOD raises.
 
     TRY.
-        zabaputil_cl_util_einv=>write( invoice = full_invoice( )
+        zabapdoc_cl_adoc_einv=>write( invoice = full_invoice( )
                                        syntax  = syntax
                                        profile = profile ).
-      CATCH zabaputil_cx_util_einv_error.
+      CATCH zabapdoc_cx_adoc_einv_error.
         result = abap_true.
     ENDTRY.
 
@@ -282,46 +282,46 @@ CLASS ltcl_einv IMPLEMENTATION.
 
     DATA(ls_invoice) = full_invoice( ).
 
-    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_ubl=>write(
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv_ubl=>write(
                                                   invoice = ls_invoice
-                                                  profile = zabaputil_cl_util_einv=>profiles-en16931 )
-                                        act = zabaputil_cl_util_einv=>write(
+                                                  profile = zabapdoc_cl_adoc_einv=>profiles-en16931 )
+                                        act = zabapdoc_cl_adoc_einv=>write(
                                                   invoice = ls_invoice
                                                   syntax  = `ubl`
-                                                  profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+                                                  profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
 
   ENDMETHOD.
 
   METHOD write_unknown_syntax.
 
     cl_abap_unit_assert=>assert_true( raises( syntax  = `EDIFACT`
-                                              profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+                                              profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
 
   ENDMETHOD.
 
   METHOD write_unknown_profile.
 
-    cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-cii
+    cl_abap_unit_assert=>assert_true( raises( syntax  = zabapdoc_cl_adoc_einv=>syntaxes-cii
                                               profile = `NONE` ) ).
     " the profiles of ZUGFeRD: CII only
-    cl_abap_unit_assert=>assert_false( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-cii
-                                               profile = zabaputil_cl_util_einv=>profiles-basic ) ).
-    cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
-                                              profile = zabaputil_cl_util_einv=>profiles-minimum ) ).
-    cl_abap_unit_assert=>assert_false( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-cii
-                                               profile = zabaputil_cl_util_einv=>profiles-extended ) ).
-    cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
-                                              profile = zabaputil_cl_util_einv=>profiles-extended ) ).
-    cl_abap_unit_assert=>assert_true( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
+    cl_abap_unit_assert=>assert_false( raises( syntax  = zabapdoc_cl_adoc_einv=>syntaxes-cii
+                                               profile = zabapdoc_cl_adoc_einv=>profiles-basic ) ).
+    cl_abap_unit_assert=>assert_true( raises( syntax  = zabapdoc_cl_adoc_einv=>syntaxes-ubl
+                                              profile = zabapdoc_cl_adoc_einv=>profiles-minimum ) ).
+    cl_abap_unit_assert=>assert_false( raises( syntax  = zabapdoc_cl_adoc_einv=>syntaxes-cii
+                                               profile = zabapdoc_cl_adoc_einv=>profiles-extended ) ).
+    cl_abap_unit_assert=>assert_true( raises( syntax  = zabapdoc_cl_adoc_einv=>syntaxes-ubl
+                                              profile = zabapdoc_cl_adoc_einv=>profiles-extended ) ).
+    cl_abap_unit_assert=>assert_true( raises( syntax  = zabapdoc_cl_adoc_einv=>syntaxes-ubl
                                               profile = `NONE` ) ).
-    cl_abap_unit_assert=>assert_false( raises( syntax  = zabaputil_cl_util_einv=>syntaxes-cii
-                                               profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+    cl_abap_unit_assert=>assert_false( raises( syntax  = zabapdoc_cl_adoc_einv=>syntaxes-cii
+                                               profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
 
   ENDMETHOD.
 
   METHOD calculate_half_cent.
 
-    DATA(ls_invoice) = zabaputil_cl_util_einv=>calculate( VALUE #(
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv=>calculate( VALUE #(
       t_line = VALUE #(
         " 1 x 0.125 = 0.125: half a cent, up
         ( id = `1` quantity = 1 net_price = `0.125` vat_category = `S` vat_rate = 19 )
@@ -349,7 +349,7 @@ CLASS ltcl_einv IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `0.08`
                                         act = ls_invoice-t_vat[ 3 ]-tax_amount ).
 
-    ls_invoice = zabaputil_cl_util_einv=>calculate( VALUE #(
+    ls_invoice = zabapdoc_cl_adoc_einv=>calculate( VALUE #(
       t_line = VALUE #( ( id = `1` quantity = 1 net_price = `0.50` vat_category = `S` vat_rate = 19 ) ) ) ).
 
     cl_abap_unit_assert=>assert_equals( exp = `0.10`
@@ -361,7 +361,7 @@ CLASS ltcl_einv IMPLEMENTATION.
 
   METHOD calculate_vat_rates.
 
-    DATA(ls_invoice) = zabaputil_cl_util_einv=>calculate( VALUE #(
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv=>calculate( VALUE #(
       t_line = VALUE #( ( id = `1` quantity = 1 net_price = `100.00` vat_category = `S` vat_rate = 19 )
                         ( id = `2` quantity = 3 net_price = `20.00` vat_category = `S` vat_rate = 7 )
                         ( id = `3` quantity = 1 net_price = `50.00` vat_category = `E` vat_rate = 0 )
@@ -369,14 +369,14 @@ CLASS ltcl_einv IMPLEMENTATION.
       t_vat  = VALUE #( ( category = `E` rate = 0 exemption_reason = `Exempt training service` ) ) ) ).
 
     cl_abap_unit_assert=>assert_equals(
-        exp = VALUE zabaputil_cl_util_einv=>ty_t_vat(
+        exp = VALUE zabapdoc_cl_adoc_einv=>ty_t_vat(
                   ( taxable_amount = `120.00` tax_amount = `22.80` category = `S` rate = 19 )
                   ( taxable_amount = `60.00` tax_amount = `4.20` category = `S` rate = 7 )
                   ( taxable_amount = `50.00` tax_amount = `0.00` category = `E` rate = 0
                     exemption_reason = `Exempt training service` ) )
         act = ls_invoice-t_vat ).
     cl_abap_unit_assert=>assert_equals(
-        exp = VALUE zabaputil_cl_util_einv=>ty_s_totals( line_total = `230.00` net_total = `230.00`
+        exp = VALUE zabapdoc_cl_adoc_einv=>ty_s_totals( line_total = `230.00` net_total = `230.00`
                                                          vat_total = `27.00` gross_total = `257.00`
                                                          due = `257.00` )
         act = ls_invoice-totals ).
@@ -385,7 +385,7 @@ CLASS ltcl_einv IMPLEMENTATION.
 
   METHOD calculate_document_charges.
 
-    DATA(ls_invoice) = zabaputil_cl_util_einv=>calculate( VALUE #(
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv=>calculate( VALUE #(
       t_line             = VALUE #(
         ( id = `1` quantity = 10 net_price = `50.00` vat_category = `S` vat_rate = 19
           t_allowance_charge = VALUE #( ( charge = abap_false base_amount = `500.00` percent = 5 ) ) )
@@ -405,11 +405,11 @@ CLASS ltcl_einv IMPLEMENTATION.
                                         act = ls_invoice-t_allowance_charge[ 1 ]-amount ).
     " 667.50 at 19 % = 126.825: half a cent, up
     cl_abap_unit_assert=>assert_equals(
-        exp = VALUE zabaputil_cl_util_einv=>ty_t_vat(
+        exp = VALUE zabapdoc_cl_adoc_einv=>ty_t_vat(
                   ( taxable_amount = `667.50` tax_amount = `126.83` category = `S` rate = 19 ) )
         act = ls_invoice-t_vat ).
     cl_abap_unit_assert=>assert_equals(
-        exp = VALUE zabaputil_cl_util_einv=>ty_s_totals( line_total = `725.00` allowance_total = `72.50`
+        exp = VALUE zabapdoc_cl_adoc_einv=>ty_s_totals( line_total = `725.00` allowance_total = `72.50`
                                                          charge_total = `15.00` net_total = `667.50`
                                                          vat_total = `126.83` gross_total = `794.33`
                                                          due = `794.33` )
@@ -419,12 +419,12 @@ CLASS ltcl_einv IMPLEMENTATION.
 
   METHOD calculate_prepaid.
 
-    DATA(ls_invoice) = zabaputil_cl_util_einv=>calculate( VALUE #(
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv=>calculate( VALUE #(
       t_line = VALUE #( ( id = `1` quantity = 12 net_price = `100.00` vat_category = `S` vat_rate = 19 ) )
       totals = VALUE #( paid = `500.00` rounding = `0.01` line_total = `999.99` ) ) ).
 
     cl_abap_unit_assert=>assert_equals(
-        exp = VALUE zabaputil_cl_util_einv=>ty_s_totals( line_total = `1200.00` net_total = `1200.00`
+        exp = VALUE zabapdoc_cl_adoc_einv=>ty_s_totals( line_total = `1200.00` net_total = `1200.00`
                                                          vat_total = `228.00` gross_total = `1428.00`
                                                          paid = `500.00` rounding = `0.01` due = `928.01` )
         act = ls_invoice-totals ).
@@ -434,21 +434,21 @@ CLASS ltcl_einv IMPLEMENTATION.
   METHOD read_cii.
 
     DATA(ls_invoice) = full_invoice( ).
-    DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
-                                                  profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+    DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
+                                                  profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ).
 
-    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_cii=>read( lv_xml )
-                                        act = zabaputil_cl_util_einv=>read( lv_xml ) ).
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv_cii=>read( lv_xml )
+                                        act = zabapdoc_cl_adoc_einv=>read( lv_xml ) ).
     cl_abap_unit_assert=>assert_equals( exp = ls_invoice-number
-                                        act = zabaputil_cl_util_einv=>read( lv_xml )-number ).
+                                        act = zabapdoc_cl_adoc_einv=>read( lv_xml )-number ).
 
   ENDMETHOD.
 
   METHOD read_raises.
 
     TRY.
-        zabaputil_cl_util_einv=>read( zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( xml ) ).
-      CATCH zabaputil_cx_util_einv_error.
+        zabapdoc_cl_adoc_einv=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( xml ) ).
+      CATCH zabapdoc_cx_adoc_einv_error.
         result = abap_true.
     ENDTRY.
 
@@ -456,12 +456,12 @@ CLASS ltcl_einv IMPLEMENTATION.
 
   METHOD read_ubl.
 
-    DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = full_invoice( )
-                                                  syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
-                                                  profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+    DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write( invoice = full_invoice( )
+                                                  syntax  = zabapdoc_cl_adoc_einv=>syntaxes-ubl
+                                                  profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ).
 
-    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_ubl=>read( lv_xml )
-                                        act = zabaputil_cl_util_einv=>read( lv_xml ) ).
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv_ubl=>read( lv_xml )
+                                        act = zabapdoc_cl_adoc_einv=>read( lv_xml ) ).
     cl_abap_unit_assert=>assert_false( read_raises(
         `<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"><ID>1</ID></CreditNote>` ) ).
 
@@ -473,17 +473,17 @@ CLASS ltcl_einv IMPLEMENTATION.
     DATA(ls_invoice) = full_invoice( ).
     DO 2 TIMES.
       IF sy-index = 2.
-        ls_invoice-type_code = zabaputil_cl_util_einv=>type_codes-credit_note.
+        ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.
       ENDIF.
       cl_abap_unit_assert=>assert_equals(
-          exp = zabaputil_cl_util_einv=>read( zabaputil_cl_util_einv=>write(
+          exp = zabapdoc_cl_adoc_einv=>read( zabapdoc_cl_adoc_einv=>write(
                                                   invoice = ls_invoice
-                                                  syntax  = zabaputil_cl_util_einv=>syntaxes-cii
-                                                  profile = zabaputil_cl_util_einv=>profiles-xrechnung ) )
-          act = zabaputil_cl_util_einv=>read( zabaputil_cl_util_einv=>write(
+                                                  syntax  = zabapdoc_cl_adoc_einv=>syntaxes-cii
+                                                  profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ) )
+          act = zabapdoc_cl_adoc_einv=>read( zabapdoc_cl_adoc_einv=>write(
                                                   invoice = ls_invoice
-                                                  syntax  = zabaputil_cl_util_einv=>syntaxes-ubl
-                                                  profile = zabaputil_cl_util_einv=>profiles-xrechnung ) )
+                                                  syntax  = zabapdoc_cl_adoc_einv=>syntaxes-ubl
+                                                  profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ) )
           msg = ls_invoice-type_code ).
     ENDDO.
 
@@ -499,23 +499,23 @@ CLASS ltcl_einv IMPLEMENTATION.
 
     DATA(ls_invoice) = full_invoice( ).
 
-    DATA(ls_read) = zabaputil_cl_util_einv=>read( zabaputil_cl_util_einv=>write(
+    DATA(ls_read) = zabapdoc_cl_adoc_einv=>read( zabapdoc_cl_adoc_einv=>write(
                                                       invoice = ls_invoice
-                                                      profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+                                                      profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
 
     " what the writer adds or leaves out: BT-24 of the profile; BT-111 is written only
     " when the VAT accounting currency differs from the invoice currency
-    ls_invoice-specification_id = zabaputil_cl_util_einv_cii=>guideline-en16931.
+    ls_invoice-specification_id = zabapdoc_cl_adoc_einv_cii=>guideline-en16931.
     CLEAR ls_invoice-totals-vat_total_tax_currency.
     cl_abap_unit_assert=>assert_equals( exp = ls_invoice
                                         act = ls_read ).
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_cii=>skipped( ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_cii=>skipped( ) ).
 
   ENDMETHOD.
 
   METHOD third_decimal.
 
-    SPLIT zabaputil_cl_util_einv_context=>conv_get_string_by_xstring( xml ) AT `<` INTO TABLE DATA(lt_part).
+    SPLIT zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring( xml ) AT `<` INTO TABLE DATA(lt_part).
     LOOP AT lt_part REFERENCE INTO DATA(lr_part).
       DATA(lv_length) = strlen( lr_part->* ).
       IF     lv_length > 3
@@ -524,7 +524,7 @@ CLASS ltcl_einv IMPLEMENTATION.
         lr_part->* = |{ lr_part->* }1|.
       ENDIF.
     ENDLOOP.
-    result = zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( concat_lines_of( table = lt_part
+    result = zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( concat_lines_of( table = lt_part
                                                                                           sep   = `<` ) ).
 
   ENDMETHOD.
@@ -548,25 +548,25 @@ CLASS ltcl_einv IMPLEMENTATION.
                                         ( `BR-DEC-28` ) ).
 
     DO 2 TIMES.
-      DATA(lv_syntax) = COND string( WHEN sy-index = 1 THEN zabaputil_cl_util_einv=>syntaxes-cii
-                                     ELSE zabaputil_cl_util_einv=>syntaxes-ubl ).
-      DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
+      DATA(lv_syntax) = COND string( WHEN sy-index = 1 THEN zabapdoc_cl_adoc_einv=>syntaxes-cii
+                                     ELSE zabapdoc_cl_adoc_einv=>syntaxes-ubl ).
+      DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
                                                     syntax  = lv_syntax
-                                                    profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+                                                    profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ).
 
       " as written: 2 decimals, no finding
-      zabaputil_cl_util_einv=>read( lv_xml ).
-      DATA(lt_finding) = COND zabaputil_cl_util_einv=>ty_t_finding(
-                           WHEN sy-index = 1 THEN zabaputil_cl_util_einv_cii=>findings( )
-                           ELSE zabaputil_cl_util_einv_ubl=>findings( ) ).
+      zabapdoc_cl_adoc_einv=>read( lv_xml ).
+      DATA(lt_finding) = COND zabapdoc_cl_adoc_einv=>ty_t_finding(
+                           WHEN sy-index = 1 THEN zabapdoc_cl_adoc_einv_cii=>findings( )
+                           ELSE zabapdoc_cl_adoc_einv_ubl=>findings( ) ).
       cl_abap_unit_assert=>assert_initial( act = lt_finding
                                            msg = lv_syntax ).
 
       " 3 decimals: every rule
-      zabaputil_cl_util_einv=>read( third_decimal( lv_xml ) ).
-      lt_finding = COND #( WHEN lv_syntax = zabaputil_cl_util_einv=>syntaxes-cii
-                           THEN zabaputil_cl_util_einv_cii=>findings( )
-                           ELSE zabaputil_cl_util_einv_ubl=>findings( ) ).
+      zabapdoc_cl_adoc_einv=>read( third_decimal( lv_xml ) ).
+      lt_finding = COND #( WHEN lv_syntax = zabapdoc_cl_adoc_einv=>syntaxes-cii
+                           THEN zabapdoc_cl_adoc_einv_cii=>findings( )
+                           ELSE zabapdoc_cl_adoc_einv_ubl=>findings( ) ).
       LOOP AT lt_rule INTO DATA(lv_rule).
         cl_abap_unit_assert=>assert_true( act = xsdbool( line_exists( lt_finding[ rule = lv_rule ] ) )
                                           msg = |{ lv_syntax }: { lv_rule }| ).
@@ -601,19 +601,19 @@ CLASS ltcl_einv IMPLEMENTATION.
                                  terms      = `Payable within 30 days net` )
       t_line          = VALUE #( ( id = `1` name = `Pump` quantity = 12 unit = `C62` net_price = `100.00`
                                    vat_category = `S` vat_rate = 19 ) ) ).
-    result = zabaputil_cl_util_einv=>calculate( result ).
+    result = zabapdoc_cl_adoc_einv=>calculate( result ).
 
   ENDMETHOD.
 
   METHOD validate_valid.
 
     DO 2 TIMES.
-      DATA(lv_xml) = zabaputil_cl_util_einv=>write(
+      DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write(
                          invoice = xrechnung_invoice( )
-                         syntax  = COND #( WHEN sy-index = 1 THEN zabaputil_cl_util_einv=>syntaxes-cii
-                                           ELSE zabaputil_cl_util_einv=>syntaxes-ubl )
-                         profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
-      cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv=>validate( lv_xml ) ).
+                         syntax  = COND #( WHEN sy-index = 1 THEN zabapdoc_cl_adoc_einv=>syntaxes-cii
+                                           ELSE zabapdoc_cl_adoc_einv=>syntaxes-ubl )
+                         profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
+      cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv=>validate( lv_xml ) ).
     ENDDO.
 
   ENDMETHOD.
@@ -624,36 +624,36 @@ CLASS ltcl_einv IMPLEMENTATION.
     CLEAR ls_invoice-buyer_reference.
 
     " an XRechnung: its own rules - BR-DE-15 asks for the buyer reference
-    DATA(lt_finding) = zabaputil_cl_util_einv=>validate( zabaputil_cl_util_einv=>write(
+    DATA(lt_finding) = zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv=>write(
                                                              invoice = ls_invoice
-                                                             profile = zabaputil_cl_util_einv=>profiles-xrechnung ) ).
+                                                             profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-DE-15` ] ) ) ).
 
     " the same as EN 16931: no rule of XRechnung
-    lt_finding = zabaputil_cl_util_einv=>validate( zabaputil_cl_util_einv=>write(
+    lt_finding = zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv=>write(
                                                        invoice = ls_invoice
-                                                       profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+                                                       profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
     cl_abap_unit_assert=>assert_initial( lt_finding ).
 
     " the profile given wins over BT-24
-    lt_finding = zabaputil_cl_util_einv=>validate(
-                     xml     = zabaputil_cl_util_einv=>write( invoice = ls_invoice
-                                                              profile = zabaputil_cl_util_einv=>profiles-en16931 )
-                     profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+    lt_finding = zabapdoc_cl_adoc_einv=>validate(
+                     xml     = zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
+                                                              profile = zabapdoc_cl_adoc_einv=>profiles-en16931 )
+                     profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
     cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-DE-15` ] ) ) ).
 
   ENDMETHOD.
 
   METHOD validate_decimals.
 
-    DATA(lv_xml) = zabaputil_cl_util_einv_context=>conv_get_string_by_xstring(
-                       zabaputil_cl_util_einv=>write( invoice = xrechnung_invoice( )
-                                                      profile = zabaputil_cl_util_einv=>profiles-xrechnung ) ).
+    DATA(lv_xml) = zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring(
+                       zabapdoc_cl_adoc_einv=>write( invoice = xrechnung_invoice( )
+                                                      profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ) ).
     lv_xml = replace( val  = lv_xml
                       sub  = `<ram:DuePayableAmount>1428.00</ram:DuePayableAmount>`
                       with = `<ram:DuePayableAmount>1428.001</ram:DuePayableAmount>` ).
 
-    DATA(lt_finding) = zabaputil_cl_util_einv=>validate( zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
+    DATA(lt_finding) = zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
 
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( lt_finding ) ).
@@ -667,28 +667,28 @@ CLASS ltcl_einv IMPLEMENTATION.
     DATA(ls_invoice) = xrechnung_invoice( ).
 
     " MINIMUM: no lines - each a warning, once; no rule of EN 16931
-    DATA(lt_finding) = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
-                                                                 profile = zabaputil_cl_util_einv=>profiles-minimum ).
-    cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_finding[ severity = zabaputil_cl_util_einv=>severity-error ] ) ) ).
+    DATA(lt_finding) = zabapdoc_cl_adoc_einv=>validate_invoice( invoice = ls_invoice
+                                                                 profile = zabapdoc_cl_adoc_einv=>profiles-minimum ).
+    cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_finding[ severity = zabapdoc_cl_adoc_einv=>severity-error ] ) ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( line_exists(
         lt_finding[ rule = `NOT-IN-PROFILE`
                     text = `SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem has no place in the profile MINIMUM, it is left out` ] ) ) ).
 
     " the file read: BT-24 names the profile, the rules of EN 16931 are not checked - BR-16 would ask for a line
-    DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
-                                                  profile = zabaputil_cl_util_einv=>profiles-minimum ).
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv=>validate( lv_xml ) ).
-    lt_finding = zabaputil_cl_util_einv=>validate( xml     = lv_xml
-                                                   profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+    DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
+                                                  profile = zabapdoc_cl_adoc_einv=>profiles-minimum ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv=>validate( lv_xml ) ).
+    lt_finding = zabapdoc_cl_adoc_einv=>validate( xml     = lv_xml
+                                                   profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ).
     cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-16` ] ) ) ).
 
     " BASIC WL: no lines either; BASIC: the rules of EN 16931
-    lt_finding = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
-                                                           profile = zabaputil_cl_util_einv=>profiles-basic_wl ).
+    lt_finding = zabapdoc_cl_adoc_einv=>validate_invoice( invoice = ls_invoice
+                                                           profile = zabapdoc_cl_adoc_einv=>profiles-basic_wl ).
     cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `NOT-IN-PROFILE` ] ) ) ).
     CLEAR ls_invoice-currency.
-    lt_finding = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
-                                                           profile = zabaputil_cl_util_einv=>profiles-basic ).
+    lt_finding = zabapdoc_cl_adoc_einv=>validate_invoice( invoice = ls_invoice
+                                                           profile = zabapdoc_cl_adoc_einv=>profiles-basic ).
     cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-05` ] ) ) ).
 
   ENDMETHOD.
@@ -697,14 +697,14 @@ CLASS ltcl_einv IMPLEMENTATION.
 
     " EXTENDED: the rules of EN 16931, nothing left out; BT-24 of the file names the profile
     DATA(ls_invoice) = xrechnung_invoice( ).
-    DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
-                                                  profile = zabaputil_cl_util_einv=>profiles-extended ).
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv=>validate( lv_xml ) ).
-    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_cii=>guideline-extended
-                                        act = zabaputil_cl_util_einv=>read( lv_xml )-specification_id ).
+    DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
+                                                  profile = zabapdoc_cl_adoc_einv=>profiles-extended ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv=>validate( lv_xml ) ).
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv_cii=>guideline-extended
+                                        act = zabapdoc_cl_adoc_einv=>read( lv_xml )-specification_id ).
     CLEAR ls_invoice-currency.
-    DATA(lt_finding) = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
-                                                                 profile = zabaputil_cl_util_einv=>profiles-extended ).
+    DATA(lt_finding) = zabapdoc_cl_adoc_einv=>validate_invoice( invoice = ls_invoice
+                                                                 profile = zabapdoc_cl_adoc_einv=>profiles-extended ).
     cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-05` ] ) ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_finding[ rule = `NOT-IN-PROFILE` ] ) ) ).
 
@@ -713,10 +713,10 @@ CLASS ltcl_einv IMPLEMENTATION.
   METHOD readme_example.
 
     " the example of README.md, as it is there
-    DATA(ls_invoice) = VALUE zabaputil_cl_util_einv=>ty_s_invoice(
+    DATA(ls_invoice) = VALUE zabapdoc_cl_adoc_einv=>ty_s_invoice(
       number          = `RE-2027-0001`
       issue_date      = `20270115`
-      type_code       = zabaputil_cl_util_einv=>type_codes-invoice
+      type_code       = zabapdoc_cl_adoc_einv=>type_codes-invoice
       currency        = `EUR`
       due_date        = `20270214`
       buyer_reference = `04011000-12345-34`
@@ -738,22 +738,22 @@ CLASS ltcl_einv IMPLEMENTATION.
       t_line          = VALUE #( ( id = `1` name = `Pump` quantity = 12 unit = `C62` net_price = `100.00`
                                    vat_category = `S` vat_rate = 19 ) ) ).
 
-    ls_invoice = zabaputil_cl_util_einv=>calculate( ls_invoice ).
+    ls_invoice = zabapdoc_cl_adoc_einv=>calculate( ls_invoice ).
 
-    DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
-                                                  syntax  = zabaputil_cl_util_einv=>syntaxes-cii
-                                                  profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+    DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
+                                                  syntax  = zabapdoc_cl_adoc_einv=>syntaxes-cii
+                                                  profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
 
     " what README says of it: the amounts, no finding, the same invoice read back
-    cl_abap_unit_assert=>assert_equals( exp = VALUE zabaputil_cl_util_einv=>ty_s_totals(
+    cl_abap_unit_assert=>assert_equals( exp = VALUE zabapdoc_cl_adoc_einv=>ty_s_totals(
                                                   line_total = `1200.00` net_total = `1200.00` vat_total = `228.00`
                                                   gross_total = `1428.00` due = `1428.00` )
                                         act = ls_invoice-totals ).
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv=>validate( lv_xml ) ).
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv=>validate_invoice(
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv=>validate( lv_xml ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv=>validate_invoice(
                                              invoice = ls_invoice
-                                             profile = zabaputil_cl_util_einv=>profiles-xrechnung ) ).
-    DATA(ls_read) = zabaputil_cl_util_einv=>read( lv_xml ).
+                                             profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ) ).
+    DATA(ls_read) = zabapdoc_cl_adoc_einv=>read( lv_xml ).
     cl_abap_unit_assert=>assert_equals( exp = ls_invoice-t_line
                                         act = ls_read-t_line ).
 
@@ -765,22 +765,22 @@ CLASS ltcl_einv IMPLEMENTATION.
     ls_invoice-t_line[ 1 ]-unit = `PIECE`.
 
     " an empty BT-24 is the profile's
-    DATA(lt_finding) = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
-                                                                 profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+    DATA(lt_finding) = zabapdoc_cl_adoc_einv=>validate_invoice( invoice = ls_invoice
+                                                                 profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ).
     cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_finding[ rule = `BR-01` ] ) ) ).
     " BR-CL-23 an error in EN 16931, a warning in XRechnung
-    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv=>severity-error
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv=>severity-error
                                         act = lt_finding[ rule = `BR-CL-23` ]-severity ).
-    lt_finding = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
+    lt_finding = zabapdoc_cl_adoc_einv=>validate_invoice( invoice = ls_invoice
                                                            profile = `xrechnung` ).
-    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv=>severity-warning
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv=>severity-warning
                                         act = lt_finding[ rule = `BR-CL-23` ]-severity ).
 
     TRY.
-        zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
+        zabapdoc_cl_adoc_einv=>validate_invoice( invoice = ls_invoice
                                                   profile = `NONE` ).
         cl_abap_unit_assert=>fail( `an unknown profile raises` ).
-      CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_einv_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.

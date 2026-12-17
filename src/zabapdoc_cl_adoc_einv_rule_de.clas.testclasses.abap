@@ -17,12 +17,12 @@ CLASS ltcl_rule_de DEFINITION FINAL
     "! An invoice XRechnung accepts
     CLASS-METHODS valid
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     "! The invoice breaks the rule - and that rule is reported
     CLASS-METHODS assert_breaks
       IMPORTING
-        invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice
+        invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice
         rule    TYPE string.
 
 ENDCLASS.
@@ -40,7 +40,7 @@ CLASS ltcl_rule_de IMPLEMENTATION.
       due_date         = `20270214`
       buyer_reference  = `04011000-12345-34`
       business_process = `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`
-      specification_id = zabaputil_cl_util_einv_rule_de=>specification_id
+      specification_id = zabapdoc_cl_adoc_einv_rule_de=>specification_id
       seller           = VALUE #(
         name               = `ACME GmbH`
         vat_id             = `DE123456789`
@@ -66,7 +66,7 @@ CLASS ltcl_rule_de IMPLEMENTATION.
 
   METHOD assert_breaks.
 
-    DATA(lt_finding) = zabaputil_cl_util_einv_rule_de=>check( invoice ).
+    DATA(lt_finding) = zabapdoc_cl_adoc_einv_rule_de=>check( invoice ).
     cl_abap_unit_assert=>assert_true( act = xsdbool( line_exists( lt_finding[ rule = rule ] ) )
                                       msg = |{ rule } is not reported| ).
 
@@ -74,9 +74,9 @@ CLASS ltcl_rule_de IMPLEMENTATION.
 
   METHOD valid_breaks_none.
 
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule_de=>check( valid( ) ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_rule_de=>check( valid( ) ) ).
     " nor of the rules of EN 16931
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule=>check( valid( ) ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_rule=>check( valid( ) ) ).
 
   ENDMETHOD.
 
@@ -155,7 +155,7 @@ CLASS ltcl_rule_de IMPLEMENTATION.
     ls_invoice-t_attachment = VALUE #( ( id = `1` uri = `www.acme.example/ts.pdf` ) ).
     assert_breaks( invoice = ls_invoice rule = `BR-TMP-2` ).
     ls_invoice-t_attachment = VALUE #( ( id = `1` uri = `https://acme.example/ts.pdf` ) ).
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule_de=>check( ls_invoice ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_rule_de=>check( ls_invoice ) ).
 
     ls_invoice = valid( ).
     CLEAR ls_invoice-business_process.
@@ -177,7 +177,7 @@ CLASS ltcl_rule_de IMPLEMENTATION.
     " discount lines of the form XRechnung gives, the terms ending with a line feed
     DATA(ls_invoice) = valid( ).
     ls_invoice-payment-terms = |#SKONTO#TAGE=14#PROZENT=2.00#\n#SKONTO#TAGE=7#PROZENT=3.00#BASISBETRAG=-12.50#\n|.
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule_de=>check( ls_invoice ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_rule_de=>check( ls_invoice ) ).
 
     DATA(lt_terms) = VALUE string_table( ( |#SKONTO#TAGE=14#PROZENT=2#\n| )
                                          ( |#SKONTO#TAGE=X#PROZENT=2.00#\n| )
@@ -227,7 +227,7 @@ CLASS ltcl_rule_de IMPLEMENTATION.
                                   mandate    = VALUE #( id              = `MANDATE-1`
                                                         creditor_id     = `DE98ZZZ09999999999`
                                                         debited_account = `DE02500105170137075030` ) ).
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule_de=>check( ls_invoice ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_rule_de=>check( ls_invoice ) ).
 
     DATA(ls_broken) = ls_invoice.
     ls_broken-payment-mandate-debited_account = `DE00500105170137075030`.
@@ -296,11 +296,11 @@ CLASS ltcl_rule_de IMPLEMENTATION.
     DATA(ls_invoice) = valid( ).
     ls_invoice-type_code = `383`.
     CLEAR ls_invoice-buyer_reference.
-    DATA(lt_finding) = zabaputil_cl_util_einv_rule_de=>check( ls_invoice ).
+    DATA(lt_finding) = zabapdoc_cl_adoc_einv_rule_de=>check( ls_invoice ).
 
-    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv=>severity-warning
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv=>severity-warning
                                         act = lt_finding[ rule = `BR-DE-17` ]-severity ).
-    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv=>severity-error
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv=>severity-error
                                         act = lt_finding[ rule = `BR-DE-15` ]-severity ).
 
   ENDMETHOD.

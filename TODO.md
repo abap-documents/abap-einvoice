@@ -21,14 +21,14 @@ without further questions.
 
 | Object | Name | Contents |
 | --- | --- | --- |
-| Facade | `zabaputil_cl_util_einv` | `write( )`, `read( )`, `validate( )`, the types of the model |
-| CII | `zabaputil_cl_util_einv_cii` | Writer and reader of UN/CEFACT CII |
-| UBL | `zabaputil_cl_util_einv_ubl` | Writer and reader of UBL |
-| Rules | `zabaputil_cl_util_einv_rule` | The business rules of EN 16931 |
-| German rules | `zabaputil_cl_util_einv_rule_de` | The rules of XRechnung |
-| Code lists | `zabaputil_cl_util_einv_code` | Currencies, countries, units, VAT categories, document types |
-| Context | `zabaputil_cl_util_einv_context` | Copy of the context class of abap-util/technical-api |
-| Exception | `zabaputil_cx_util_einv_error` | Copy of the exception of abap-util/technical-api |
+| Facade | `zabapdoc_cl_adoc_einv` | `write( )`, `read( )`, `validate( )`, the types of the model |
+| CII | `zabapdoc_cl_adoc_einv_cii` | Writer and reader of UN/CEFACT CII |
+| UBL | `zabapdoc_cl_adoc_einv_ubl` | Writer and reader of UBL |
+| Rules | `zabapdoc_cl_adoc_einv_rule` | The business rules of EN 16931 |
+| German rules | `zabapdoc_cl_adoc_einv_rule_de` | The rules of XRechnung |
+| Code lists | `zabapdoc_cl_adoc_einv_code` | Currencies, countries, units, VAT categories, document types |
+| Context | `zabapdoc_cl_adoc_einv_context` | Copy of the context class of abap-util/technical-api |
+| Exception | `zabapdoc_cx_adoc_einv_error` | Copy of the exception of abap-util/technical-api |
 
 A class name has at most 30 characters. The prefix can be swapped as a whole later
 (`npm run rename` checks that every class still lints after the swap) - so build with these.
@@ -39,7 +39,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
    commit to `702`, never commit downported source to `main`.
 2. Never `RETURNING` together with `EXPORTING` or `CHANGING` in one method.
 3. **No SAP API in the classes.** Everything system-specific goes through
-   `zabaputil_cl_util_einv_context`. A method it lacks is added in technical-api first, with its
+   `zabapdoc_cl_adoc_einv_context`. A method it lacks is added in technical-api first, with its
    test there, and then taken over.
 4. **No dependency.** abapGit installs this repository alone. Nothing under `src/` names a class
    of abap-pdf.
@@ -72,8 +72,8 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   *Done when:* all workflows that run on a pull request are green. `auto_downport` and
   `ABAP_702` run only after a push to `main` (or to `702`) and cannot be checked on a pull
   request.
-- [x] **0.3 The context class.** Take over `zabaputil_cl_util_einv_context` and
-  `zabaputil_cx_util_einv_error` as copies from abap-util/technical-api, trimmed to the methods
+- [x] **0.3 The context class.** Take over `zabapdoc_cl_adoc_einv_context` and
+  `zabapdoc_cx_adoc_einv_error` as copies from abap-util/technical-api, trimmed to the methods
   the classes here name - with `.github/scripts/vendor-context.mjs`, `.github/abap-util.json`
   and the workflow `sync` as in abap-pdf. The copies are never edited here.
   *Done when:* the script reproduces the copies, and the sync check fails for a change made
@@ -85,7 +85,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 1 - The model
 
-- [x] **1.1 The types of the invoice** in `zabaputil_cl_util_einv`: `ty_s_invoice` with the
+- [x] **1.1 The types of the invoice** in `zabapdoc_cl_adoc_einv`: `ty_s_invoice` with the
   header (number, type code, issue date, due date, currency, buyer reference, order and
   contract references, notes), `ty_s_party` for seller, buyer, payee and tax representative
   (name, identifiers, VAT id, address, contact, electronic address), delivery, payment
@@ -104,7 +104,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   every business term to its field.
 - [x] **1.2 `ty_s_finding` / `ty_t_finding`**: rule id, severity (error, warning), the business
   term, the path of the field in the model, the text.
-- [x] **1.3 `zabaputil_cl_util_einv_code`.** The code lists the rules check against: currency,
+- [x] **1.3 `zabapdoc_cl_adoc_einv_code`.** The code lists the rules check against: currency,
   country, unit of measure, VAT category, document type, payment means, electronic address
   scheme, allowance and charge reason. One method `exists( list code )` and one constant per
   list. The values are in the class; write into `AGENTS.md` which release of the lists they
@@ -112,7 +112,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 2 - Writing CII
 
-- [x] **2.1 `zabaputil_cl_util_einv_cii=>write( invoice profile )`** returns the XML as an
+- [x] **2.1 `zabapdoc_cl_adoc_einv_cii=>write( invoice profile )`** returns the XML as an
   `xstring` in UTF-8: the root `CrossIndustryInvoice` with its namespaces, the document context
   with the guideline identifier of the profile, the exchanged document, the supply chain trade
   transaction with lines, agreement, delivery and settlement. Element order as the schema
@@ -125,9 +125,9 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   charges, with several VAT rates - against expected files under `test/`. An ABAP unit test
   cannot read a file of the repository (abapGit installs `src/` only): `npm run expected`
   writes the files into the test class, and `npm test` fails when the two differ.
-- [x] **2.2 `zabaputil_cl_util_einv=>write( invoice syntax profile )`**: the facade; `syntax` is
+- [x] **2.2 `zabapdoc_cl_adoc_einv=>write( invoice syntax profile )`**: the facade; `syntax` is
   `CII` or `UBL` (UBL raises until 5.1), raises for an unknown profile.
-- [x] **2.3 The totals.** `zabaputil_cl_util_einv=>calculate( invoice )` fills line net amounts,
+- [x] **2.3 The totals.** `zabapdoc_cl_adoc_einv=>calculate( invoice )` fills line net amounts,
   the VAT breakdown and the document totals from quantities, prices, allowances and charges,
   rounded as the standard says. A caller may fill them itself; then `validate( )` checks them.
   *Done when:* tests cover rounding at the half cent, several VAT rates, document level
@@ -152,11 +152,11 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 4 - Reading CII
 
-- [x] **4.1 `zabaputil_cl_util_einv_cii=>read( xml )`** returns `ty_s_invoice`. Namespace
+- [x] **4.1 `zabapdoc_cl_adoc_einv_cii=>read( xml )`** returns `ty_s_invoice`. Namespace
   prefixes may differ from the ones the writer uses. An element the model has no place for is
   skipped: `read( )` returns the invoice, a second method `skipped( )` the list of what was left
   out.
-- [x] **4.2 `zabaputil_cl_util_einv=>read( xml )`** detects the syntax from the root element.
+- [x] **4.2 `zabapdoc_cl_adoc_einv=>read( xml )`** detects the syntax from the root element.
 - [x] **4.3 Round trip.** Written, read, the same data - for every invoice of the unit tests.
   Read, written, read again, the same data - for every valid CII instance of 3.3; the script
   prints how many of how many.
@@ -165,17 +165,17 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 
 ## 5 - UBL
 
-- [x] **5.1 `zabaputil_cl_util_einv_ubl=>write( invoice profile )`**: root `Invoice` for an
+- [x] **5.1 `zabapdoc_cl_adoc_einv_ubl=>write( invoice profile )`**: root `Invoice` for an
   invoice, `CreditNote` for a credit note, with their namespaces, customization and profile
   identifier. Only the profiles that exist in UBL: `EN 16931` and `XRECHNUNG`; the profiles of
   ZUGFeRD raise.
-- [x] **5.2 `zabaputil_cl_util_einv_ubl=>read( xml )`.**
+- [x] **5.2 `zabapdoc_cl_adoc_einv_ubl=>read( xml )`.**
 - [x] **5.3 Both ways.** The files of 3.1 are written in UBL too and validated by 3.2. An
   invoice written as CII and read, and the same written as UBL and read, give the same data.
 
 ## 6 - Validation in ABAP
 
-- [x] **6.1 `zabaputil_cl_util_einv_rule=>check( invoice )`** returns `ty_t_finding`. One method
+- [x] **6.1 `zabapdoc_cl_adoc_einv_rule=>check( invoice )`** returns `ty_t_finding`. One method
   per rule, named after it (`br_01`, `br_co_10`, `br_s_08`); its ABAP Doc says in one sentence
   of this repository's own what the rule demands. In this order, each group a pull request:
   1. The presence rules (`BR-01` ...).
@@ -190,10 +190,10 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   period without dates) have no method; the readers check the decimals (BR-DEC) when they
   read XML. The rule identifiers are those of the CEN validation artefacts - the categories
   L and M are BR-AF and BR-AG there. AGENTS.md lists all of this.
-- [x] **6.2 `zabaputil_cl_util_einv_rule_de=>check( invoice )`**: the rules of XRechnung
+- [x] **6.2 `zabapdoc_cl_adoc_einv_rule_de=>check( invoice )`**: the rules of XRechnung
   (`BR-DE-*` and the ones that follow them), with errors and warnings as that specification
   says.
-- [x] **6.3 `zabaputil_cl_util_einv=>validate( xml profile )`** reads the XML and runs the rules
+- [x] **6.3 `zabapdoc_cl_adoc_einv=>validate( xml profile )`** reads the XML and runs the rules
   the profile asks for; `validate_invoice( invoice profile )` does the same for data.
 - [x] **6.4 The measure.** A script validates every instance of 3.3 with the ABAP classes and
   with the reference validator and compares: valid or not, and which rules fired. It prints
@@ -227,5 +227,5 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 - [x] **9.1 README.** Replace the plan by the documentation of what exists: create, read,
   validate, the profiles and syntaxes supported, what is not supported, the note that no
   conformity with the law is assured.
-- [x] **9.2 A sample invoice.** `zabaputil_cl_util_einv_demo=>invoice( )` returns a complete
+- [x] **9.2 A sample invoice.** `zabapdoc_cl_adoc_einv_demo=>invoice( )` returns a complete
   invoice to try the classes with.

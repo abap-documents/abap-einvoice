@@ -7,14 +7,14 @@ change that takes it over. What the files are only checked with in a
 workflow (the KoSIT validator, Mustang and the others the README names) is
 no part of the repository and is not listed.
 
-The values of the code lists in zabaputil_cl_util_einv_code are the codes
+The values of the code lists in zabapdoc_cl_adoc_einv_code are the codes
 of ISO 4217, ISO 3166-1, UN/ECE Recommendation 20/21, the UNTDID lists and
 the EAS list, as far as EN 16931 admits them. They are read from the
 validation artefacts of EN 16931 (EUPL 1.2) by .github/scripts/code-lists.mjs;
 only the code values are taken - no rule and no text of those files is in
 this repository (see AGENTS.md, "The code lists").
 
-The element paths in zabaputil_cl_util_einv_cii=>allowed_paths( ) - which
+The element paths in zabapdoc_cl_adoc_einv_cii=>allowed_paths( ) - which
 elements the ZUGFeRD / Factur-X profiles MINIMUM, BASIC WL and BASIC carry -
 are read from the Factur-X schemas that mustangproject (Apache 2.0) ships, by
 .github/scripts/profiles.mjs; only the names of the elements are taken, no
@@ -27,7 +27,7 @@ technical-api  -  MIT
 https://github.com/abap-util/technical-api
 ============================================================================
 
-zabaputil_cl_util_einv_context and zabaputil_cx_util_einv_error are copies
+zabapdoc_cl_adoc_einv_context and zabapdoc_cx_adoc_einv_error are copies
 of its context and exception classes (zabaputil_cl_util_util_context,
 zabaputil_cx_util_util_error), the context class trimmed to what the
 e-invoice classes need - see AGENTS.md. The commit they were taken from is
@@ -93,7 +93,7 @@ XRechnung Schematron and validator configuration (KoSIT)  -  Apache 2.0
 https://projekte.kosit.org/xrechnung/xrechnung-schematron
 ============================================================================
 
-zabaputil_cl_util_einv_rule_de follows the rules of XRechnung 3.0 as the
+zabapdoc_cl_adoc_einv_rule_de follows the rules of XRechnung 3.0 as the
 validator configuration for XRechnung, release 2026-08-31, checks them:
 which rules there are (BR-DE-*, BR-TMP-2, the PEPPOL-EN16931-R* rules it
 takes over), how they are graded (error, warning) and what they test - the

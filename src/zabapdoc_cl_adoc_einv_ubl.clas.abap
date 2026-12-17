@@ -1,7 +1,7 @@
 "! <p class="shorttext synchronized">einvoice - OASIS UBL</p>
-"! The invoice of zabaputil_cl_util_einv as OASIS UBL 2.1, the second syntax EN 16931
+"! The invoice of zabapdoc_cl_adoc_einv as OASIS UBL 2.1, the second syntax EN 16931
 "! binds: write( ) makes an Invoice or a CreditNote of the model.
-CLASS zabaputil_cl_util_einv_ubl DEFINITION
+CLASS zabapdoc_cl_adoc_einv_ubl DEFINITION
   PUBLIC
   FINAL
   CREATE PRIVATE.
@@ -30,12 +30,12 @@ CLASS zabaputil_cl_util_einv_ubl DEFINITION
     "! optional fields write no element; amounts are written with 2 decimals and their
     "! currency, quantities, prices and rates without trailing zeros, dates as YYYY-MM-DD.
     "! @parameter invoice | the invoice; an empty type code is written as 380
-    "! @parameter profile | zabaputil_cl_util_einv=&gt;profiles-en16931 or -xrechnung; the profiles of ZUGFeRD do not exist in UBL
+    "! @parameter profile | zabapdoc_cl_adoc_einv=&gt;profiles-en16931 or -xrechnung; the profiles of ZUGFeRD do not exist in UBL
     "! @parameter result  | the XML, UTF-8
-    "! @raising zabaputil_cx_util_einv_error | the profile or the document type is not supported
+    "! @raising zabapdoc_cx_adoc_einv_error | the profile or the document type is not supported
     CLASS-METHODS write
       IMPORTING
-        invoice       TYPE zabaputil_cl_util_einv=>ty_s_invoice
+        invoice       TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice
         profile       TYPE clike
       RETURNING
         VALUE(result) TYPE xstring.
@@ -64,12 +64,12 @@ CLASS zabaputil_cl_util_einv_ubl DEFINITION
     "! for is left out, with everything inside it; skipped( ) lists them.
     "! @parameter xml    | the XML
     "! @parameter result | the invoice
-    "! @raising zabaputil_cx_util_einv_error | the XML is not well-formed or its root is neither Invoice nor CreditNote
+    "! @raising zabapdoc_cx_adoc_einv_error | the XML is not well-formed or its root is neither Invoice nor CreditNote
     CLASS-METHODS read
       IMPORTING
         xml           TYPE xstring
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     "! What the last read( ) left out: the path of each element the model has no place
     "! for (local names from the root, separated by /), and of each value that could not
@@ -84,7 +84,7 @@ CLASS zabaputil_cl_util_einv_ubl DEFINITION
     "! @parameter result | the findings, in the order of the document
     CLASS-METHODS findings
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_t_finding.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_t_finding.
 
   PROTECTED SECTION.
 
@@ -119,7 +119,7 @@ CLASS zabaputil_cl_util_einv_ubl DEFINITION
     METHODS amount
       IMPORTING
         name     TYPE string
-        val      TYPE zabaputil_cl_util_einv=>ty_amount
+        val      TYPE zabapdoc_cl_adoc_einv=>ty_amount
         currency TYPE string OPTIONAL.
 
     "! An element with a date as YYYY-MM-DD - nothing when the date is initial
@@ -145,14 +145,14 @@ CLASS zabaputil_cl_util_einv_ubl DEFINITION
 
     METHODS document
       IMPORTING
-        invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice
+        invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice
         profile TYPE string.
 
     "! The document references: order, preceding invoices, despatch, receipt, contract,
     "! tender, attachments, invoiced object and project, in the order of the schema
     METHODS references
       IMPORTING
-        invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     METHODS reference
       IMPORTING
@@ -162,25 +162,25 @@ CLASS zabaputil_cl_util_einv_ubl DEFINITION
     "! The additional document references: attachments, BT-18, for a credit note BT-11
     METHODS additional
       IMPORTING
-        invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     "! A party: seller, buyer
     METHODS party
       IMPORTING
         name        TYPE string
-        party       TYPE zabaputil_cl_util_einv=>ty_s_party
+        party       TYPE zabapdoc_cl_adoc_einv=>ty_s_party
         creditor_id TYPE string OPTIONAL
         seller      TYPE abap_bool DEFAULT abap_false.
 
     METHODS identifications
       IMPORTING
-        t_id        TYPE zabaputil_cl_util_einv=>ty_t_id
+        t_id        TYPE zabapdoc_cl_adoc_einv=>ty_t_id
         creditor_id TYPE string OPTIONAL.
 
     METHODS address
       IMPORTING
         name    TYPE string
-        address TYPE zabaputil_cl_util_einv=>ty_s_address.
+        address TYPE zabapdoc_cl_adoc_einv=>ty_s_address.
 
     METHODS tax_scheme
       IMPORTING
@@ -192,25 +192,25 @@ CLASS zabaputil_cl_util_einv_ubl DEFINITION
       IMPORTING
         name             TYPE string
         category         TYPE string
-        rate             TYPE zabaputil_cl_util_einv=>ty_percent
+        rate             TYPE zabapdoc_cl_adoc_einv=>ty_percent
         exemption_code   TYPE string OPTIONAL
         exemption_reason TYPE string OPTIONAL.
 
     METHODS delivery
       IMPORTING
-        invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     METHODS payment
       IMPORTING
-        invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     METHODS totals
       IMPORTING
-        invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     METHODS line
       IMPORTING
-        line TYPE zabaputil_cl_util_einv=>ty_s_line.
+        line TYPE zabapdoc_cl_adoc_einv=>ty_s_line.
 
     "! An allowance or a charge: indicator, reason code, reason, percentage, amount, base
     METHODS allowance_charge
@@ -218,36 +218,36 @@ CLASS zabaputil_cl_util_einv_ubl DEFINITION
         charge      TYPE abap_bool
         reason_code TYPE string
         reason      TYPE string
-        percent     TYPE zabaputil_cl_util_einv=>ty_percent
-        amount      TYPE zabaputil_cl_util_einv=>ty_amount
-        base_amount TYPE zabaputil_cl_util_einv=>ty_amount.
+        percent     TYPE zabapdoc_cl_adoc_einv=>ty_percent
+        amount      TYPE zabapdoc_cl_adoc_einv=>ty_amount
+        base_amount TYPE zabapdoc_cl_adoc_einv=>ty_amount.
 
     "! What the last read( ) left out
     CLASS-DATA gt_skipped TYPE string_table.
     "! What the last read( ) found
-    CLASS-DATA gt_finding TYPE zabaputil_cl_util_einv=>ty_t_finding.
+    CLASS-DATA gt_finding TYPE zabapdoc_cl_adoc_einv=>ty_t_finding.
 
     " ---- reading ----
-    DATA ms_invoice     TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+    DATA ms_invoice     TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
     "! The root: Invoice or CreditNote
     DATA mv_root        TYPE string.
     "! The text of the element that is open, its path, the attributes opened last
     DATA mv_text        TYPE string.
     DATA mv_path        TYPE string.
-    DATA mt_attribute   TYPE zabaputil_cl_util_einv_context=>ty_t_xml_attribute.
-    DATA mr_line        TYPE REF TO zabaputil_cl_util_einv=>ty_s_line.
-    DATA mr_party       TYPE REF TO zabaputil_cl_util_einv=>ty_s_party.
-    DATA mr_charge      TYPE REF TO zabaputil_cl_util_einv=>ty_s_allowance_charge.
-    DATA mr_line_charge TYPE REF TO zabaputil_cl_util_einv=>ty_s_line_allowance_charge.
-    DATA mr_vat         TYPE REF TO zabaputil_cl_util_einv=>ty_s_vat.
-    DATA mr_account     TYPE REF TO zabaputil_cl_util_einv=>ty_s_account.
+    DATA mt_attribute   TYPE zabapdoc_cl_adoc_einv_context=>ty_t_xml_attribute.
+    DATA mr_line        TYPE REF TO zabapdoc_cl_adoc_einv=>ty_s_line.
+    DATA mr_party       TYPE REF TO zabapdoc_cl_adoc_einv=>ty_s_party.
+    DATA mr_charge      TYPE REF TO zabapdoc_cl_adoc_einv=>ty_s_allowance_charge.
+    DATA mr_line_charge TYPE REF TO zabapdoc_cl_adoc_einv=>ty_s_line_allowance_charge.
+    DATA mr_vat         TYPE REF TO zabapdoc_cl_adoc_einv=>ty_s_vat.
+    DATA mr_account     TYPE REF TO zabapdoc_cl_adoc_einv=>ty_s_account.
     "! abap_true: the party names its trading name in PartyName (seller, buyer)
     DATA mv_trading     TYPE abap_bool.
     "! A tax scheme of a party, taken over by its scheme when it closes
     DATA mv_company_id  TYPE string.
     DATA mv_tax_scheme  TYPE string.
     "! A document reference, dispatched by its type code when it closes
-    DATA ms_document    TYPE zabaputil_cl_util_einv=>ty_s_attachment.
+    DATA ms_document    TYPE zabapdoc_cl_adoc_einv=>ty_s_attachment.
     DATA mv_doc_type    TYPE string.
     DATA mv_doc_scheme  TYPE string.
 
@@ -285,7 +285,7 @@ CLASS zabaputil_cl_util_einv_ubl DEFINITION
       IMPORTING
         path          TYPE string
         closing       TYPE abap_bool
-        address       TYPE REF TO zabaputil_cl_util_einv=>ty_s_address
+        address       TYPE REF TO zabapdoc_cl_adoc_einv=>ty_s_address
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -302,12 +302,12 @@ CLASS zabaputil_cl_util_einv_ubl DEFINITION
         rule          TYPE string
         term          TYPE string
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_amount.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_amount.
 
     "! The text as a quantity, a price or a rate
     METHODS to_decimal
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_price.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_price.
 
     "! The text as a date YYYY-MM-DD; anything else is noted in skipped( )
     METHODS to_date
@@ -331,39 +331,39 @@ CLASS zabaputil_cl_util_einv_ubl DEFINITION
 ENDCLASS.
 
 
-CLASS zabaputil_cl_util_einv_ubl IMPLEMENTATION.
+CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
 
   METHOD write.
 
     DATA(lv_profile) = to_upper( profile ).
-    IF lv_profile <> zabaputil_cl_util_einv=>profiles-en16931 AND lv_profile <> zabaputil_cl_util_einv=>profiles-xrechnung.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+    IF lv_profile <> zabapdoc_cl_adoc_einv=>profiles-en16931 AND lv_profile <> zabapdoc_cl_adoc_einv=>profiles-xrechnung.
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
         EXPORTING
           val = |Profile { profile } does not exist in UBL|.
     ENDIF.
-    DATA(lv_guideline) = zabaputil_cl_util_einv_cii=>guideline_id( lv_profile ).
+    DATA(lv_guideline) = zabapdoc_cl_adoc_einv_cii=>guideline_id( lv_profile ).
 
     DATA(ls_invoice) = invoice.
     IF ls_invoice-type_code IS INITIAL.
-      ls_invoice-type_code = zabaputil_cl_util_einv=>type_codes-invoice.
+      ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-invoice.
     ENDIF.
-    IF     ls_invoice-type_code <> zabaputil_cl_util_einv=>type_codes-invoice
-       AND ls_invoice-type_code <> zabaputil_cl_util_einv=>type_codes-credit_note.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+    IF     ls_invoice-type_code <> zabapdoc_cl_adoc_einv=>type_codes-invoice
+       AND ls_invoice-type_code <> zabapdoc_cl_adoc_einv=>type_codes-credit_note.
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
         EXPORTING
           val = |Document type { ls_invoice-type_code } is not supported|.
     ENDIF.
-    IF ls_invoice-business_process IS INITIAL AND lv_profile = zabaputil_cl_util_einv=>profiles-xrechnung.
-      ls_invoice-business_process = zabaputil_cl_util_einv_cii=>business_process_xrechnung.
+    IF ls_invoice-business_process IS INITIAL AND lv_profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung.
+      ls_invoice-business_process = zabapdoc_cl_adoc_einv_cii=>business_process_xrechnung.
     ENDIF.
 
-    DATA(lo_writer) = NEW zabaputil_cl_util_einv_ubl( ).
+    DATA(lo_writer) = NEW zabapdoc_cl_adoc_einv_ubl( ).
     lo_writer->mv_currency = ls_invoice-currency.
-    lo_writer->mv_credit = xsdbool( ls_invoice-type_code = zabaputil_cl_util_einv=>type_codes-credit_note ).
+    lo_writer->mv_credit = xsdbool( ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note ).
     lo_writer->document( invoice = ls_invoice
                          profile = lv_guideline ).
 
-    result = zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( lo_writer->mv_xml ).
+    result = zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lo_writer->mv_xml ).
 
   ENDMETHOD.
 
@@ -402,7 +402,7 @@ CLASS zabaputil_cl_util_einv_ubl IMPLEMENTATION.
     ENDIF.
     mv_xml = |{ mv_xml }{ repeat( val = `  `
                                   occ = mv_depth ) }<{ name }{ attributes }>|
-          && |{ zabaputil_cl_util_einv_context=>c_escape_xml( val ) }</{ name }>\n|.
+          && |{ zabapdoc_cl_adoc_einv_context=>c_escape_xml( val ) }</{ name }>\n|.
 
   ENDMETHOD.
 
@@ -430,7 +430,7 @@ CLASS zabaputil_cl_util_einv_ubl IMPLEMENTATION.
     IF val IS INITIAL.
       RETURN.
     ENDIF.
-    result = | { name }="{ zabaputil_cl_util_einv_context=>c_escape_xml( val ) }"|.
+    result = | { name }="{ zabapdoc_cl_adoc_einv_context=>c_escape_xml( val ) }"|.
 
   ENDMETHOD.
 
@@ -659,7 +659,7 @@ CLASS zabaputil_cl_util_einv_ubl IMPLEMENTATION.
         open( `cac:Attachment` ).
         IF ls_attachment-content IS NOT INITIAL.
           leaf( name       = `cbc:EmbeddedDocumentBinaryObject`
-                val        = zabaputil_cl_util_einv_context=>conv_encode_x_base64( ls_attachment-content )
+                val        = zabapdoc_cl_adoc_einv_context=>conv_encode_x_base64( ls_attachment-content )
                 attributes = attribute( name = `mimeCode`
                                         val  = ls_attachment-mime_code )
                           && attribute( name = `filename`
@@ -1164,7 +1164,7 @@ CLASS zabaputil_cl_util_einv_ubl IMPLEMENTATION.
 
   METHOD read.
 
-    DATA(lo_reader) = NEW zabaputil_cl_util_einv_ubl( ).
+    DATA(lo_reader) = NEW zabapdoc_cl_adoc_einv_ubl( ).
     CLEAR: gt_skipped, gt_finding.
     lo_reader->parse( xml ).
     result = lo_reader->ms_invoice.
@@ -1188,23 +1188,23 @@ CLASS zabaputil_cl_util_einv_ubl IMPLEMENTATION.
     DATA lv_kind      TYPE string.
     DATA lv_name      TYPE string.
     DATA lv_value     TYPE string.
-    DATA lt_attribute TYPE zabaputil_cl_util_einv_context=>ty_t_xml_attribute.
+    DATA lt_attribute TYPE zabapdoc_cl_adoc_einv_context=>ty_t_xml_attribute.
     DATA lt_path      TYPE string_table.
     " the depth up to which a left out element reaches; 0: nothing left out
     DATA lv_skip      TYPE i.
 
-    DATA(lo_xml) = zabaputil_cl_util_einv_context=>xml_reader_create( xml ).
+    DATA(lo_xml) = zabapdoc_cl_adoc_einv_context=>xml_reader_create( xml ).
     DO.
-      zabaputil_cl_util_einv_context=>xml_reader_next( EXPORTING reader      = lo_xml
+      zabapdoc_cl_adoc_einv_context=>xml_reader_next( EXPORTING reader      = lo_xml
                                                        IMPORTING kind        = lv_kind
                                                                  name        = lv_name
                                                                  value       = lv_value
                                                                  t_attribute = lt_attribute ).
       CASE lv_kind.
-        WHEN zabaputil_cl_util_einv_context=>cs_xml_node-open.
+        WHEN zabapdoc_cl_adoc_einv_context=>cs_xml_node-open.
           IF lt_path IS INITIAL.
             IF lv_name <> `Invoice` AND lv_name <> `CreditNote`.
-              RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+              RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
                 EXPORTING
                   val = |The root { lv_name } is neither Invoice nor CreditNote|.
             ENDIF.
@@ -1224,10 +1224,10 @@ CLASS zabaputil_cl_util_einv_ubl IMPLEMENTATION.
             lv_skip = lines( lt_path ).
           ENDIF.
 
-        WHEN zabaputil_cl_util_einv_context=>cs_xml_node-value.
+        WHEN zabapdoc_cl_adoc_einv_context=>cs_xml_node-value.
           mv_text = mv_text && lv_value.
 
-        WHEN zabaputil_cl_util_einv_context=>cs_xml_node-close.
+        WHEN zabapdoc_cl_adoc_einv_context=>cs_xml_node-close.
           IF lv_skip = 0.
             mv_path = behind( path   = concat_lines_of( table = lt_path
                                                         sep   = `/` )
@@ -1287,7 +1287,7 @@ CLASS zabaputil_cl_util_einv_ubl IMPLEMENTATION.
     DATA(lv_dot) = find( val = lv_text sub = `.` ).
     IF lv_dot >= 0 AND strlen( lv_text ) - lv_dot - 1 > 2.
       INSERT VALUE #( rule     = rule
-                      severity = zabaputil_cl_util_einv=>severity-error
+                      severity = zabapdoc_cl_adoc_einv=>severity-error
                       term     = term
                       path     = |/{ mv_root }/{ mv_path }|
                       text     = |The amount { lv_text } has more than 2 decimals.| ) INTO TABLE gt_finding.
@@ -1449,7 +1449,7 @@ CLASS zabaputil_cl_util_einv_ubl IMPLEMENTATION.
       WHEN `Note`.
         " #code#text: the subject code in front of the text
         IF closing = abap_true.
-          DATA(ls_note) = VALUE zabaputil_cl_util_einv=>ty_s_note( text = lv_value ).
+          DATA(ls_note) = VALUE zabapdoc_cl_adoc_einv=>ty_s_note( text = lv_value ).
           IF strlen( lv_value ) > 2 AND lv_value(1) = `#`.
             DATA(lv_end) = find( val = lv_value sub = `#` off = 1 ).
             IF lv_end > 1.
@@ -1534,7 +1534,7 @@ CLASS zabaputil_cl_util_einv_ubl IMPLEMENTATION.
         IF closing = abap_true.
           ms_document-mime_code = attr( `mimeCode` ).
           ms_document-filename  = attr( `filename` ).
-          ms_document-content   = zabaputil_cl_util_einv_context=>conv_decode_x_base64( condense( lv_value ) ).
+          ms_document-content   = zabapdoc_cl_adoc_einv_context=>conv_decode_x_base64( condense( lv_value ) ).
         ENDIF.
       WHEN `AdditionalDocumentReference/Attachment/ExternalReference/URI`.
         ms_document-uri = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_document-uri ).

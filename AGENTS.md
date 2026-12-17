@@ -10,23 +10,23 @@ commit messages, documentation.
 
 | Object | Name | Contents |
 | --- | --- | --- |
-| Facade | `zabaputil_cl_util_einv` | `write( )`, `read( )`, `validate( )`, the types of the model |
-| CII | `zabaputil_cl_util_einv_cii` | Writer and reader of UN/CEFACT CII |
-| UBL | `zabaputil_cl_util_einv_ubl` | Writer and reader of UBL |
-| Rules | `zabaputil_cl_util_einv_rule` | The business rules of EN 16931 |
-| German rules | `zabaputil_cl_util_einv_rule_de` | The rules of XRechnung |
-| Code lists | `zabaputil_cl_util_einv_code` | Currencies, countries, units, VAT categories, document types |
-| Demo | `zabaputil_cl_util_einv_demo` | `invoice( )`: a complete sample invoice to try the classes with |
-| Context | `zabaputil_cl_util_einv_context` | Copy of the context class of abap-util/technical-api |
-| Exception | `zabaputil_cx_util_einv_error` | Copy of the exception of abap-util/technical-api |
+| Facade | `zabapdoc_cl_adoc_einv` | `write( )`, `read( )`, `validate( )`, the types of the model |
+| CII | `zabapdoc_cl_adoc_einv_cii` | Writer and reader of UN/CEFACT CII |
+| UBL | `zabapdoc_cl_adoc_einv_ubl` | Writer and reader of UBL |
+| Rules | `zabapdoc_cl_adoc_einv_rule` | The business rules of EN 16931 |
+| German rules | `zabapdoc_cl_adoc_einv_rule_de` | The rules of XRechnung |
+| Code lists | `zabapdoc_cl_adoc_einv_code` | Currencies, countries, units, VAT categories, document types |
+| Demo | `zabapdoc_cl_adoc_einv_demo` | `invoice( )`: a complete sample invoice to try the classes with |
+| Context | `zabapdoc_cl_adoc_einv_context` | Copy of the context class of abap-util/technical-api |
+| Exception | `zabapdoc_cx_adoc_einv_error` | Copy of the exception of abap-util/technical-api |
 
 The names are fixed by TODO.md; do not invent others. A class name has at most 30
 characters. The prefix can be swapped as a whole (`npm run rename` checks that every class
-still lints after the swap `zabaputil_<type>_util_` -> `znamespace_<type>_`).
+still lints after the swap `zabapdoc_<type>_adoc_` -> `znamespace_<type>_`).
 
 ## Validation
 
-`zabaputil_cl_util_einv_rule=>check( invoice )` checks the business rules of EN 16931 on
+`zabapdoc_cl_adoc_einv_rule=>check( invoice )` checks the business rules of EN 16931 on
 the model, so the same rules hold for both syntaxes. One private method per rule, named
 after it (`br_01`, `br_co_10`, `br_s_08`); its ABAP Doc says in one sentence of this
 repository what the rule demands, its message is this repository's own. The rules are
@@ -47,12 +47,12 @@ method:
 **The decimals (BR-DEC).** An amount of the model has exactly 2 decimals, so the rules
 BR-DEC-01 to -28 cannot be broken by data. An XML can break them, and reading would
 round the amount silently - so the readers check them: an amount written with more than
-2 decimals goes into `findings( )` of `zabaputil_cl_util_einv_cii` / `_ubl` under its rule
+2 decimals goes into `findings( )` of `zabapdoc_cl_adoc_einv_cii` / `_ubl` under its rule
 (BR-DEC-01, -02, -05, -06, -09 to -20, -23 to -25, -27, -28) and its business term, the
 path being that of the element in the XML. `validate( xml )` (6.3) reports them with the
 findings of the rules.
 
-**The code lists (BR-CL).** Checked with `zabaputil_cl_util_einv_code=>exists( )`; an
+**The code lists (BR-CL).** Checked with `zabapdoc_cl_adoc_einv_code=>exists( )`; an
 empty code is no finding (whether a code must be there is a rule of its own). BR-CL-03
 (the currency of an amount) has no method: an amount of the model is in BT-5 or, for
 BT-111, in BT-6 - BR-CL-04 and -05 check both. BT-8 is checked with the codes of CII the
@@ -73,7 +73,7 @@ for the words "Reverse charge" (they may be in any language). BR-B-01 reads "dom
 Italian" as seller and buyer in Italy. The measure of 6.4 shows where the reference
 validator decides otherwise.
 
-**The rules of XRechnung.** `zabaputil_cl_util_einv_rule_de=>check( invoice )`: the rules
+**The rules of XRechnung.** `zabapdoc_cl_adoc_einv_rule_de=>check( invoice )`: the rules
 the validator configuration for XRechnung 3.0.2 (release 2026-08-31) checks beyond EN 16931 -
 BR-DE-1 to -11, -15 to -28, -30, -31, BR-DE-TMP-32, BR-TMP-2 and the rules of Peppol it takes
 over (PEPPOL-EN16931-R001, -R005, -R010, -R020, -R040 to -R042, -R046, -R055, -R061, -R110,
@@ -90,7 +90,7 @@ here (the model has two severities). Not here:
 - the extension and the CVD of XRechnung (BR-DEX-*, BR-DE-CVD-*, BR-TMP-CVD-01): their
   specification identifiers are not profiles of this repository.
 
-**validate( ).** `zabaputil_cl_util_einv=>validate( xml profile )` reads the XML, takes the
+**validate( ).** `zabapdoc_cl_adoc_einv=>validate( xml profile )` reads the XML, takes the
 findings of reading (BR-DEC) and runs `validate_invoice( )`; without a profile it takes the
 one BT-24 names - a profile of ZUGFeRD by its identifier, XRECHNUNG when BT-24 names
 XRechnung, else EN 16931. `validate_invoice( invoice profile )` fills an empty BT-24 from the
@@ -125,11 +125,11 @@ text of an allowance or a charge mean the same - no program can tell; they have 
 
 **Calculations.** BR-CO-10 to BR-CO-17 compare exactly, to the cent; BR-CO-17 rounds the
 taxable amount times the rate half away from zero, as `calculate( )` does. BR-CO-09 takes
-the country codes of `zabaputil_cl_util_einv_code` and `EL` for Greece.
+the country codes of `zabapdoc_cl_adoc_einv_code` and `EL` for Greece.
 
 ## The model
 
-`zabaputil_cl_util_einv=>ty_s_invoice` is the invoice: one deep structure, its fields named
+`zabapdoc_cl_adoc_einv=>ty_s_invoice` is the invoice: one deep structure, its fields named
 after what they are. The ABAP Doc of each field names its business term. Amounts are
 `ty_amount` (packed, 2 decimals), quantities `ty_quantity` and unit prices `ty_price`
 (packed, 6 decimals), rates and percentages `ty_percent` (packed, 2 decimals); dates are
@@ -218,8 +218,8 @@ have (a trading name of the payee, an address of the payee) are not written.
 
 ## The code lists
 
-`zabaputil_cl_util_einv_code=>exists( list code )` answers whether a code is a value of a
-list; `list` is one of the constants of `zabaputil_cl_util_einv_code=>list`: `currency`
+`zabapdoc_cl_adoc_einv_code=>exists( list code )` answers whether a code is a value of a
+list; `list` is one of the constants of `zabapdoc_cl_adoc_einv_code=>list`: `currency`
 (ISO 4217), `country` (ISO 3166-1 alpha-2), `unit` (UN/ECE Rec 20 and 21), `vat_category`
 (UNTDID 5305), `document_type` (UNTDID 1001), `payment_means` (UNTDID 4461),
 `electronic_address_scheme` (EAS), `allowance_reason` (UNTDID 5189) and `charge_reason`
@@ -228,7 +228,7 @@ list; `list` is one of the constants of `zabaputil_cl_util_einv_code=>list`: `cu
 - **Release**: the values are those the reference validator accepts - the CEN validation
   artefacts **`validation-1.3.16`** of ConnectingEurope/eInvoicing-EN16931, the release the
   XRechnung validator configuration `v2026-08-31` uses. The constant
-  `zabaputil_cl_util_einv_code=>release` names it.
+  `zabapdoc_cl_adoc_einv_code=>release` names it.
 - **Only the code values are taken**: the codes of the ISO, UN/ECE and UNTDID lists as far
   as EN 16931 admits them. No rule, test or message text of the Schematron (EUPL 1.2) is in
   the class.
@@ -245,13 +245,13 @@ are technical-api's, and this repository carries copies:
 
 | Here | Master in technical-api |
 | --- | --- |
-| `zabaputil_cl_util_einv_context` - trimmed to what the classes here name | `zabaputil_cl_util_util_context` |
-| `zabaputil_cx_util_einv_error` | `zabaputil_cx_util_util_error` |
+| `zabapdoc_cl_adoc_einv_context` - trimmed to what the classes here name | `zabaputil_cl_util_util_context` |
+| `zabapdoc_cx_adoc_einv_error` | `zabaputil_cx_util_util_error` |
 
 - **The copies are never edited here.** A fix or a method the classes need is made in
   technical-api (with its test there) and taken over with
   `node .github/scripts/vendor-context.mjs <technical-api checkout>`: it keeps the members
-  the classes here and their tests name (`zabaputil_cl_util_einv_context=>name`), the
+  the classes here and their tests name (`zabapdoc_cl_adoc_einv_context=>name`), the
   `class_constructor` and everything those name in turn, under the names of this
   repository. Then move `commit` in `.github/abap-util.json` to the technical-api commit
   they were taken from.
@@ -266,7 +266,7 @@ are technical-api's, and this repository carries copies:
 ### Needed in technical-api
 
 What the classes here need and the context class lacks. Until it is added there (with its
-test) and taken over, it lives in ONE class of this repository, `zabaputil_cl_util_einv_sys`,
+test) and taken over, it lives in ONE class of this repository, `zabapdoc_cl_adoc_einv_sys`,
 one small method per missing call - no system call anywhere else. Each entry names the
 signature it should get in technical-api.
 
@@ -297,11 +297,11 @@ is no part of the repository and is not listed there.
 npm ci
 npm run lint                  # Standard ABAP (v750)
 npm run lint:cloud            # ABAP Cloud
-npm run rename                # the prefix swap: zabaputil_<type>_util_ -> znamespace_<type>_, 0 issues
+npm run rename                # the prefix swap: zabapdoc_<type>_adoc_ -> znamespace_<type>_, 0 issues
 npm run auto_transpile        # ABAP -> JS
 npm run unit                  # the unit tests in Node.js
 npm test                      # all of the above, and the expected files in sync
-npm run expected              # test/cii/*.xml into the test class of zabaputil_cl_util_einv_cii
+npm run expected              # test/cii/*.xml into the test class of zabapdoc_cl_adoc_einv_cii
 npm run downport              # rewrites src/ to 7.02 syntax - never commit the result
 ```
 
@@ -372,8 +372,10 @@ with `attach_invoice( level = <profile> )`; Mustang-CLI 2.27.0 then has to find 
 PDF/A compliant (veraPDF) with three parts valid and nothing invalid, and has to reject a
 file whose XML is broken on purpose (BR-CO-16). abap-pdf is no part of this repository and
 nothing of it is copied. To move it: change `ABAP_PDF_COMMIT` to a commit of its `main` and
-say so in the change. The script also reads every PDF back as a receiver would (8.3):
-`zabaputil_cl_util_pdf_reader=>attachments( )` gives the embedded files - exactly one, named
+say so in the change. The pinned commit is from before abap-pdf took the prefix
+`zabapdoc_<type>_adoc_`: the script calls its classes by their former names until the pin
+moves to a commit with the new ones. The script also reads every PDF back as a receiver would (8.3):
+`zabapdoc_cl_adoc_pdf_reader=>attachments( )` gives the embedded files - exactly one, named
 `factur-x.xml` (`xrechnung.xml` for XRECHNUNG), `text/xml`, the bytes attached -, `read( )`
 makes an invoice of it, which has to equal the one read from the XML before; for EN 16931,
 XRECHNUNG and EXTENDED it has to equal the invoice that went in (with BT-24, and BT-23 for
@@ -389,7 +391,7 @@ transpiler - not that a system activates it. Say which checks ran.
 2. **Never `RETURNING` together with `EXPORTING` or `CHANGING`** in one method
    (`mix_returning`): it does not compile before 7.40.
 3. **No SAP API in the classes** - everything system-specific goes through
-   `zabaputil_cl_util_einv_context`; a method it lacks is added in technical-api first
+   `zabapdoc_cl_adoc_einv_context`; a method it lacks is added in technical-api first
    (see "Needed in technical-api").
 4. **No dependency** - abapGit installs this repository alone.
 5. **The licences** decide what may be copied - see "The work of others".
@@ -411,7 +413,7 @@ Choices TODO.md left open, and what was taken.
 
 - **Reading a received PDF (8.3)**: no class under `src/` for it. Rule 4 forbids naming
   abap-pdf there, and taking the XML out of a PDF is abap-pdf's
-  `zabaputil_cl_util_pdf_reader=>attachments( )`; what is left for this repository is
+  `zabapdoc_cl_adoc_pdf_reader=>attachments( )`; what is left for this repository is
   `read( )` of the content, which it has. So the reading lives where phase 8 puts what is
   done together with abap-pdf: the few lines for the caller in README (loop over the
   attachments, the first one `read( )` takes - CII or UBL; it raises for any other file, so
@@ -427,7 +429,7 @@ Choices TODO.md left open, and what was taken.
 - **The subsets of ZUGFeRD (7.1)**: `MINIMUM`, `BASIC WL` and `BASIC` are written by the
   CII writer of EN 16931; it leaves out every element (with its content) whose path below
   the root is not in the schema of the profile. The paths are generated into
-  `zabaputil_cl_util_einv_cii=>allowed_paths( )` by `.github/scripts/profiles.mjs` from the
+  `zabapdoc_cl_adoc_einv_cii=>allowed_paths( )` by `.github/scripts/profiles.mjs` from the
   Factur-X schemas Mustang ships - never change the block by hand; to move it, set `COMMIT`
   in the script to a newer commit of mustangproject and run
   `node .github/scripts/profiles.mjs <checkout of mustangproject>`. A path the schema has
@@ -453,7 +455,7 @@ Choices TODO.md left open, and what was taken.
   compared case-sensitively, the name of the list is not.
 - **Writing CII (2.1)**: the XML is built as text, indented by two blanks, `\n` at the
   end of a line, and converted to UTF-8 by the context class. Profiles: the constants
-  `zabaputil_cl_util_einv=>profiles` (`EN 16931`, `XRECHNUNG`, case-insensitive); document
+  `zabapdoc_cl_adoc_einv=>profiles` (`EN 16931`, `XRECHNUNG`, case-insensitive); document
   types 380 and 381 (`type_codes`), an empty type code is written as 380, any other raises.
   For XRECHNUNG an empty BT-23 is written as `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`:
   XRechnung 3.0 asks for it. Amounts are written with 2 decimals (`1200.00`); quantities,
@@ -512,7 +514,7 @@ Choices TODO.md left open, and what was taken.
   the full invoice of the model test.
 - **The facade read( ) (4.2)**: the syntax is the local name of the root element -
   `CrossIndustryInvoice` CII, `Invoice` or `CreditNote` UBL (raises until 5.2), any other
-  raises. What was left out is asked from `zabaputil_cl_util_einv_cii=>skipped( )`.
+  raises. What was left out is asked from `zabapdoc_cl_adoc_einv_cii=>skipped( )`.
 - **Reading CII (4.1)**: the sXML reader of the context class, node by node; elements
   are matched by their local names along their path from the root, so any namespace
   prefix is read. An element the model has no place for is left out with everything
@@ -550,14 +552,14 @@ Choices TODO.md left open, and what was taken.
   case-insensitive. The profile is checked before the syntax, so an unknown profile raises
   for UBL too. UBL raises until task 5.1.
 - **The sample invoices (2.1)** are in the local test class `ltcl_samples` of
-  `zabaputil_cl_util_einv_cii`: the unit tests and `.github/scripts/einvoice-validate.mjs`
+  `zabapdoc_cl_adoc_einv_cii`: the unit tests and `.github/scripts/einvoice-validate.mjs`
   take them from there.
 - **Placeholder of task 0.1**: the facade itself, with a constant `product` (a constant
   called `name` does not transpile - it clashes with the `name` of a JavaScript class).
 
 ## Where the identifiers come from
 
-- **Code values** of `zabaputil_cl_util_einv_code`: read by `.github/scripts/code-lists.mjs`
+- **Code values** of `zabapdoc_cl_adoc_einv_code`: read by `.github/scripts/code-lists.mjs`
   from `cii/schematron/codelist/EN16931-CII-codes.sch` of eInvoicing-EN16931 at the tag
   `validation-1.3.16` (the assertions BR-CL-01, -04, -14, -16, -18, -19, -20, -23, -25 name
   the list each set belongs to). The release is the one the XRechnung validator

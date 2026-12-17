@@ -1,6 +1,6 @@
 "! <p class="shorttext synchronized">einvoice - a sample invoice</p>
 "! A sample invoice to try the classes with - see invoice( )
-CLASS zabaputil_cl_util_einv_demo DEFINITION
+CLASS zabapdoc_cl_adoc_einv_demo DEFINITION
   PUBLIC
   FINAL
   CREATE PUBLIC.
@@ -16,7 +16,7 @@ CLASS zabaputil_cl_util_einv_demo DEFINITION
     "! @parameter result | the invoice
     CLASS-METHODS invoice
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
   PROTECTED SECTION.
 
@@ -25,14 +25,14 @@ CLASS zabaputil_cl_util_einv_demo DEFINITION
 ENDCLASS.
 
 
-CLASS zabaputil_cl_util_einv_demo IMPLEMENTATION.
+CLASS zabapdoc_cl_adoc_einv_demo IMPLEMENTATION.
 
   METHOD invoice.
 
-    result = zabaputil_cl_util_einv=>calculate( VALUE #(
+    result = zabapdoc_cl_adoc_einv=>calculate( VALUE #(
       number          = `RE-2027-0100`
       issue_date      = `20270301`
-      type_code       = zabaputil_cl_util_einv=>type_codes-invoice
+      type_code       = zabapdoc_cl_adoc_einv=>type_codes-invoice
       currency        = `EUR`
       due_date        = `20270331`
       buyer_reference = `04011000-12345-34`
