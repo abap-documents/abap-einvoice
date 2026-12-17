@@ -1,4 +1,4 @@
-CLASS zabaputil_cl_util_einv_context DEFINITION
+CLASS zabapdoc_cl_adoc_einv_context DEFINITION
   PUBLIC
   CREATE PUBLIC.
 
@@ -779,7 +779,7 @@ CLASS zabaputil_cl_util_einv_context DEFINITION
     CLASS-DATA mt_attri_cache TYPE HASHED TABLE OF ty_s_attri_cache WITH UNIQUE KEY absolute_name.
 
     " Guards uuid_get_c32 against re-entering itself through the exception it
-    " raises (zabaputil_cx_util_einv_error reads a uuid for its full report).
+    " raises (zabapdoc_cx_adoc_einv_error reads a uuid for its full report).
     CLASS-DATA gv_uuid_failed TYPE abap_bool.
 
     CLASS-METHODS check_msg_container
@@ -819,7 +819,7 @@ CLASS zabaputil_cl_util_einv_context DEFINITION
 
 ENDCLASS.
 
-CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
+CLASS zabapdoc_cl_adoc_einv_context IMPLEMENTATION.
 
   METHOD class_constructor.
 
@@ -904,7 +904,7 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
     TRY.
         sdescr ?= type.
       CATCH cx_sy_move_cast_error INTO DATA(lx_cast).
-        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
           EXPORTING
             val      = |Include type '{ type->absolute_name }' is not a structure|
             previous = lx_cast.
@@ -920,7 +920,7 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
     " readable error instead of a stack-overflow dump. 16 nested include
     " levels is far beyond any real DDIC structure
     IF depth > 16.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
         EXPORTING
           val = `RTTI_INCLUDE_RECURSION - include expansion exceeded 16 levels (cyclic include?)`.
     ENDIF.
@@ -958,7 +958,7 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
                                                  EXCEPTIONS reference_is_initial = 1
                                                             OTHERS               = 2 ).
     IF sy-subrc <> 0.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
         EXPORTING
           val = `RTTI_REFERENCE_IS_INITIAL`.
     ENDIF.
@@ -986,7 +986,7 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
                                                EXCEPTIONS reference_is_initial = 1
                                                           OTHERS               = 2 ).
       IF sy-subrc <> 0.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
           EXPORTING
             val = `RTTI_REFERENCE_IS_INITIAL`.
       ENDIF.
@@ -1005,7 +1005,7 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
             lo_struct ?= lo_type.
         ENDCASE.
       CATCH cx_sy_move_cast_error INTO DATA(lx_cast).
-        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
           EXPORTING
             val      = `RTTI_GET_T_ATTRI_BY_ANY: val is no structure and no table of structures`
             previous = lx_cast.
@@ -1809,7 +1809,7 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
                                    IMPORTING result   = result
                                              invalid  = lv_invalid ).
     IF lv_invalid = abap_true.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
         EXPORTING
           val = `INVALID_UTF8 - the bytes are no valid UTF-8`.
     ENDIF.
@@ -1860,7 +1860,7 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
             buffer = result.
 
       CATCH cx_root.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
           EXPORTING
             val      = |UNSUPPORTED_CODEPAGE_API - neither CL_ABAP_CONV_CODEPAGE | &&
                        |nor CL_ABAP_CONV_OUT_CE could convert here|
@@ -1895,7 +1895,7 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
                 error_message = 1
                 OTHERS        = 2.
             IF sy-subrc <> 0.
-              RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+              RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
                 EXPORTING
                   val = `GUID_CREATE_FAILED`.
             ENDIF.
@@ -1909,7 +1909,7 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
         " consumer's single top-level catch can turn it into a handled error.
         " ASSERT would raise the uncatchable ASSERTION_FAILED and bypass that
         " catch (short dump instead of a handled error response).
-        " zabaputil_cx_util_einv_error reads a uuid when it renders its full report,
+        " zabapdoc_cx_adoc_einv_error reads a uuid when it renders its full report,
         " so a renderer running while the raise below is on its way would
         " re-enter this method. gv_uuid_failed makes that nested call return an
         " empty UUID instead of raising again.
@@ -1918,7 +1918,7 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
         ENDIF.
         gv_uuid_failed = abap_true.
         TRY.
-            RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+            RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
               EXPORTING
                 val = lx_uuid.
           CLEANUP.
@@ -2504,7 +2504,7 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
         " the indentation between two elements - what a caller wants
         result = cl_sxml_string_reader=>create( val ).
       CATCH cx_root INTO DATA(x).
-        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
           EXPORTING
             val      = `XML_READER_ERROR - the document cannot be read`
             previous = x.
@@ -2554,7 +2554,7 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
         ENDCASE.
 
       CATCH cx_root INTO DATA(x).
-        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
           EXPORTING
             val      = `XML_READER_ERROR - the document is not well-formed XML`
             previous = x.
@@ -2596,7 +2596,7 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
           gv_xml_escape_controls = conv_get_string_by_xstring(
               CONV xstring( `000102030405060708` && `0B0C` && `0E0F101112131415161718191A1B1C1D1E1F`
                             && `EFBFBE` && `EFBFBF` ) ).
-        CATCH zabaputil_cx_util_einv_error.
+        CATCH zabapdoc_cx_adoc_einv_error.
           " No codepage API here (UNSUPPORTED_CODEPAGE_API). Degrade instead of
           " failing: the set stays empty, the CA scan below then matches no
           " control character and the drop loop never runs, while `&`, `<`, `>`,
@@ -2827,7 +2827,7 @@ CLASS zabaputil_cl_util_einv_context IMPLEMENTATION.
         invalid = abap_true.
 
       CATCH cx_root.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
           EXPORTING
             val      = |UNSUPPORTED_CODEPAGE_API - neither CL_ABAP_CONV_CODEPAGE | &&
                        |nor CL_ABAP_CONV_IN_CE could convert here|

@@ -11,7 +11,7 @@ CLASS ltcl_samples DEFINITION FINAL
         "! The name of the file, without the extension
         name    TYPE string,
         profile TYPE string,
-        invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice,
+        invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice,
       END OF ty_s_sample.
     TYPES ty_t_sample TYPE STANDARD TABLE OF ty_s_sample WITH EMPTY KEY.
 
@@ -30,17 +30,17 @@ CLASS ltcl_samples DEFINITION FINAL
     "! The fields XRechnung asks for and one line - the smallest invoice it accepts
     CLASS-METHODS minimal
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     "! Allowances and charges on the lines and on the document, a price discount
     CLASS-METHODS allowances_charges
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     "! Lines at 19 %, at 7 % and exempt, a prepaid amount
     CLASS-METHODS vat_rates
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     "! The expected XML of a sample - generated from the file test/cii/&lt;name&gt;.xml
     CLASS-METHODS expected
@@ -57,7 +57,7 @@ CLASS ltcl_samples IMPLEMENTATION.
   METHOD samples.
 
     " the invoices of the unit tests, with an expected file each
-    result = VALUE #( profile = zabaputil_cl_util_einv=>profiles-xrechnung
+    result = VALUE #( profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung
                       ( name = `minimal`            invoice = minimal( ) )
                       ( name = `allowances-charges` invoice = allowances_charges( ) )
                       ( name = `vat-rates`          invoice = vat_rates( ) ) ).
@@ -66,23 +66,23 @@ CLASS ltcl_samples IMPLEMENTATION.
     DATA(ls_invoice) = vat_rates( ).
     ls_invoice-number = `RE-2027-0004`.
     INSERT VALUE #( name    = `en16931-invoice`
-                    profile = zabaputil_cl_util_einv=>profiles-en16931
+                    profile = zabapdoc_cl_adoc_einv=>profiles-en16931
                     invoice = ls_invoice ) INTO TABLE result.
 
     ls_invoice = allowances_charges( ).
     ls_invoice-number = `GS-2027-0001`.
-    ls_invoice-type_code = zabaputil_cl_util_einv=>type_codes-credit_note.
+    ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.
     ls_invoice-t_preceding = VALUE #( ( number = `RE-2027-0002` issue_date = `20270115` ) ).
     INSERT VALUE #( name    = `en16931-credit-note`
-                    profile = zabaputil_cl_util_einv=>profiles-en16931
+                    profile = zabapdoc_cl_adoc_einv=>profiles-en16931
                     invoice = ls_invoice ) INTO TABLE result.
 
     ls_invoice = minimal( ).
     ls_invoice-number = `GS-2027-0002`.
-    ls_invoice-type_code = zabaputil_cl_util_einv=>type_codes-credit_note.
+    ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.
     ls_invoice-t_preceding = VALUE #( ( number = `RE-2027-0001` issue_date = `20270115` ) ).
     INSERT VALUE #( name    = `xrechnung-credit-note`
-                    profile = zabaputil_cl_util_einv=>profiles-xrechnung
+                    profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung
                     invoice = ls_invoice ) INTO TABLE result.
 
     " the totals of calculate( ): the lines, allowances and charges without amounts
@@ -95,13 +95,13 @@ CLASS ltcl_samples IMPLEMENTATION.
     ls_invoice-t_allowance_charge[ 1 ]-amount = 0.
     CLEAR: ls_invoice-totals, ls_invoice-t_vat.
     INSERT VALUE #( name    = `xrechnung-calculated`
-                    profile = zabaputil_cl_util_einv=>profiles-xrechnung
-                    invoice = zabaputil_cl_util_einv=>calculate( ls_invoice ) ) INTO TABLE result.
+                    profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung
+                    invoice = zabapdoc_cl_adoc_einv=>calculate( ls_invoice ) ) INTO TABLE result.
 
-    " the invoice of zabaputil_cl_util_einv_demo, so the reference validators check it
+    " the invoice of zabapdoc_cl_adoc_einv_demo, so the reference validators check it
     INSERT VALUE #( name    = `demo`
-                    profile = zabaputil_cl_util_einv=>profiles-xrechnung
-                    invoice = zabaputil_cl_util_einv_demo=>invoice( ) ) INTO TABLE result.
+                    profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung
+                    invoice = zabapdoc_cl_adoc_einv_demo=>invoice( ) ) INTO TABLE result.
 
   ENDMETHOD.
 
@@ -110,18 +110,18 @@ CLASS ltcl_samples IMPLEMENTATION.
     " the invoice with three VAT rates in each: what the profile has no place for is left out
     DATA(ls_invoice) = vat_rates( ).
     ls_invoice-number = `RE-2027-0011`.
-    INSERT VALUE #( name = `minimum` profile = zabaputil_cl_util_einv=>profiles-minimum invoice = ls_invoice )
+    INSERT VALUE #( name = `minimum` profile = zabapdoc_cl_adoc_einv=>profiles-minimum invoice = ls_invoice )
            INTO TABLE result.
     ls_invoice-number = `RE-2027-0012`.
-    INSERT VALUE #( name = `basic-wl` profile = zabaputil_cl_util_einv=>profiles-basic_wl invoice = ls_invoice )
+    INSERT VALUE #( name = `basic-wl` profile = zabapdoc_cl_adoc_einv=>profiles-basic_wl invoice = ls_invoice )
            INTO TABLE result.
     ls_invoice-number = `RE-2027-0013`.
-    INSERT VALUE #( name = `basic` profile = zabaputil_cl_util_einv=>profiles-basic invoice = ls_invoice )
+    INSERT VALUE #( name = `basic` profile = zabapdoc_cl_adoc_einv=>profiles-basic invoice = ls_invoice )
            INTO TABLE result.
     " EXTENDED: the invoice with allowances and charges, all of it
     ls_invoice = allowances_charges( ).
     ls_invoice-number = `RE-2027-0014`.
-    INSERT VALUE #( name = `extended` profile = zabaputil_cl_util_einv=>profiles-extended invoice = ls_invoice )
+    INSERT VALUE #( name = `extended` profile = zabapdoc_cl_adoc_einv=>profiles-extended invoice = ls_invoice )
            INTO TABLE result.
 
   ENDMETHOD.
@@ -131,7 +131,7 @@ CLASS ltcl_samples IMPLEMENTATION.
     result = VALUE #(
       number          = `RE-2027-0001`
       issue_date      = `20270115`
-      type_code       = zabaputil_cl_util_einv=>type_codes-invoice
+      type_code       = zabapdoc_cl_adoc_einv=>type_codes-invoice
       currency        = `EUR`
       due_date        = `20270214`
       buyer_reference = `04011000-12345-34`
@@ -774,8 +774,8 @@ CLASS ltcl_cii DEFINITION FINAL
     "! The XML of a sample as text
     CLASS-METHODS xml
       IMPORTING
-        invoice       TYPE zabaputil_cl_util_einv=>ty_s_invoice
-        profile       TYPE string DEFAULT zabaputil_cl_util_einv=>profiles-xrechnung
+        invoice       TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice
+        profile       TYPE string DEFAULT zabapdoc_cl_adoc_einv=>profiles-xrechnung
       RETURNING
         VALUE(result) TYPE string.
 
@@ -791,8 +791,8 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   METHOD xml.
 
-    result = zabaputil_cl_util_einv_context=>conv_get_string_by_xstring(
-                 zabaputil_cl_util_einv_cii=>write( invoice = invoice
+    result = zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring(
+                 zabapdoc_cl_adoc_einv_cii=>write( invoice = invoice
                                                     profile = profile ) ).
 
   ENDMETHOD.
@@ -829,7 +829,7 @@ CLASS ltcl_cii IMPLEMENTATION.
   METHOD write_credit_note.
 
     DATA(ls_invoice) = ltcl_samples=>minimal( ).
-    ls_invoice-type_code = zabaputil_cl_util_einv=>type_codes-credit_note.
+    ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.
 
     cl_abap_unit_assert=>assert_char_cp( exp = `*<ram:TypeCode>381</ram:TypeCode>*`
                                          act = xml( ls_invoice ) ).
@@ -839,7 +839,7 @@ CLASS ltcl_cii IMPLEMENTATION.
   METHOD write_en16931.
 
     DATA(lv_xml) = xml( invoice = ltcl_samples=>minimal( )
-                        profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+                        profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ).
 
     cl_abap_unit_assert=>assert_char_cp( exp = `*<ram:ID>urn:cen.eu:en16931:2017</ram:ID>*`
                                          act = lv_xml ).
@@ -859,10 +859,10 @@ CLASS ltcl_cii IMPLEMENTATION.
   METHOD write_unknown_profile.
 
     TRY.
-        zabaputil_cl_util_einv_cii=>write( invoice = ltcl_samples=>minimal( )
+        zabapdoc_cl_adoc_einv_cii=>write( invoice = ltcl_samples=>minimal( )
                                            profile = `NO PROFILE` ).
         cl_abap_unit_assert=>fail( `an unknown profile raises` ).
-      CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_einv_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -873,10 +873,10 @@ CLASS ltcl_cii IMPLEMENTATION.
     ls_invoice-type_code = `326`.
 
     TRY.
-        zabaputil_cl_util_einv_cii=>write( invoice = ls_invoice
-                                           profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+        zabapdoc_cl_adoc_einv_cii=>write( invoice = ls_invoice
+                                           profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
         cl_abap_unit_assert=>fail( `a document type other than 380 and 381 raises` ).
-      CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_einv_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -885,10 +885,10 @@ CLASS ltcl_cii IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals(
         exp = `urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0`
-        act = zabaputil_cl_util_einv_cii=>guideline_id( zabaputil_cl_util_einv=>profiles-xrechnung ) ).
+        act = zabapdoc_cl_adoc_einv_cii=>guideline_id( zabapdoc_cl_adoc_einv=>profiles-xrechnung ) ).
     cl_abap_unit_assert=>assert_equals(
         exp = `urn:cen.eu:en16931:2017`
-        act = zabaputil_cl_util_einv_cii=>guideline_id( `en 16931` ) ).
+        act = zabapdoc_cl_adoc_einv_cii=>guideline_id( `en 16931` ) ).
 
   ENDMETHOD.
 
@@ -897,8 +897,8 @@ CLASS ltcl_cii IMPLEMENTATION.
     LOOP AT ltcl_samples=>zugferd( ) INTO DATA(ls_sample).
       DATA(lv_xml) = xml( invoice = ls_sample-invoice
                           profile = ls_sample-profile ).
-      DATA(ls_read) = zabaputil_cl_util_einv_cii=>read( bytes( lv_xml ) ).
-      cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv_cii=>guideline_id( ls_sample-profile )
+      DATA(ls_read) = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) ).
+      cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv_cii=>guideline_id( ls_sample-profile )
                                           act = ls_read-specification_id
                                           msg = ls_sample-name ).
       " what every profile carries: the number, the seller, the totals
@@ -909,8 +909,8 @@ CLASS ltcl_cii IMPLEMENTATION.
       cl_abap_unit_assert=>assert_equals( exp = ls_sample-invoice-totals-due
                                           act = ls_read-totals-due ).
       " lines in BASIC and EXTENDED only
-      cl_abap_unit_assert=>assert_equals( exp = xsdbool( ls_sample-profile = zabaputil_cl_util_einv=>profiles-basic
-                                                      OR ls_sample-profile = zabaputil_cl_util_einv=>profiles-extended )
+      cl_abap_unit_assert=>assert_equals( exp = xsdbool( ls_sample-profile = zabapdoc_cl_adoc_einv=>profiles-basic
+                                                      OR ls_sample-profile = zabapdoc_cl_adoc_einv=>profiles-extended )
                                           act = xsdbool( ls_read-t_line IS NOT INITIAL )
                                           msg = ls_sample-name ).
       " nothing written empty but the delivery of MINIMUM, which has no content
@@ -919,14 +919,14 @@ CLASS ltcl_cii IMPLEMENTATION.
     ENDLOOP.
 
     cl_abap_unit_assert=>assert_char_cp( act = xml( invoice = ltcl_samples=>vat_rates( )
-                                                    profile = zabaputil_cl_util_einv=>profiles-minimum )
+                                                    profile = zabapdoc_cl_adoc_einv=>profiles-minimum )
                                          exp = `*<ram:ApplicableHeaderTradeDelivery/>*` ).
     cl_abap_unit_assert=>assert_equals(
         exp = `urn:factur-x.eu:1p0:basicwl`
-        act = zabaputil_cl_util_einv_cii=>guideline_id( zabaputil_cl_util_einv=>profiles-basic_wl ) ).
+        act = zabapdoc_cl_adoc_einv_cii=>guideline_id( zabapdoc_cl_adoc_einv=>profiles-basic_wl ) ).
     cl_abap_unit_assert=>assert_equals(
         exp = `urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended`
-        act = zabaputil_cl_util_einv_cii=>guideline_id( `extended` ) ).
+        act = zabapdoc_cl_adoc_einv_cii=>guideline_id( `extended` ) ).
 
   ENDMETHOD.
 
@@ -934,14 +934,14 @@ CLASS ltcl_cii IMPLEMENTATION.
 
     DATA(ls_invoice) = ltcl_samples=>vat_rates( ).
 
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_cii=>left_out(
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_cii=>left_out(
                                              invoice = ls_invoice
-                                             profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_cii=>left_out(
+                                             profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_cii=>left_out(
                                              invoice = ls_invoice
-                                             profile = zabaputil_cl_util_einv=>profiles-extended ) ).
-    DATA(lt_path) = zabaputil_cl_util_einv_cii=>left_out( invoice = ls_invoice
-                                                          profile = zabaputil_cl_util_einv=>profiles-minimum ).
+                                             profile = zabapdoc_cl_adoc_einv=>profiles-extended ) ).
+    DATA(lt_path) = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = ls_invoice
+                                                          profile = zabapdoc_cl_adoc_einv=>profiles-minimum ).
     " each path once, an element with its content as one
     cl_abap_unit_assert=>assert_equals(
         exp = 1
@@ -959,7 +959,7 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   METHOD bytes.
 
-    result = zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( val ).
+    result = zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( val ).
 
   ENDMETHOD.
 
@@ -967,13 +967,13 @@ CLASS ltcl_cii IMPLEMENTATION.
 
     " the file the writer wrote: the invoice, with BT-23 and BT-24 the profile added
     DATA(ls_expected) = ltcl_samples=>allowances_charges( ).
-    ls_expected-business_process = zabaputil_cl_util_einv_cii=>business_process_xrechnung.
-    ls_expected-specification_id = zabaputil_cl_util_einv_cii=>guideline-xrechnung.
+    ls_expected-business_process = zabapdoc_cl_adoc_einv_cii=>business_process_xrechnung.
+    ls_expected-specification_id = zabapdoc_cl_adoc_einv_cii=>guideline-xrechnung.
 
     cl_abap_unit_assert=>assert_equals(
         exp = ls_expected
-        act = zabaputil_cl_util_einv_cii=>read( bytes( ltcl_samples=>expected( `allowances-charges` ) ) ) ).
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_cii=>skipped( ) ).
+        act = zabapdoc_cl_adoc_einv_cii=>read( bytes( ltcl_samples=>expected( `allowances-charges` ) ) ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_cii=>skipped( ) ).
 
   ENDMETHOD.
 
@@ -989,8 +989,8 @@ CLASS ltcl_cii IMPLEMENTATION.
     lv_xml = replace( val = lv_xml sub = `udt:` with = `d:` occ = 0 ).
 
     cl_abap_unit_assert=>assert_equals(
-        exp = zabaputil_cl_util_einv_cii=>read( bytes( ltcl_samples=>expected( `minimal` ) ) )
-        act = zabaputil_cl_util_einv_cii=>read( bytes( lv_xml ) ) ).
+        exp = zabapdoc_cl_adoc_einv_cii=>read( bytes( ltcl_samples=>expected( `minimal` ) ) )
+        act = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) ) ).
 
   ENDMETHOD.
 
@@ -1000,11 +1000,11 @@ CLASS ltcl_cii IMPLEMENTATION.
                             sub  = `<ram:TypeCode>380</ram:TypeCode>`
                             with = `<ram:TypeCode>380</ram:TypeCode><ram:Purpose>Test<ram:Inner>x</ram:Inner></ram:Purpose>` ).
 
-    DATA(ls_invoice) = zabaputil_cl_util_einv_cii=>read( bytes( lv_xml ) ).
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) ).
 
     " the element and everything inside it is left out, the rest is read
     cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( `/CrossIndustryInvoice/ExchangedDocument/Purpose` ) )
-                                        act = zabaputil_cl_util_einv_cii=>skipped( ) ).
+                                        act = zabapdoc_cl_adoc_einv_cii=>skipped( ) ).
     cl_abap_unit_assert=>assert_equals( exp = `380`
                                         act = ls_invoice-type_code ).
     cl_abap_unit_assert=>assert_equals( exp = `20270115`
@@ -1018,23 +1018,23 @@ CLASS ltcl_cii IMPLEMENTATION.
                             sub  = `<ram:GrandTotalAmount>1428.00</ram:GrandTotalAmount>`
                             with = `<ram:GrandTotalAmount>much</ram:GrandTotalAmount>` ).
 
-    DATA(ls_invoice) = zabaputil_cl_util_einv_cii=>read( bytes( lv_xml ) ).
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) ).
 
     cl_abap_unit_assert=>assert_initial( ls_invoice-totals-gross_total ).
     cl_abap_unit_assert=>assert_equals(
         exp = VALUE string_table(
           ( `/CrossIndustryInvoice/SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/` &&
             `SpecifiedTradeSettlementHeaderMonetarySummation/GrandTotalAmount much` ) )
-        act = zabaputil_cl_util_einv_cii=>skipped( ) ).
+        act = zabapdoc_cl_adoc_einv_cii=>skipped( ) ).
 
   ENDMETHOD.
 
   METHOD read_wrong_root.
 
     TRY.
-        zabaputil_cl_util_einv_cii=>read( bytes( `<Invoice><ID>1</ID></Invoice>` ) ).
+        zabapdoc_cl_adoc_einv_cii=>read( bytes( `<Invoice><ID>1</ID></Invoice>` ) ).
         cl_abap_unit_assert=>fail( `a root other than CrossIndustryInvoice raises` ).
-      CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_einv_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -1042,9 +1042,9 @@ CLASS ltcl_cii IMPLEMENTATION.
   METHOD read_not_well_formed.
 
     TRY.
-        zabaputil_cl_util_einv_cii=>read( bytes( `<CrossIndustryInvoice><ExchangedDocument>` ) ).
+        zabapdoc_cl_adoc_einv_cii=>read( bytes( `<CrossIndustryInvoice><ExchangedDocument>` ) ).
         cl_abap_unit_assert=>fail( `XML that is not well-formed raises` ).
-      CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_einv_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.
@@ -1054,19 +1054,19 @@ CLASS ltcl_cii IMPLEMENTATION.
     LOOP AT ltcl_samples=>samples( ) INTO DATA(ls_sample).
       " what the writer adds: the specification identifier, for XRECHNUNG a business process
       DATA(ls_expected) = ls_sample-invoice.
-      ls_expected-specification_id = zabaputil_cl_util_einv_cii=>guideline_id( ls_sample-profile ).
-      IF ls_expected-business_process IS INITIAL AND ls_sample-profile = zabaputil_cl_util_einv=>profiles-xrechnung.
-        ls_expected-business_process = zabaputil_cl_util_einv_cii=>business_process_xrechnung.
+      ls_expected-specification_id = zabapdoc_cl_adoc_einv_cii=>guideline_id( ls_sample-profile ).
+      IF ls_expected-business_process IS INITIAL AND ls_sample-profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung.
+        ls_expected-business_process = zabapdoc_cl_adoc_einv_cii=>business_process_xrechnung.
       ENDIF.
 
-      DATA(ls_read) = zabaputil_cl_util_einv_cii=>read( zabaputil_cl_util_einv_cii=>write(
+      DATA(ls_read) = zabapdoc_cl_adoc_einv_cii=>read( zabapdoc_cl_adoc_einv_cii=>write(
                                                             invoice = ls_sample-invoice
                                                             profile = ls_sample-profile ) ).
 
       cl_abap_unit_assert=>assert_equals( exp = ls_expected
                                           act = ls_read
                                           msg = |written and read: { ls_sample-name }| ).
-      cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_cii=>skipped( )
+      cl_abap_unit_assert=>assert_initial( act = zabapdoc_cl_adoc_einv_cii=>skipped( )
                                            msg = |skipped: { ls_sample-name }| ).
     ENDLOOP.
 
@@ -1077,9 +1077,9 @@ CLASS ltcl_cii IMPLEMENTATION.
     " every sample written as CII and read, written as UBL and read: the same data
     LOOP AT ltcl_samples=>samples( ) INTO DATA(ls_sample).
       cl_abap_unit_assert=>assert_equals(
-          exp = zabaputil_cl_util_einv_cii=>read( zabaputil_cl_util_einv_cii=>write( invoice = ls_sample-invoice
+          exp = zabapdoc_cl_adoc_einv_cii=>read( zabapdoc_cl_adoc_einv_cii=>write( invoice = ls_sample-invoice
                                                                                      profile = ls_sample-profile ) )
-          act = zabaputil_cl_util_einv_ubl=>read( zabaputil_cl_util_einv_ubl=>write( invoice = ls_sample-invoice
+          act = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_ubl=>write( invoice = ls_sample-invoice
                                                                                      profile = ls_sample-profile ) )
           msg = ls_sample-name ).
     ENDLOOP.
@@ -1094,7 +1094,7 @@ CLASS ltcl_cii IMPLEMENTATION.
                             with = `<ram:DepartmentName>Accounting</ram:DepartmentName>` ).
 
     cl_abap_unit_assert=>assert_equals( exp = `Accounting`
-                                        act = zabaputil_cl_util_einv_cii=>read( bytes( lv_xml ) )-seller-contact-name ).
+                                        act = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) )-seller-contact-name ).
 
   ENDMETHOD.
 

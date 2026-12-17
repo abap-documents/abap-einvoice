@@ -3,7 +3,7 @@
 "! EN 16931 as ABAP data. Every field is named after what it is; its ABAP Doc names
 "! the business term (BT-n) or business group (BG-n) it holds, so that a rule and a
 "! mapping can be traced. AGENTS.md lists every business term with its field.
-CLASS zabaputil_cl_util_einv DEFINITION
+CLASS zabapdoc_cl_adoc_einv DEFINITION
   PUBLIC
   FINAL
   CREATE PUBLIC.
@@ -510,9 +510,9 @@ CLASS zabaputil_cl_util_einv DEFINITION
     "! @parameter syntax  | syntaxes-cii or syntaxes-ubl
     "! @parameter profile | a constant of profiles; MINIMUM, BASIC WL, BASIC and EXTENDED in CII only.
     "!                      MINIMUM, BASIC WL and BASIC leave out what they have no place for -
-    "!                      left_out( ) of zabaputil_cl_util_einv_cii lists it
+    "!                      left_out( ) of zabapdoc_cl_adoc_einv_cii lists it
     "! @parameter result  | the XML, UTF-8
-    "! @raising zabaputil_cx_util_einv_error | the syntax, the profile or the document type is not supported
+    "! @raising zabapdoc_cx_adoc_einv_error | the syntax, the profile or the document type is not supported
     CLASS-METHODS write
       IMPORTING
         invoice       TYPE ty_s_invoice
@@ -542,8 +542,8 @@ CLASS zabaputil_cl_util_einv DEFINITION
     "! The invoice of an XML document; the syntax is told by the root element:
     "! CrossIndustryInvoice is CII, Invoice or CreditNote is UBL
     "! @parameter xml    | the XML
-    "! @parameter result | the invoice; skipped( ) of zabaputil_cl_util_einv_cii or _ubl lists what the model has no place for
-    "! @raising zabaputil_cx_util_einv_error | the XML is not well-formed or of another root
+    "! @parameter result | the invoice; skipped( ) of zabapdoc_cl_adoc_einv_cii or _ubl lists what the model has no place for
+    "! @raising zabapdoc_cx_adoc_einv_error | the XML is not well-formed or of another root
     CLASS-METHODS read
       IMPORTING
         xml           TYPE xstring
@@ -558,7 +558,7 @@ CLASS zabaputil_cl_util_einv DEFINITION
     "! @parameter xml     | the XML
     "! @parameter profile | a constant of profiles; empty: as BT-24 says
     "! @parameter result  | the findings, errors and warnings; empty when the invoice breaks no rule
-    "! @raising zabaputil_cx_util_einv_error | the XML cannot be read, or the profile is not supported
+    "! @raising zabapdoc_cx_adoc_einv_error | the XML cannot be read, or the profile is not supported
     CLASS-METHODS validate
       IMPORTING
         xml           TYPE xstring
@@ -577,7 +577,7 @@ CLASS zabaputil_cl_util_einv DEFINITION
     "! @parameter invoice | the invoice
     "! @parameter profile | a constant of profiles
     "! @parameter result  | the findings, errors and warnings
-    "! @raising zabaputil_cx_util_einv_error | the profile is not supported
+    "! @raising zabapdoc_cx_adoc_einv_error | the profile is not supported
     CLASS-METHODS validate_invoice
       IMPORTING
         invoice       TYPE ty_s_invoice
@@ -604,7 +604,7 @@ CLASS zabaputil_cl_util_einv DEFINITION
 ENDCLASS.
 
 
-CLASS zabaputil_cl_util_einv IMPLEMENTATION.
+CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
 
   METHOD calculate.
 
@@ -700,11 +700,11 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
     DATA(lv_root) = root( xml ).
     CASE lv_root.
       WHEN `CrossIndustryInvoice`.
-        result = zabaputil_cl_util_einv_cii=>read( xml ).
+        result = zabapdoc_cl_adoc_einv_cii=>read( xml ).
       WHEN `Invoice` OR `CreditNote`.
-        result = zabaputil_cl_util_einv_ubl=>read( xml ).
+        result = zabapdoc_cl_adoc_einv_ubl=>read( xml ).
       WHEN OTHERS.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
           EXPORTING
             val = |The root { lv_root } is neither CII nor UBL|.
     ENDCASE.
@@ -715,16 +715,16 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
 
     DATA(lv_root) = root( xml ).
     DATA(ls_invoice) = read( xml ).
-    result = COND #( WHEN lv_root = `CrossIndustryInvoice` THEN zabaputil_cl_util_einv_cii=>findings( )
-                     ELSE zabaputil_cl_util_einv_ubl=>findings( ) ).
+    result = COND #( WHEN lv_root = `CrossIndustryInvoice` THEN zabapdoc_cl_adoc_einv_cii=>findings( )
+                     ELSE zabapdoc_cl_adoc_einv_ubl=>findings( ) ).
 
     DATA(lv_profile) = CONV string( profile ).
     IF lv_profile IS INITIAL.
       lv_profile = SWITCH #( ls_invoice-specification_id
-                             WHEN zabaputil_cl_util_einv_cii=>guideline-minimum  THEN profiles-minimum
-                             WHEN zabaputil_cl_util_einv_cii=>guideline-basic_wl THEN profiles-basic_wl
-                             WHEN zabaputil_cl_util_einv_cii=>guideline-basic    THEN profiles-basic
-                             WHEN zabaputil_cl_util_einv_cii=>guideline-extended THEN profiles-extended
+                             WHEN zabapdoc_cl_adoc_einv_cii=>guideline-minimum  THEN profiles-minimum
+                             WHEN zabapdoc_cl_adoc_einv_cii=>guideline-basic_wl THEN profiles-basic_wl
+                             WHEN zabapdoc_cl_adoc_einv_cii=>guideline-basic    THEN profiles-basic
+                             WHEN zabapdoc_cl_adoc_einv_cii=>guideline-extended THEN profiles-extended
                              ELSE COND #( WHEN ls_invoice-specification_id CS `xrechnung`
                                           THEN profiles-xrechnung
                                           ELSE profiles-en16931 ) ).
@@ -740,36 +740,36 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
     DATA(ls_invoice) = invoice.
     " data not written yet: BT-24, and for XRECHNUNG BT-23, as write( ) fills them
     IF ls_invoice-specification_id IS INITIAL.
-      ls_invoice-specification_id = zabaputil_cl_util_einv_cii=>guideline_id( lv_profile ).
+      ls_invoice-specification_id = zabapdoc_cl_adoc_einv_cii=>guideline_id( lv_profile ).
       IF ls_invoice-business_process IS INITIAL AND lv_profile = profiles-xrechnung.
-        ls_invoice-business_process = zabaputil_cl_util_einv_cii=>business_process_xrechnung.
+        ls_invoice-business_process = zabapdoc_cl_adoc_einv_cii=>business_process_xrechnung.
       ENDIF.
     ENDIF.
 
     CASE lv_profile.
       WHEN profiles-en16931.
-        result = zabaputil_cl_util_einv_rule=>check( ls_invoice ).
+        result = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
       WHEN profiles-xrechnung.
-        result = zabaputil_cl_util_einv_rule=>check( ls_invoice ).
+        result = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
         LOOP AT result REFERENCE INTO DATA(lr_finding) WHERE rule = `BR-CL-21` OR rule = `BR-CL-23`.
           lr_finding->severity = severity-warning.
         ENDLOOP.
-        INSERT LINES OF zabaputil_cl_util_einv_rule_de=>check( ls_invoice ) INTO TABLE result.
+        INSERT LINES OF zabapdoc_cl_adoc_einv_rule_de=>check( ls_invoice ) INTO TABLE result.
       WHEN profiles-basic OR profiles-extended.
-        result = zabaputil_cl_util_einv_rule=>check( ls_invoice ).
+        result = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
       WHEN profiles-minimum OR profiles-basic_wl.
         " no invoice in the sense of EN 16931 - only what the profile leaves out
       WHEN OTHERS.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
           EXPORTING
             val = |Profile { profile } is not supported|.
     ENDCASE.
 
     " a document type write( ) does not write: BR-CL-01 or the type code say it already
     TRY.
-        DATA(lt_left_out) = zabaputil_cl_util_einv_cii=>left_out( invoice = ls_invoice
+        DATA(lt_left_out) = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = ls_invoice
                                                                  profile = lv_profile ).
-      CATCH zabaputil_cx_util_einv_error.
+      CATCH zabapdoc_cx_adoc_einv_error.
         CLEAR lt_left_out.
     ENDTRY.
     LOOP AT lt_left_out INTO DATA(lv_path).
@@ -785,13 +785,13 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
 
     DATA lv_kind TYPE string.
 
-    DATA(lo_reader) = zabaputil_cl_util_einv_context=>xml_reader_create( xml ).
+    DATA(lo_reader) = zabapdoc_cl_adoc_einv_context=>xml_reader_create( xml ).
     DO.
-      zabaputil_cl_util_einv_context=>xml_reader_next( EXPORTING reader = lo_reader
+      zabapdoc_cl_adoc_einv_context=>xml_reader_next( EXPORTING reader = lo_reader
                                                        IMPORTING kind   = lv_kind
                                                                  name   = result ).
-      IF    lv_kind = zabaputil_cl_util_einv_context=>cs_xml_node-open
-         OR lv_kind = zabaputil_cl_util_einv_context=>cs_xml_node-end.
+      IF    lv_kind = zabapdoc_cl_adoc_einv_context=>cs_xml_node-open
+         OR lv_kind = zabapdoc_cl_adoc_einv_context=>cs_xml_node-end.
         RETURN.
       ENDIF.
     ENDDO.
@@ -812,20 +812,20 @@ CLASS zabaputil_cl_util_einv IMPLEMENTATION.
     IF     lv_profile <> profiles-en16931 AND lv_profile <> profiles-xrechnung
        AND lv_profile <> profiles-minimum AND lv_profile <> profiles-basic_wl
        AND lv_profile <> profiles-basic AND lv_profile <> profiles-extended.
-      RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+      RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
         EXPORTING
           val = |Profile { profile } is not supported|.
     ENDIF.
 
     CASE to_upper( syntax ).
       WHEN syntaxes-cii.
-        result = zabaputil_cl_util_einv_cii=>write( invoice = invoice
+        result = zabapdoc_cl_adoc_einv_cii=>write( invoice = invoice
                                                     profile = lv_profile ).
       WHEN syntaxes-ubl.
-        result = zabaputil_cl_util_einv_ubl=>write( invoice = invoice
+        result = zabapdoc_cl_adoc_einv_ubl=>write( invoice = invoice
                                                     profile = lv_profile ).
       WHEN OTHERS.
-        RAISE EXCEPTION TYPE zabaputil_cx_util_einv_error
+        RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
           EXPORTING
             val = |Syntax { syntax } is not supported|.
     ENDCASE.

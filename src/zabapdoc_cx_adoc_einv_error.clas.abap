@@ -1,4 +1,4 @@
-CLASS zabaputil_cx_util_einv_error DEFINITION
+CLASS zabapdoc_cx_adoc_einv_error DEFINITION
   PUBLIC
   INHERITING FROM cx_no_check FINAL
   CREATE PUBLIC.
@@ -98,7 +98,7 @@ CLASS zabaputil_cx_util_einv_error DEFINITION
 ENDCLASS.
 
 
-CLASS zabaputil_cx_util_einv_error IMPLEMENTATION.
+CLASS zabapdoc_cx_adoc_einv_error IMPLEMENTATION.
   METHOD constructor ##ADT_SUPPRESS_GENERATION.
 
     DATA lo_root TYPE REF TO cx_root.
@@ -112,14 +112,14 @@ CLASS zabaputil_cx_util_einv_error IMPLEMENTATION.
         " MOVE dump, and a runtime error inside a CATCH block is not
         " caught by its own TRY - the one class that must never be the
         " crash itself. Such a val degrades to an empty text instead
-        IF zabaputil_cl_util_einv_context=>rtti_check_printable( val ) = abap_true.
+        IF zabapdoc_cl_adoc_einv_context=>rtti_check_printable( val ) = abap_true.
           lv_text = val.
         ELSEIF val IS NOT INITIAL.
           " a message structure or table - a BAPIRET2 row or table, sy - is
           " the obvious val in BAPI-wrapping code, and its text was lost to
           " UNKNOWN_ERROR. Its own TRY, for the reason above
           TRY.
-              DATA(lt_msg) = zabaputil_cl_util_einv_context=>msg_get_t( val ).
+              DATA(lt_msg) = zabapdoc_cl_adoc_einv_context=>msg_get_t( val ).
               DATA lt_text TYPE string_table.
               LOOP AT lt_msg REFERENCE INTO DATA(lr_msg) WHERE text IS NOT INITIAL. "#EC CI_SORTSEQ
                 INSERT lr_msg->text INTO TABLE lt_text.
@@ -173,7 +173,7 @@ CLASS zabaputil_cx_util_einv_error IMPLEMENTATION.
     ENDIF.
 
     TRY.
-        result = CAST zabaputil_cx_util_einv_error( val )->get_text_own( ).
+        result = CAST zabapdoc_cx_adoc_einv_error( val )->get_text_own( ).
       CATCH cx_sy_move_cast_error.
         result = val->get_text( ).
     ENDTRY.
@@ -197,7 +197,7 @@ CLASS zabaputil_cx_util_einv_error IMPLEMENTATION.
       IF lv_text IS NOT INITIAL AND lv_text <> lv_last.
         result = COND #( WHEN result IS INITIAL
                          THEN lv_text
-                         ELSE result && zabaputil_cl_util_einv_context=>cv_char_util_newline && lv_text ).
+                         ELSE result && zabapdoc_cl_adoc_einv_context=>cv_char_util_newline && lv_text ).
         lv_last = lv_text.
       ENDIF.
       lo_x = lo_x->previous.
@@ -218,7 +218,7 @@ CLASS zabaputil_cx_util_einv_error IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(lv_nl) = zabaputil_cl_util_einv_context=>cv_char_util_newline.
+    DATA(lv_nl) = zabapdoc_cl_adoc_einv_context=>cv_char_util_newline.
 
     " The messages first, one per line: consumers split this dump on the
     " section headers to show the messages and hide the rest behind a details
@@ -250,9 +250,9 @@ CLASS zabaputil_cx_util_einv_error IMPLEMENTATION.
 
   METHOD get_text_full_entry.
 
-    DATA(lv_nl) = zabaputil_cl_util_einv_context=>cv_char_util_newline.
+    DATA(lv_nl) = zabapdoc_cl_adoc_einv_context=>cv_char_util_newline.
 
-    result = |[{ index }] { zabaputil_cl_util_einv_context=>rtti_get_classname_by_ref( val ) }|.
+    result = |[{ index }] { zabapdoc_cl_adoc_einv_context=>rtti_get_classname_by_ref( val ) }|.
 
     DATA(lv_text) = get_text_own_by_x( val ).
     IF lv_text IS NOT INITIAL.
@@ -262,7 +262,7 @@ CLASS zabaputil_cx_util_einv_error IMPLEMENTATION.
     " the position is the answer to "which method failed?" - for a
     " CX_SY_MOVE_CAST_ERROR the text names the two types, only the position
     " names the class include and line that tried the cast
-    DATA(lv_position) = zabaputil_cl_util_einv_context=>error_get_source_position( val ).
+    DATA(lv_position) = zabapdoc_cl_adoc_einv_context=>error_get_source_position( val ).
     IF lv_position IS NOT INITIAL.
       result = result && lv_nl && |    position : { lv_position }|.
     ENDIF.
@@ -272,19 +272,19 @@ CLASS zabaputil_cx_util_einv_error IMPLEMENTATION.
     ENDIF.
 
     TRY.
-        DATA(lx_own) = CAST zabaputil_cx_util_einv_error( val ).
+        DATA(lx_own) = CAST zabapdoc_cx_adoc_einv_error( val ).
         " computed on first render, not in the constructor - see there.
         " cx_root, not just the cast error: a failing uuid lookup must not
         " abort the rendering of the very error report it decorates, and an
         " exception raised without an id used to render an empty `id :` line
         IF lx_own->ms_error-uuid IS INITIAL.
-          lx_own->ms_error-uuid = zabaputil_cl_util_einv_context=>uuid_get_c32( ).
+          lx_own->ms_error-uuid = zabapdoc_cl_adoc_einv_context=>uuid_get_c32( ).
         ENDIF.
         result = result && lv_nl && |    id       : { lx_own->ms_error-uuid }|.
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
 
-    DATA(lt_attri) = zabaputil_cl_util_einv_context=>error_get_attributes( val ).
+    DATA(lt_attri) = zabapdoc_cl_adoc_einv_context=>error_get_attributes( val ).
     LOOP AT lt_attri REFERENCE INTO DATA(lr_attri).
       result = result && lv_nl && |    { lr_attri->n } = { lr_attri->v }|.
     ENDLOOP.
@@ -293,7 +293,7 @@ CLASS zabaputil_cx_util_einv_error IMPLEMENTATION.
 
   METHOD get_text_full_context.
 
-    DATA(lv_nl) = zabaputil_cl_util_einv_context=>cv_char_util_newline.
+    DATA(lv_nl) = zabapdoc_cl_adoc_einv_context=>cv_char_util_newline.
 
     " the runtime context of the failing request - what an issue report
     " otherwise has to ask back for. Deliberately WITHOUT sy-host, sy-mandt
@@ -304,7 +304,7 @@ CLASS zabaputil_cx_util_einv_error IMPLEMENTATION.
     " the time. A caller that legitimately wants the rest reads sy-* itself;
     " the server-side logs carry it anyway
     " the system fields through the one reader of the context class
-    DATA(ls_sy) = zabaputil_cl_util_einv_context=>sy_get( ).
+    DATA(ls_sy) = zabapdoc_cl_adoc_einv_context=>sy_get( ).
     result = |--- context ---{ lv_nl }    system   : { ls_sy-sysid } / release { ls_sy-saprl }{ lv_nl }| &&
              |    time     : { ls_sy-datum } { ls_sy-uzeit }|.
 

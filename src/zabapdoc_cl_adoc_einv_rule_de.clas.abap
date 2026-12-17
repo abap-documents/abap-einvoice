@@ -4,7 +4,7 @@
 "! as XRechnung grades them. One method per rule, named after it; code and texts are
 "! this repository's own. Rules that only the XML can break, and the rules of the
 "! extension and of the CVD of XRechnung, are not here - AGENTS.md lists them.
-CLASS zabaputil_cl_util_einv_rule_de DEFINITION
+CLASS zabapdoc_cl_adoc_einv_rule_de DEFINITION
   PUBLIC
   FINAL
   CREATE PRIVATE.
@@ -19,16 +19,16 @@ CLASS zabaputil_cl_util_einv_rule_de DEFINITION
     "! @parameter result  | one finding per rule and place, an error or a warning
     CLASS-METHODS check
       IMPORTING
-        invoice       TYPE zabaputil_cl_util_einv=>ty_s_invoice
+        invoice       TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_t_finding.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_t_finding.
 
   PROTECTED SECTION.
 
   PRIVATE SECTION.
 
-    DATA ms_invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice.
-    DATA mt_finding TYPE zabaputil_cl_util_einv=>ty_t_finding.
+    DATA ms_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    DATA mt_finding TYPE zabapdoc_cl_adoc_einv=>ty_t_finding.
 
     "! A finding; a warning when warning = abap_true
     METHODS add
@@ -178,11 +178,11 @@ CLASS zabaputil_cl_util_einv_rule_de DEFINITION
 ENDCLASS.
 
 
-CLASS zabaputil_cl_util_einv_rule_de IMPLEMENTATION.
+CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD check.
 
-    DATA(lo_rule) = NEW zabaputil_cl_util_einv_rule_de( ).
+    DATA(lo_rule) = NEW zabapdoc_cl_adoc_einv_rule_de( ).
     lo_rule->ms_invoice = invoice.
 
     lo_rule->br_de_1( ).
@@ -240,8 +240,8 @@ CLASS zabaputil_cl_util_einv_rule_de IMPLEMENTATION.
   METHOD add.
 
     INSERT VALUE #( rule     = rule
-                    severity = COND #( WHEN warning = abap_true THEN zabaputil_cl_util_einv=>severity-warning
-                                       ELSE zabaputil_cl_util_einv=>severity-error )
+                    severity = COND #( WHEN warning = abap_true THEN zabapdoc_cl_adoc_einv=>severity-warning
+                                       ELSE zabapdoc_cl_adoc_einv=>severity-error )
                     term     = term
                     path     = path
                     text     = text ) INTO TABLE mt_finding.
@@ -489,7 +489,7 @@ CLASS zabaputil_cl_util_einv_rule_de IMPLEMENTATION.
       RETURN.
     ENDIF.
     LOOP AT ms_invoice-payment-t_account INTO DATA(ls_account).
-      IF zabaputil_cl_util_einv_context=>check_is_iban( ls_account-id ) = abap_false.
+      IF zabapdoc_cl_adoc_einv_context=>check_is_iban( ls_account-id ) = abap_false.
         add( rule = `BR-DE-19` term = `BT-84` path = |PAYMENT-T_ACCOUNT[{ sy-tabix }]-ID| warning = abap_true
              text = |The account { ls_account-id } is not a correct IBAN.| ).
       ENDIF.
@@ -500,7 +500,7 @@ CLASS zabaputil_cl_util_einv_rule_de IMPLEMENTATION.
   METHOD br_de_20.
 
     IF     ms_invoice-payment-means_code = `59`
-       AND zabaputil_cl_util_einv_context=>check_is_iban( ms_invoice-payment-mandate-debited_account ) = abap_false.
+       AND zabapdoc_cl_adoc_einv_context=>check_is_iban( ms_invoice-payment-mandate-debited_account ) = abap_false.
       add( rule = `BR-DE-20` term = `BT-91` path = `PAYMENT-MANDATE-DEBITED_ACCOUNT` warning = abap_true
            text = |The debited account { ms_invoice-payment-mandate-debited_account } is not a correct IBAN.| ).
     ENDIF.
@@ -840,7 +840,7 @@ CLASS zabaputil_cl_util_einv_rule_de IMPLEMENTATION.
     TYPES ty_exact TYPE p LENGTH 16 DECIMALS 10.
 
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_base) = COND zabaputil_cl_util_einv=>ty_quantity( WHEN ls_line-price_base_quantity IS INITIAL THEN 1
+      DATA(lv_base) = COND zabapdoc_cl_adoc_einv=>ty_quantity( WHEN ls_line-price_base_quantity IS INITIAL THEN 1
                                                                ELSE ls_line-price_base_quantity ).
       DATA(lv_expected) = CONV ty_exact( ls_line-quantity * ls_line-net_price / lv_base ).
       LOOP AT ls_line-t_allowance_charge INTO DATA(ls_charge).

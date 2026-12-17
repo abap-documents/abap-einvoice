@@ -18,30 +18,30 @@ CLASS ltcl_ubl DEFINITION FINAL
     "! An invoice with every field of the model filled
     CLASS-METHODS full
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     "! The invoice, written in UBL and read, against what was written
     CLASS-METHODS assert_round_trip
       IMPORTING
-        invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     "! An invoice XRechnung accepts: the fields it asks for and one line
     CLASS-METHODS minimal
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     "! The XML of an invoice as text
     CLASS-METHODS xml
       IMPORTING
-        invoice       TYPE zabaputil_cl_util_einv=>ty_s_invoice
-        profile       TYPE string DEFAULT zabaputil_cl_util_einv=>profiles-xrechnung
+        invoice       TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice
+        profile       TYPE string DEFAULT zabapdoc_cl_adoc_einv=>profiles-xrechnung
       RETURNING
         VALUE(result) TYPE string.
 
     "! True when write( ) raises
     CLASS-METHODS raises
       IMPORTING
-        invoice       TYPE zabaputil_cl_util_einv=>ty_s_invoice
+        invoice       TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice
         profile       TYPE string
       RETURNING
         VALUE(result) TYPE abap_bool.
@@ -56,7 +56,7 @@ CLASS ltcl_ubl IMPLEMENTATION.
     result = VALUE #(
       number          = `RE-2027-0001`
       issue_date      = `20270115`
-      type_code       = zabaputil_cl_util_einv=>type_codes-invoice
+      type_code       = zabapdoc_cl_adoc_einv=>type_codes-invoice
       currency        = `EUR`
       due_date        = `20270214`
       buyer_reference = `04011000-12345-34`
@@ -85,8 +85,8 @@ CLASS ltcl_ubl IMPLEMENTATION.
 
   METHOD xml.
 
-    result = zabaputil_cl_util_einv_context=>conv_get_string_by_xstring(
-                 zabaputil_cl_util_einv_ubl=>write( invoice = invoice
+    result = zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring(
+                 zabapdoc_cl_adoc_einv_ubl=>write( invoice = invoice
                                                     profile = profile ) ).
 
   ENDMETHOD.
@@ -94,9 +94,9 @@ CLASS ltcl_ubl IMPLEMENTATION.
   METHOD raises.
 
     TRY.
-        zabaputil_cl_util_einv_ubl=>write( invoice = invoice
+        zabapdoc_cl_adoc_einv_ubl=>write( invoice = invoice
                                            profile = profile ).
-      CATCH zabaputil_cx_util_einv_error.
+      CATCH zabapdoc_cx_adoc_einv_error.
         result = abap_true.
     ENDTRY.
 
@@ -126,7 +126,7 @@ CLASS ltcl_ubl IMPLEMENTATION.
   METHOD write_credit_note.
 
     DATA(ls_invoice) = minimal( ).
-    ls_invoice-type_code = zabaputil_cl_util_einv=>type_codes-credit_note.
+    ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.
     ls_invoice-project_ref = `PRJ-7`.
 
     DATA(lv_xml) = xml( ls_invoice ).
@@ -183,7 +183,7 @@ CLASS ltcl_ubl IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( raises( invoice = minimal( )
                                               profile = `EXTENDED` ) ).
     cl_abap_unit_assert=>assert_false( raises( invoice = minimal( )
-                                               profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+                                               profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
 
   ENDMETHOD.
 
@@ -193,22 +193,22 @@ CLASS ltcl_ubl IMPLEMENTATION.
     ls_invoice-type_code = `326`.
 
     cl_abap_unit_assert=>assert_true( raises( invoice = ls_invoice
-                                              profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+                                              profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
 
   ENDMETHOD.
 
   METHOD tax_point_codes.
 
     cl_abap_unit_assert=>assert_equals( exp = `3`
-                                        act = zabaputil_cl_util_einv_ubl=>tax_point_code_ubl( `5` ) ).
+                                        act = zabapdoc_cl_adoc_einv_ubl=>tax_point_code_ubl( `5` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `35`
-                                        act = zabaputil_cl_util_einv_ubl=>tax_point_code_ubl( `29` ) ).
+                                        act = zabapdoc_cl_adoc_einv_ubl=>tax_point_code_ubl( `29` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `432`
-                                        act = zabaputil_cl_util_einv_ubl=>tax_point_code_ubl( `72` ) ).
+                                        act = zabapdoc_cl_adoc_einv_ubl=>tax_point_code_ubl( `72` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `72`
-                                        act = zabaputil_cl_util_einv_ubl=>tax_point_code_cii( `432` ) ).
+                                        act = zabapdoc_cl_adoc_einv_ubl=>tax_point_code_cii( `432` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `X`
-                                        act = zabaputil_cl_util_einv_ubl=>tax_point_code_cii( `X` ) ).
+                                        act = zabapdoc_cl_adoc_einv_ubl=>tax_point_code_cii( `X` ) ).
 
   ENDMETHOD.
 
@@ -328,18 +328,18 @@ CLASS ltcl_ubl IMPLEMENTATION.
 
   METHOD assert_round_trip.
 
-    DATA(ls_read) = zabaputil_cl_util_einv_ubl=>read( zabaputil_cl_util_einv_ubl=>write(
+    DATA(ls_read) = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_ubl=>write(
                                                           invoice = invoice
-                                                          profile = zabaputil_cl_util_einv=>profiles-en16931 ) ).
+                                                          profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
 
     " what the writer adds or leaves out: BT-24 of the profile; BT-111 is written only
     " when the VAT accounting currency differs from the invoice currency
     DATA(ls_expected) = invoice.
-    ls_expected-specification_id = zabaputil_cl_util_einv_cii=>guideline-en16931.
+    ls_expected-specification_id = zabapdoc_cl_adoc_einv_cii=>guideline-en16931.
     CLEAR ls_expected-totals-vat_total_tax_currency.
     cl_abap_unit_assert=>assert_equals( exp = ls_expected
                                         act = ls_read ).
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_ubl=>skipped( ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_ubl=>skipped( ) ).
 
   ENDMETHOD.
 
@@ -353,7 +353,7 @@ CLASS ltcl_ubl IMPLEMENTATION.
   METHOD round_trip_credit_note.
 
     DATA(ls_invoice) = full( ).
-    ls_invoice-type_code = zabaputil_cl_util_einv=>type_codes-credit_note.
+    ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.
     ls_invoice-t_preceding = VALUE #( ( number = `RE-2026-0099` issue_date = `20261201` )
                                       ( number = `RE-2026-0100` issue_date = `20261202` ) ).
 
@@ -373,8 +373,8 @@ CLASS ltcl_ubl IMPLEMENTATION.
     lv_other = replace( val = lv_other sub = `</Invoice>` with = `</inv:Invoice>` occ = 0 ).
 
     cl_abap_unit_assert=>assert_equals(
-        exp = zabaputil_cl_util_einv_ubl=>read( zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( lv_xml ) )
-        act = zabaputil_cl_util_einv_ubl=>read( zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( lv_other ) ) ).
+        exp = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) )
+        act = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_other ) ) ).
 
   ENDMETHOD.
 
@@ -384,10 +384,10 @@ CLASS ltcl_ubl IMPLEMENTATION.
                             sub  = `<cbc:BuyerReference>`
                             with = `<cbc:LineCountNumeric>1</cbc:LineCountNumeric><cbc:BuyerReference>` ).
 
-    DATA(ls_invoice) = zabaputil_cl_util_einv_ubl=>read( zabaputil_cl_util_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
 
     cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( `/Invoice/LineCountNumeric` ) )
-                                        act = zabaputil_cl_util_einv_ubl=>skipped( ) ).
+                                        act = zabapdoc_cl_adoc_einv_ubl=>skipped( ) ).
     cl_abap_unit_assert=>assert_equals( exp = `04011000-12345-34`
                                         act = ls_invoice-buyer_reference ).
 
@@ -396,10 +396,10 @@ CLASS ltcl_ubl IMPLEMENTATION.
   METHOD read_wrong_root.
 
     TRY.
-        zabaputil_cl_util_einv_ubl=>read( zabaputil_cl_util_einv_context=>conv_get_xstring_by_string(
+        zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string(
                                               `<Order><ID>1</ID></Order>` ) ).
         cl_abap_unit_assert=>fail( `a root other than Invoice or CreditNote raises` ).
-      CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+      CATCH zabapdoc_cx_adoc_einv_error ##NO_HANDLER.
     ENDTRY.
 
   ENDMETHOD.

@@ -8,7 +8,7 @@ CLASS ltcl_rule DEFINITION FINAL
     "! An invoice that breaks none of the rules: one line at 19 %, a credit transfer
     CLASS-METHODS valid
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
   PRIVATE SECTION.
     METHODS valid_breaks_none  FOR TESTING.
@@ -38,14 +38,14 @@ CLASS ltcl_rule DEFINITION FINAL
     CLASS-METHODS of_category
       IMPORTING
         category      TYPE string
-        rate          TYPE zabaputil_cl_util_einv=>ty_percent
+        rate          TYPE zabapdoc_cl_adoc_einv=>ty_percent
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     "! The invoice breaks the rule - and that rule is reported
     CLASS-METHODS assert_breaks
       IMPORTING
-        invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice
+        invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice
         rule    TYPE string.
 
 ENDCLASS.
@@ -89,7 +89,7 @@ CLASS ltcl_rule IMPLEMENTATION.
 
   METHOD assert_breaks.
 
-    DATA(lt_finding) = zabaputil_cl_util_einv_rule=>check( invoice ).
+    DATA(lt_finding) = zabapdoc_cl_adoc_einv_rule=>check( invoice ).
     cl_abap_unit_assert=>assert_true( act = xsdbool( line_exists( lt_finding[ rule = rule ] ) )
                                       msg = |{ rule } is not reported| ).
 
@@ -97,7 +97,7 @@ CLASS ltcl_rule IMPLEMENTATION.
 
   METHOD valid_breaks_none.
 
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule=>check( valid( ) ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_rule=>check( valid( ) ) ).
 
   ENDMETHOD.
 
@@ -305,7 +305,7 @@ CLASS ltcl_rule IMPLEMENTATION.
     assert_breaks( invoice = ls_invoice rule = `BR-CO-09` ).
     " Greece is EL, not GR
     ls_invoice-buyer-vat_id = `EL123456789`.
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule=>check( ls_invoice ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ) ).
 
     ls_invoice = valid( ).
     CLEAR ls_invoice-t_vat.
@@ -372,14 +372,14 @@ CLASS ltcl_rule IMPLEMENTATION.
     ls_invoice-t_line[ 1 ]-net_price = `0.125`.
     ls_invoice-t_allowance_charge = VALUE #( ( charge = abap_false base_amount = `1.50` percent = 10
                                                vat_category = `S` vat_rate = 19 reason = `Discount` ) ).
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule=>check(
-                                             zabaputil_cl_util_einv=>calculate( ls_invoice ) ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_rule=>check(
+                                             zabapdoc_cl_adoc_einv=>calculate( ls_invoice ) ) ).
 
   ENDMETHOD.
 
   METHOD code_lists.
 
-    DATA ls_invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice.
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
     ls_invoice = valid( ).
     ls_invoice-type_code = `999`.
@@ -474,7 +474,7 @@ CLASS ltcl_rule IMPLEMENTATION.
     ls_invoice-t_line[ 1 ]-unit = `H87`.
     ls_invoice-seller-t_id = VALUE #( ( id = `4000001123452` scheme = `0088` ) ).
     ls_invoice-t_note = VALUE #( ( subject_code = `AAI` text = `Note` ) ).
-    cl_abap_unit_assert=>assert_initial( zabaputil_cl_util_einv_rule=>check( ls_invoice ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ) ).
 
   ENDMETHOD.
 
@@ -483,7 +483,7 @@ CLASS ltcl_rule IMPLEMENTATION.
     result = valid( ).
     result-t_line[ 1 ]-vat_category = category.
     result-t_line[ 1 ]-vat_rate = rate.
-    result = zabaputil_cl_util_einv=>calculate( result ).
+    result = zabapdoc_cl_adoc_einv=>calculate( result ).
     IF category = `E` OR category = `AE` OR category = `K` OR category = `G` OR category = `O`.
       result-t_vat[ 1 ]-exemption_reason = `Exempt`.
     ENDIF.
@@ -503,7 +503,7 @@ CLASS ltcl_rule IMPLEMENTATION.
   METHOD vat_s.
 
     DATA(ls_valid) = of_category( category = `S` rate = 19 ).
-    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+    cl_abap_unit_assert=>assert_initial( act = zabapdoc_cl_adoc_einv_rule=>check( ls_valid )
                                          msg = `S` ).
     DATA(ls_invoice) = ls_valid.
 
@@ -543,7 +543,7 @@ CLASS ltcl_rule IMPLEMENTATION.
   METHOD vat_z.
 
     DATA(ls_valid) = of_category( category = `Z` rate = 0 ).
-    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+    cl_abap_unit_assert=>assert_initial( act = zabapdoc_cl_adoc_einv_rule=>check( ls_valid )
                                          msg = `Z` ).
     DATA(ls_invoice) = ls_valid.
 
@@ -583,7 +583,7 @@ CLASS ltcl_rule IMPLEMENTATION.
   METHOD vat_e.
 
     DATA(ls_valid) = of_category( category = `E` rate = 0 ).
-    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+    cl_abap_unit_assert=>assert_initial( act = zabapdoc_cl_adoc_einv_rule=>check( ls_valid )
                                          msg = `E` ).
     DATA(ls_invoice) = ls_valid.
 
@@ -623,7 +623,7 @@ CLASS ltcl_rule IMPLEMENTATION.
   METHOD vat_ae.
 
     DATA(ls_valid) = of_category( category = `AE` rate = 0 ).
-    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+    cl_abap_unit_assert=>assert_initial( act = zabapdoc_cl_adoc_einv_rule=>check( ls_valid )
                                          msg = `AE` ).
     DATA(ls_invoice) = ls_valid.
 
@@ -663,7 +663,7 @@ CLASS ltcl_rule IMPLEMENTATION.
   METHOD vat_ic.
 
     DATA(ls_valid) = of_category( category = `K` rate = 0 ).
-    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+    cl_abap_unit_assert=>assert_initial( act = zabapdoc_cl_adoc_einv_rule=>check( ls_valid )
                                          msg = `K` ).
     DATA(ls_invoice) = ls_valid.
 
@@ -711,7 +711,7 @@ CLASS ltcl_rule IMPLEMENTATION.
   METHOD vat_g.
 
     DATA(ls_valid) = of_category( category = `G` rate = 0 ).
-    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+    cl_abap_unit_assert=>assert_initial( act = zabapdoc_cl_adoc_einv_rule=>check( ls_valid )
                                          msg = `G` ).
     DATA(ls_invoice) = ls_valid.
 
@@ -751,7 +751,7 @@ CLASS ltcl_rule IMPLEMENTATION.
   METHOD vat_o.
 
     DATA(ls_valid) = of_category( category = `O` rate = 0 ).
-    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+    cl_abap_unit_assert=>assert_initial( act = zabapdoc_cl_adoc_einv_rule=>check( ls_valid )
                                          msg = `O` ).
     DATA(ls_invoice) = ls_valid.
 
@@ -806,7 +806,7 @@ CLASS ltcl_rule IMPLEMENTATION.
   METHOD vat_af.
 
     DATA(ls_valid) = of_category( category = `L` rate = 7 ).
-    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+    cl_abap_unit_assert=>assert_initial( act = zabapdoc_cl_adoc_einv_rule=>check( ls_valid )
                                          msg = `L` ).
     DATA(ls_invoice) = ls_valid.
 
@@ -846,7 +846,7 @@ CLASS ltcl_rule IMPLEMENTATION.
   METHOD vat_ag.
 
     DATA(ls_valid) = of_category( category = `M` rate = 7 ).
-    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+    cl_abap_unit_assert=>assert_initial( act = zabapdoc_cl_adoc_einv_rule=>check( ls_valid )
                                          msg = `M` ).
     DATA(ls_invoice) = ls_valid.
 
@@ -889,7 +889,7 @@ CLASS ltcl_rule IMPLEMENTATION.
     ls_valid-seller-address-country = `IT`.
     ls_valid-buyer-address-country = `IT`.
     ls_valid-seller-vat_id = `IT12345678901`.
-    cl_abap_unit_assert=>assert_initial( act = zabaputil_cl_util_einv_rule=>check( ls_valid )
+    cl_abap_unit_assert=>assert_initial( act = zabapdoc_cl_adoc_einv_rule=>check( ls_valid )
                                          msg = `B` ).
 
     DATA(ls_invoice) = ls_valid.
@@ -911,28 +911,28 @@ CLASS ltcl_rule IMPLEMENTATION.
     ls_invoice-totals-vat_total = `228.01`.
     ls_invoice-totals-gross_total = `1428.01`.
     ls_invoice-totals-due = `1428.01`.
-    DATA(lt_finding) = zabaputil_cl_util_einv_rule=>check( ls_invoice ).
-    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv=>severity-warning
+    DATA(lt_finding) = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv=>severity-warning
                                         act = lt_finding[ rule = `BR-CO-17` ]-severity ).
-    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv=>severity-warning
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv=>severity-warning
                                         act = lt_finding[ rule = `BR-S-09` ]-severity ).
 
     ls_invoice-t_vat[ 1 ]-tax_amount = `229.00`.
-    lt_finding = zabaputil_cl_util_einv_rule=>check( ls_invoice ).
-    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv=>severity-error
+    lt_finding = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv=>severity-error
                                         act = lt_finding[ rule = `BR-CO-17` ]-severity ).
 
     " BR-CO-25 is a warning
     ls_invoice = valid( ).
     CLEAR: ls_invoice-due_date, ls_invoice-payment-terms.
-    lt_finding = zabaputil_cl_util_einv_rule=>check( ls_invoice ).
-    cl_abap_unit_assert=>assert_equals( exp = zabaputil_cl_util_einv=>severity-warning
+    lt_finding = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv=>severity-warning
                                         act = lt_finding[ rule = `BR-CO-25` ]-severity ).
 
     " a remittance information alone is no payment instruction (BR-49)
     ls_invoice = valid( ).
     ls_invoice-payment = VALUE #( remittance = `RE-2027-0001` terms = `30 days net` ).
-    lt_finding = zabaputil_cl_util_einv_rule=>check( ls_invoice ).
+    lt_finding = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
     cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_finding[ rule = `BR-49` ] ) ) ).
 
   ENDMETHOD.

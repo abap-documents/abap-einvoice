@@ -13,7 +13,7 @@
  *   node .github/scripts/einvoice-measure.mjs compare <folder> <reports> [differences.json]
  *     reads the reports of the KoSIT validator (configuration of XRechnung)
  *     for the files of <folder>, validates every file with the transpiled
- *     classes (npm run auto_transpile first) - zabaputil_cl_util_einv=>validate( )
+ *     classes (npm run auto_transpile first) - zabapdoc_cl_adoc_einv=>validate( )
  *     in the profile the validator chose: XRECHNUNG for its XRechnung
  *     scenarios, EN 16931 for its EN 16931 scenarios - and compares:
  *       - the verdict: valid (no error) or not; the validator's acceptance
@@ -65,8 +65,8 @@ const [folder, reports, differencesFile] = args.map((a) => path.resolve(a));
 const output = path.join(ROOT, 'node', 'output');
 const init = await import(pathToFileURL(path.join(output, 'init.mjs')).href);
 await init.initializeABAP();
-const { zabaputil_cl_util_einv: einv } = await import(
-  pathToFileURL(path.join(output, 'project', 'zabaputil_cl_util_einv.clas.mjs')).href);
+const { zabapdoc_cl_adoc_einv: einv } = await import(
+  pathToFileURL(path.join(output, 'project', 'zabapdoc_cl_adoc_einv.clas.mjs')).href);
 
 const str = (value) => {
   const s = new abap.types.String();

@@ -6,7 +6,7 @@
 "! Rules on the presence of an amount, a quantity, a price or a rate, and on the
 "! decimals of an amount, hold by the types of the model - a number of the model is
 "! never missing and an amount has 2 decimals. AGENTS.md lists them.
-CLASS zabaputil_cl_util_einv_rule DEFINITION
+CLASS zabapdoc_cl_adoc_einv_rule DEFINITION
   PUBLIC
   FINAL
   CREATE PRIVATE.
@@ -18,16 +18,16 @@ CLASS zabaputil_cl_util_einv_rule DEFINITION
     "! @parameter result  | one finding per rule and place that is broken; empty when none is
     CLASS-METHODS check
       IMPORTING
-        invoice       TYPE zabaputil_cl_util_einv=>ty_s_invoice
+        invoice       TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice
       RETURNING
-        VALUE(result) TYPE zabaputil_cl_util_einv=>ty_t_finding.
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_t_finding.
 
   PROTECTED SECTION.
 
   PRIVATE SECTION.
 
-    DATA ms_invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice.
-    DATA mt_finding TYPE zabaputil_cl_util_einv=>ty_t_finding.
+    DATA ms_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    DATA mt_finding TYPE zabapdoc_cl_adoc_einv=>ty_t_finding.
 
     "! A finding of the severity error, a warning when warning = abap_true
     METHODS add
@@ -45,7 +45,7 @@ CLASS zabaputil_cl_util_einv_rule DEFINITION
       IMPORTING
         rule TYPE string
         path TYPE string
-        vat  TYPE zabaputil_cl_util_einv=>ty_s_vat.
+        vat  TYPE zabapdoc_cl_adoc_einv=>ty_s_vat.
 
     "! The path of a line: T_LINE[n]
     CLASS-METHODS line_path
@@ -582,18 +582,18 @@ CLASS zabaputil_cl_util_einv_rule DEFINITION
         rule     TYPE string
         term     TYPE string
         path     TYPE string
-        expected TYPE zabaputil_cl_util_einv=>ty_amount
-        actual   TYPE zabaputil_cl_util_einv=>ty_amount
+        expected TYPE zabapdoc_cl_adoc_einv=>ty_amount
+        actual   TYPE zabapdoc_cl_adoc_einv=>ty_amount
         what     TYPE string.
 
 ENDCLASS.
 
 
-CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
+CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD check.
 
-    DATA(lo_rule) = NEW zabaputil_cl_util_einv_rule( ).
+    DATA(lo_rule) = NEW zabapdoc_cl_adoc_einv_rule( ).
     lo_rule->ms_invoice = invoice.
 
     lo_rule->br_01( ).
@@ -786,8 +786,8 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
   METHOD add.
 
     INSERT VALUE #( rule     = rule
-                    severity = COND #( WHEN warning = abap_true THEN zabaputil_cl_util_einv=>severity-warning
-                                       ELSE zabaputil_cl_util_einv=>severity-error )
+                    severity = COND #( WHEN warning = abap_true THEN zabapdoc_cl_adoc_einv=>severity-warning
+                                       ELSE zabapdoc_cl_adoc_einv=>severity-error )
                     term     = term
                     path     = path
                     text     = text ) INTO TABLE mt_finding.
@@ -1231,7 +1231,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
     ENDIF.
     DATA(lv_prefix) = substring( val = vat_id len = 2 ).
     result = xsdbool( lv_prefix = `EL`
-                      OR zabaputil_cl_util_einv_code=>exists( list = zabaputil_cl_util_einv_code=>list-country
+                      OR zabapdoc_cl_adoc_einv_code=>exists( list = zabapdoc_cl_adoc_einv_code=>list-country
                                                               code = lv_prefix ) = abap_true ).
 
   ENDMETHOD.
@@ -1274,7 +1274,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
   METHOD br_co_10.
 
     sum_differs( rule = `BR-CO-10` term = `BT-106` path = `TOTALS-LINE_TOTAL`
-                 expected = REDUCE #( INIT sum = CONV zabaputil_cl_util_einv=>ty_amount( 0 )
+                 expected = REDUCE #( INIT sum = CONV zabapdoc_cl_adoc_einv=>ty_amount( 0 )
                                       FOR line IN ms_invoice-t_line NEXT sum = sum + line-net_amount )
                  actual   = ms_invoice-totals-line_total
                  what     = `The sum of the line net amounts` ).
@@ -1284,7 +1284,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
   METHOD br_co_11.
 
     sum_differs( rule = `BR-CO-11` term = `BT-107` path = `TOTALS-ALLOWANCE_TOTAL`
-                 expected = REDUCE #( INIT sum = CONV zabaputil_cl_util_einv=>ty_amount( 0 )
+                 expected = REDUCE #( INIT sum = CONV zabapdoc_cl_adoc_einv=>ty_amount( 0 )
                                       FOR charge IN ms_invoice-t_allowance_charge WHERE ( charge = abap_false )
                                       NEXT sum = sum + charge-amount )
                  actual   = ms_invoice-totals-allowance_total
@@ -1295,7 +1295,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
   METHOD br_co_12.
 
     sum_differs( rule = `BR-CO-12` term = `BT-108` path = `TOTALS-CHARGE_TOTAL`
-                 expected = REDUCE #( INIT sum = CONV zabaputil_cl_util_einv=>ty_amount( 0 )
+                 expected = REDUCE #( INIT sum = CONV zabapdoc_cl_adoc_einv=>ty_amount( 0 )
                                       FOR charge IN ms_invoice-t_allowance_charge WHERE ( charge = abap_true )
                                       NEXT sum = sum + charge-amount )
                  actual   = ms_invoice-totals-charge_total
@@ -1316,7 +1316,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
   METHOD br_co_14.
 
     sum_differs( rule = `BR-CO-14` term = `BT-110` path = `TOTALS-VAT_TOTAL`
-                 expected = REDUCE #( INIT sum = CONV zabaputil_cl_util_einv=>ty_amount( 0 )
+                 expected = REDUCE #( INIT sum = CONV zabapdoc_cl_adoc_einv=>ty_amount( 0 )
                                       FOR vat IN ms_invoice-t_vat NEXT sum = sum + vat-tax_amount )
                  actual   = ms_invoice-totals-vat_total
                  what     = `The VAT total` ).
@@ -1356,7 +1356,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
     TYPES ty_exact TYPE p LENGTH 16 DECIMALS 10.
 
     DATA(lv_exact) = CONV ty_exact( vat-taxable_amount * vat-rate / 100 ).
-    DATA(lv_rounded) = CONV zabaputil_cl_util_einv=>ty_amount( lv_exact ).
+    DATA(lv_rounded) = CONV zabapdoc_cl_adoc_einv=>ty_amount( lv_exact ).
     IF abs( vat-tax_amount - lv_rounded ) >= 1.
       add( rule = rule term = `BT-117` path = path
            text = |The tax amount of the VAT category { vat-category } at { vat-rate } % is { vat-tax_amount }, | &&
@@ -1445,7 +1445,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
 
   METHOD code.
 
-    IF code IS NOT INITIAL AND zabaputil_cl_util_einv_code=>exists( list = list code = code ) = abap_false.
+    IF code IS NOT INITIAL AND zabapdoc_cl_adoc_einv_code=>exists( list = list code = code ) = abap_false.
       add( rule = rule term = term path = path text = |The code { code } is not one of the list it is taken from.| ).
     ENDIF.
 
@@ -1453,35 +1453,35 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_01.
 
-    code( list = zabaputil_cl_util_einv_code=>list-document_type code = ms_invoice-type_code rule = `BR-CL-01` term = `BT-3` path = `TYPE_CODE` ).
+    code( list = zabapdoc_cl_adoc_einv_code=>list-document_type code = ms_invoice-type_code rule = `BR-CL-01` term = `BT-3` path = `TYPE_CODE` ).
 
   ENDMETHOD.
 
   METHOD br_cl_04.
 
-    code( list = zabaputil_cl_util_einv_code=>list-currency code = ms_invoice-currency rule = `BR-CL-04` term = `BT-5` path = `CURRENCY` ).
+    code( list = zabapdoc_cl_adoc_einv_code=>list-currency code = ms_invoice-currency rule = `BR-CL-04` term = `BT-5` path = `CURRENCY` ).
 
   ENDMETHOD.
 
   METHOD br_cl_05.
 
-    code( list = zabaputil_cl_util_einv_code=>list-currency code = ms_invoice-tax_currency rule = `BR-CL-05` term = `BT-6` path = `TAX_CURRENCY` ).
+    code( list = zabapdoc_cl_adoc_einv_code=>list-currency code = ms_invoice-tax_currency rule = `BR-CL-05` term = `BT-6` path = `TAX_CURRENCY` ).
 
   ENDMETHOD.
 
   METHOD br_cl_06.
 
-    code( list = zabaputil_cl_util_einv_code=>list-tax_point_code code = ms_invoice-tax_point_code
+    code( list = zabapdoc_cl_adoc_einv_code=>list-tax_point_code code = ms_invoice-tax_point_code
           rule = `BR-CL-06` term = `BT-8` path = `TAX_POINT_CODE` ).
 
   ENDMETHOD.
 
   METHOD br_cl_07.
 
-    code( list = zabaputil_cl_util_einv_code=>list-object_scheme code = ms_invoice-object_id-scheme
+    code( list = zabapdoc_cl_adoc_einv_code=>list-object_scheme code = ms_invoice-object_id-scheme
           rule = `BR-CL-07` term = `BT-18-1` path = `OBJECT_ID-SCHEME` ).
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      code( list = zabaputil_cl_util_einv_code=>list-object_scheme code = ls_line-object_id-scheme
+      code( list = zabapdoc_cl_adoc_einv_code=>list-object_scheme code = ls_line-object_id-scheme
             rule = `BR-CL-07` term = `BT-128-1` path = |{ line_path( sy-tabix ) }-OBJECT_ID-SCHEME| ).
     ENDLOOP.
 
@@ -1490,7 +1490,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
   METHOD br_cl_08.
 
     LOOP AT ms_invoice-t_note INTO DATA(ls_note).
-      code( list = zabaputil_cl_util_einv_code=>list-note_subject code = ls_note-subject_code
+      code( list = zabapdoc_cl_adoc_einv_code=>list-note_subject code = ls_note-subject_code
             rule = `BR-CL-08` term = `BT-21` path = |T_NOTE[{ sy-tabix }]-SUBJECT_CODE| ).
     ENDLOOP.
 
@@ -1502,12 +1502,12 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
     DATA(lt_term) = VALUE string_table( ( `BT-29-1` ) ( `BT-46-1` ) ( `BT-60-1` ) ).
     LOOP AT lt_party INTO DATA(lv_party).
       DATA(lv_index) = sy-tabix.
-      DATA(lt_id) = SWITCH zabaputil_cl_util_einv=>ty_t_id( lv_index
+      DATA(lt_id) = SWITCH zabapdoc_cl_adoc_einv=>ty_t_id( lv_index
                       WHEN 1 THEN ms_invoice-seller-t_id
                       WHEN 2 THEN ms_invoice-buyer-t_id
                       ELSE ms_invoice-payee-t_id ).
       LOOP AT lt_id INTO DATA(ls_id).
-        code( list = zabaputil_cl_util_einv_code=>list-identifier_scheme code = ls_id-scheme
+        code( list = zabapdoc_cl_adoc_einv_code=>list-identifier_scheme code = ls_id-scheme
               rule = `BR-CL-10` term = lt_term[ lv_index ] path = |{ lv_party }-T_ID[{ sy-tabix }]-SCHEME| ).
       ENDLOOP.
     ENDLOOP.
@@ -1516,11 +1516,11 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_11.
 
-    code( list = zabaputil_cl_util_einv_code=>list-identifier_scheme code = ms_invoice-seller-legal_id-scheme
+    code( list = zabapdoc_cl_adoc_einv_code=>list-identifier_scheme code = ms_invoice-seller-legal_id-scheme
           rule = `BR-CL-11` term = `BT-30-1` path = `SELLER-LEGAL_ID-SCHEME` ).
-    code( list = zabaputil_cl_util_einv_code=>list-identifier_scheme code = ms_invoice-buyer-legal_id-scheme
+    code( list = zabapdoc_cl_adoc_einv_code=>list-identifier_scheme code = ms_invoice-buyer-legal_id-scheme
           rule = `BR-CL-11` term = `BT-47-1` path = `BUYER-LEGAL_ID-SCHEME` ).
-    code( list = zabaputil_cl_util_einv_code=>list-identifier_scheme code = ms_invoice-payee-legal_id-scheme
+    code( list = zabapdoc_cl_adoc_einv_code=>list-identifier_scheme code = ms_invoice-payee-legal_id-scheme
           rule = `BR-CL-11` term = `BT-61-1` path = `PAYEE-LEGAL_ID-SCHEME` ).
 
   ENDMETHOD.
@@ -1530,7 +1530,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
       DATA(lv_line) = sy-tabix.
       LOOP AT ls_line-t_classification INTO DATA(ls_class).
-        code( list = zabaputil_cl_util_einv_code=>list-classification code = ls_class-scheme rule = `BR-CL-13` term = `BT-158-1`
+        code( list = zabapdoc_cl_adoc_einv_code=>list-classification code = ls_class-scheme rule = `BR-CL-13` term = `BT-158-1`
               path = |{ line_path( lv_line ) }-T_CLASSIFICATION[{ sy-tabix }]-SCHEME| ).
       ENDLOOP.
     ENDLOOP.
@@ -1539,13 +1539,13 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_14.
 
-    code( list = zabaputil_cl_util_einv_code=>list-country code = ms_invoice-seller-address-country
+    code( list = zabapdoc_cl_adoc_einv_code=>list-country code = ms_invoice-seller-address-country
           rule = `BR-CL-14` term = `BT-40` path = `SELLER-ADDRESS-COUNTRY` ).
-    code( list = zabaputil_cl_util_einv_code=>list-country code = ms_invoice-buyer-address-country
+    code( list = zabapdoc_cl_adoc_einv_code=>list-country code = ms_invoice-buyer-address-country
           rule = `BR-CL-14` term = `BT-55` path = `BUYER-ADDRESS-COUNTRY` ).
-    code( list = zabaputil_cl_util_einv_code=>list-country code = ms_invoice-tax_representative-address-country
+    code( list = zabapdoc_cl_adoc_einv_code=>list-country code = ms_invoice-tax_representative-address-country
           rule = `BR-CL-14` term = `BT-69` path = `TAX_REPRESENTATIVE-ADDRESS-COUNTRY` ).
-    code( list = zabaputil_cl_util_einv_code=>list-country code = ms_invoice-delivery-address-country
+    code( list = zabapdoc_cl_adoc_einv_code=>list-country code = ms_invoice-delivery-address-country
           rule = `BR-CL-14` term = `BT-80` path = `DELIVERY-ADDRESS-COUNTRY` ).
 
   ENDMETHOD.
@@ -1553,7 +1553,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
   METHOD br_cl_15.
 
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      code( list = zabaputil_cl_util_einv_code=>list-country code = ls_line-origin_country
+      code( list = zabapdoc_cl_adoc_einv_code=>list-country code = ls_line-origin_country
             rule = `BR-CL-15` term = `BT-159` path = |{ line_path( sy-tabix ) }-ORIGIN_COUNTRY| ).
     ENDLOOP.
 
@@ -1561,7 +1561,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_16.
 
-    code( list = zabaputil_cl_util_einv_code=>list-payment_means code = ms_invoice-payment-means_code
+    code( list = zabapdoc_cl_adoc_einv_code=>list-payment_means code = ms_invoice-payment-means_code
           rule = `BR-CL-16` term = `BT-81` path = `PAYMENT-MEANS_CODE` ).
 
   ENDMETHOD.
@@ -1569,7 +1569,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
   METHOD br_cl_17.
 
     LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge).
-      code( list = zabaputil_cl_util_einv_code=>list-vat_category code = ls_charge-vat_category rule = `BR-CL-17`
+      code( list = zabapdoc_cl_adoc_einv_code=>list-vat_category code = ls_charge-vat_category rule = `BR-CL-17`
             term = COND #( WHEN ls_charge-charge = abap_true THEN `BT-102` ELSE `BT-95` )
             path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-VAT_CATEGORY| ).
     ENDLOOP.
@@ -1579,11 +1579,11 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
   METHOD br_cl_18.
 
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      code( list = zabaputil_cl_util_einv_code=>list-vat_category code = ls_line-vat_category
+      code( list = zabapdoc_cl_adoc_einv_code=>list-vat_category code = ls_line-vat_category
             rule = `BR-CL-18` term = `BT-151` path = |{ line_path( sy-tabix ) }-VAT_CATEGORY| ).
     ENDLOOP.
     LOOP AT ms_invoice-t_vat INTO DATA(ls_vat).
-      code( list = zabaputil_cl_util_einv_code=>list-vat_category code = ls_vat-category
+      code( list = zabapdoc_cl_adoc_einv_code=>list-vat_category code = ls_vat-category
             rule = `BR-CL-18` term = `BT-118` path = |T_VAT[{ sy-tabix }]-CATEGORY| ).
     ENDLOOP.
 
@@ -1592,13 +1592,13 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
   METHOD br_cl_19.
 
     LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge) WHERE charge = abap_false.
-      code( list = zabaputil_cl_util_einv_code=>list-allowance_reason code = ls_charge-reason_code
+      code( list = zabapdoc_cl_adoc_einv_code=>list-allowance_reason code = ls_charge-reason_code
             rule = `BR-CL-19` term = `BT-98` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON_CODE| ).
     ENDLOOP.
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
       DATA(lv_line) = sy-tabix.
       LOOP AT ls_line-t_allowance_charge INTO DATA(ls_line_charge) WHERE charge = abap_false.
-        code( list = zabaputil_cl_util_einv_code=>list-allowance_reason code = ls_line_charge-reason_code rule = `BR-CL-19` term = `BT-140`
+        code( list = zabapdoc_cl_adoc_einv_code=>list-allowance_reason code = ls_line_charge-reason_code rule = `BR-CL-19` term = `BT-140`
               path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON_CODE| ).
       ENDLOOP.
     ENDLOOP.
@@ -1608,13 +1608,13 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
   METHOD br_cl_20.
 
     LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge) WHERE charge = abap_true.
-      code( list = zabaputil_cl_util_einv_code=>list-charge_reason code = ls_charge-reason_code
+      code( list = zabapdoc_cl_adoc_einv_code=>list-charge_reason code = ls_charge-reason_code
             rule = `BR-CL-20` term = `BT-105` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON_CODE| ).
     ENDLOOP.
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
       DATA(lv_line) = sy-tabix.
       LOOP AT ls_line-t_allowance_charge INTO DATA(ls_line_charge) WHERE charge = abap_true.
-        code( list = zabaputil_cl_util_einv_code=>list-charge_reason code = ls_line_charge-reason_code rule = `BR-CL-20` term = `BT-145`
+        code( list = zabapdoc_cl_adoc_einv_code=>list-charge_reason code = ls_line_charge-reason_code rule = `BR-CL-20` term = `BT-145`
               path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON_CODE| ).
       ENDLOOP.
     ENDLOOP.
@@ -1624,7 +1624,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
   METHOD br_cl_21.
 
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      code( list = zabaputil_cl_util_einv_code=>list-identifier_scheme code = ls_line-standard_id-scheme
+      code( list = zabapdoc_cl_adoc_einv_code=>list-identifier_scheme code = ls_line-standard_id-scheme
             rule = `BR-CL-21` term = `BT-157-1` path = |{ line_path( sy-tabix ) }-STANDARD_ID-SCHEME| ).
     ENDLOOP.
 
@@ -1633,7 +1633,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
   METHOD br_cl_22.
 
     LOOP AT ms_invoice-t_vat INTO DATA(ls_vat).
-      code( list = zabaputil_cl_util_einv_code=>list-exemption_reason code = ls_vat-exemption_code
+      code( list = zabapdoc_cl_adoc_einv_code=>list-exemption_reason code = ls_vat-exemption_code
             rule = `BR-CL-22` term = `BT-121` path = |T_VAT[{ sy-tabix }]-EXEMPTION_CODE| ).
     ENDLOOP.
 
@@ -1643,9 +1643,9 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
 
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
       DATA(lv_line) = sy-tabix.
-      code( list = zabaputil_cl_util_einv_code=>list-unit code = ls_line-unit
+      code( list = zabapdoc_cl_adoc_einv_code=>list-unit code = ls_line-unit
             rule = `BR-CL-23` term = `BT-130` path = |{ line_path( lv_line ) }-UNIT| ).
-      code( list = zabaputil_cl_util_einv_code=>list-unit code = ls_line-price_base_unit
+      code( list = zabapdoc_cl_adoc_einv_code=>list-unit code = ls_line-price_base_unit
             rule = `BR-CL-23` term = `BT-150` path = |{ line_path( lv_line ) }-PRICE_BASE_UNIT| ).
     ENDLOOP.
 
@@ -1654,7 +1654,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
   METHOD br_cl_24.
 
     LOOP AT ms_invoice-t_attachment INTO DATA(ls_attachment).
-      code( list = zabaputil_cl_util_einv_code=>list-mime_code code = ls_attachment-mime_code
+      code( list = zabapdoc_cl_adoc_einv_code=>list-mime_code code = ls_attachment-mime_code
             rule = `BR-CL-24` term = `BT-125-1` path = |T_ATTACHMENT[{ sy-tabix }]-MIME_CODE| ).
     ENDLOOP.
 
@@ -1662,16 +1662,16 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_25.
 
-    code( list = zabaputil_cl_util_einv_code=>list-electronic_address_scheme code = ms_invoice-seller-electronic_address-scheme
+    code( list = zabapdoc_cl_adoc_einv_code=>list-electronic_address_scheme code = ms_invoice-seller-electronic_address-scheme
           rule = `BR-CL-25` term = `BT-34-1` path = `SELLER-ELECTRONIC_ADDRESS-SCHEME` ).
-    code( list = zabaputil_cl_util_einv_code=>list-electronic_address_scheme code = ms_invoice-buyer-electronic_address-scheme
+    code( list = zabapdoc_cl_adoc_einv_code=>list-electronic_address_scheme code = ms_invoice-buyer-electronic_address-scheme
           rule = `BR-CL-25` term = `BT-49-1` path = `BUYER-ELECTRONIC_ADDRESS-SCHEME` ).
 
   ENDMETHOD.
 
   METHOD br_cl_26.
 
-    code( list = zabaputil_cl_util_einv_code=>list-identifier_scheme code = ms_invoice-delivery-location_id-scheme
+    code( list = zabapdoc_cl_adoc_einv_code=>list-identifier_scheme code = ms_invoice-delivery-location_id-scheme
           rule = `BR-CL-26` term = `BT-71-1` path = `DELIVERY-LOCATION_ID-SCHEME` ).
 
   ENDMETHOD.
@@ -1727,7 +1727,7 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
     TYPES:
       BEGIN OF ty_s_item,
         path TYPE string,
-        rate TYPE zabaputil_cl_util_einv=>ty_percent,
+        rate TYPE zabapdoc_cl_adoc_einv=>ty_percent,
       END OF ty_s_item.
     DATA lt_item TYPE STANDARD TABLE OF ty_s_item WITH EMPTY KEY.
 
@@ -1760,8 +1760,8 @@ CLASS zabaputil_cl_util_einv_rule IMPLEMENTATION.
 
     LOOP AT ms_invoice-t_vat INTO DATA(ls_vat) WHERE category = category.
       DATA(lv_row) = sy-tabix.
-      DATA(lv_expected) = REDUCE zabaputil_cl_util_einv=>ty_amount(
-                            INIT sum = CONV zabaputil_cl_util_einv=>ty_amount( 0 )
+      DATA(lv_expected) = REDUCE zabapdoc_cl_adoc_einv=>ty_amount(
+                            INIT sum = CONV zabapdoc_cl_adoc_einv=>ty_amount( 0 )
                             FOR line IN ms_invoice-t_line WHERE ( vat_category = category AND vat_rate = ls_vat-rate )
                             NEXT sum = sum + line-net_amount ).
       LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge)

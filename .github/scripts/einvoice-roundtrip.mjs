@@ -39,8 +39,8 @@ if (!fs.existsSync(instances)) {
 
 const init = await import(pathToFileURL(path.join(output, 'init.mjs')).href);
 await init.initializeABAP();
-const { zabaputil_cl_util_einv_cii: cii } = await import(
-  pathToFileURL(path.join(output, 'project', 'zabaputil_cl_util_einv_cii.clas.mjs')).href);
+const { zabapdoc_cl_adoc_einv_cii: cii } = await import(
+  pathToFileURL(path.join(output, 'project', 'zabapdoc_cl_adoc_einv_cii.clas.mjs')).href);
 
 // the valid CII instances
 function files(dir) {

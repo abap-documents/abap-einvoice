@@ -23,7 +23,7 @@ All of them carry the same invoice - the data model of EN 16931 - in a different
 | **Factur-X** | The French name of the same format as ZUGFeRD from version 2 on |
 
 What the classes write, read and validate - the profile is a constant of
-`zabaputil_cl_util_einv=>profiles`:
+`zabapdoc_cl_adoc_einv=>profiles`:
 
 | Profile | Specification identifier (BT-24) | CII | UBL | Validated with |
 | --- | --- | --- | --- | --- |
@@ -40,29 +40,29 @@ Document types: invoice (380) and credit note (381). CII is UN/CEFACT CII D16B, 
 
 With abapGit: this repository alone, no other package. `main` runs on ABAP Cloud and on Standard
 ABAP from 7.50 on; the branch `702` is the same code downported to 7.02. What is system-specific
-goes through `zabaputil_cl_util_einv_context`, a copy of the context class of
+goes through `zabapdoc_cl_adoc_einv_context`, a copy of the context class of
 [abap-util/technical-api](https://github.com/abap-util/technical-api).
 
 | Class | What it is |
 | --- | --- |
-| `zabaputil_cl_util_einv` | The facade: `write( )`, `read( )`, `validate( )`, `calculate( )` and the types of the model |
-| `zabaputil_cl_util_einv_cii`, `_ubl` | Writer and reader of CII and UBL |
-| `zabaputil_cl_util_einv_rule`, `_rule_de` | The rules of EN 16931 and of XRechnung |
-| `zabaputil_cl_util_einv_code` | The code lists: currencies, countries, units, VAT categories, ... |
-| `zabaputil_cl_util_einv_demo` | `invoice( )`: a complete sample invoice to try the classes with |
+| `zabapdoc_cl_adoc_einv` | The facade: `write( )`, `read( )`, `validate( )`, `calculate( )` and the types of the model |
+| `zabapdoc_cl_adoc_einv_cii`, `_ubl` | Writer and reader of CII and UBL |
+| `zabapdoc_cl_adoc_einv_rule`, `_rule_de` | The rules of EN 16931 and of XRechnung |
+| `zabapdoc_cl_adoc_einv_code` | The code lists: currencies, countries, units, VAT categories, ... |
+| `zabapdoc_cl_adoc_einv_demo` | `invoice( )`: a complete sample invoice to try the classes with |
 
 ## Create
 
-The invoice is one structure, `zabaputil_cl_util_einv=>ty_s_invoice`: its fields are named after
+The invoice is one structure, `zabapdoc_cl_adoc_einv=>ty_s_invoice`: its fields are named after
 what they are, the ABAP Doc of each names its business term (`number` is BT-1, `seller-name`
 BT-27). `calculate( )` fills the amounts - the net amount of each line, the VAT breakdown and the
 totals - from quantities, prices, allowances and charges:
 
 ```abap
-DATA(ls_invoice) = VALUE zabaputil_cl_util_einv=>ty_s_invoice(
+DATA(ls_invoice) = VALUE zabapdoc_cl_adoc_einv=>ty_s_invoice(
   number          = `RE-2027-0001`
   issue_date      = `20270115`
-  type_code       = zabaputil_cl_util_einv=>type_codes-invoice
+  type_code       = zabapdoc_cl_adoc_einv=>type_codes-invoice
   currency        = `EUR`
   due_date        = `20270214`
   buyer_reference = `04011000-12345-34`
@@ -85,49 +85,49 @@ DATA(ls_invoice) = VALUE zabaputil_cl_util_einv=>ty_s_invoice(
                                vat_category = `S` vat_rate = 19 ) ) ).
 
 " the amounts: 1200.00 net, 228.00 VAT, 1428.00 due
-ls_invoice = zabaputil_cl_util_einv=>calculate( ls_invoice ).
+ls_invoice = zabapdoc_cl_adoc_einv=>calculate( ls_invoice ).
 
 " an XRechnung in the CII syntax - syntax `UBL` for UBL
-DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
-                                              syntax  = zabaputil_cl_util_einv=>syntaxes-cii
-                                              profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
+                                              syntax  = zabapdoc_cl_adoc_einv=>syntaxes-cii
+                                              profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
 ```
 
-`write( )` returns the XML as UTF-8 bytes. It raises `zabaputil_cx_util_einv_error` for a
+`write( )` returns the XML as UTF-8 bytes. It raises `zabapdoc_cx_adoc_einv_error` for a
 profile, a syntax or a document type it does not support. It does not check the invoice - that is
 `validate( )`. For `MINIMUM`, `BASIC WL` and `BASIC` it leaves out what the profile has no place
-for; `zabaputil_cl_util_einv_cii=>left_out( )` lists it.
+for; `zabapdoc_cl_adoc_einv_cii=>left_out( )` lists it.
 
-To try the classes without filling a structure first, `zabaputil_cl_util_einv_demo=>invoice( )`
+To try the classes without filling a structure first, `zabapdoc_cl_adoc_einv_demo=>invoice( )`
 returns a complete invoice - three lines at 19 % and 7 %, a discount, a freight charge, a SEPA
 credit transfer - that breaks no rule; the workflow `einvoice_validate` hands it to the
 reference validators:
 
 ```abap
-DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = zabaputil_cl_util_einv_demo=>invoice( )
-                                              profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write( invoice = zabapdoc_cl_adoc_einv_demo=>invoice( )
+                                              profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
 ```
 
 ## Read
 
 ```abap
-DATA(ls_read) = zabaputil_cl_util_einv=>read( lv_xml ).
+DATA(ls_read) = zabapdoc_cl_adoc_einv=>read( lv_xml ).
 ```
 
 `read( )` takes CII or UBL - it tells them by the root element - and returns the same structure.
 The namespace prefixes may be any. What the model has no place for is left out;
-`zabaputil_cl_util_einv_cii=>skipped( )` (or `_ubl=>skipped( )`) lists the path of each such
+`zabapdoc_cl_adoc_einv_cii=>skipped( )` (or `_ubl=>skipped( )`) lists the path of each such
 element after the read, and `findings( )` an amount written with more than 2 decimals.
 
 ## Validate
 
 ```abap
 " the XML: read, then checked in the profile its BT-24 names
-DATA(lt_finding) = zabaputil_cl_util_einv=>validate( lv_xml ).
+DATA(lt_finding) = zabapdoc_cl_adoc_einv=>validate( lv_xml ).
 
 " the data, before anything is written
-lt_finding = zabaputil_cl_util_einv=>validate_invoice( invoice = ls_invoice
-                                                       profile = zabaputil_cl_util_einv=>profiles-xrechnung ).
+lt_finding = zabapdoc_cl_adoc_einv=>validate_invoice( invoice = ls_invoice
+                                                       profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
 ```
 
 Each finding has the identifier of the rule (`BR-CO-10`, `BR-DE-15`), its severity (`ERROR` or
@@ -153,11 +153,11 @@ ZUGFeRD and Factur-X are a PDF/A-3 with the invoice XML embedded. This repositor
 
 ```abap
 " the XML of the invoice - CII, as ZUGFeRD asks for
-DATA(lv_xml) = zabaputil_cl_util_einv=>write( invoice = ls_invoice
-                                              profile = zabaputil_cl_util_einv=>profiles-en16931 ).
+DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
+                                              profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ).
 
 " the invoice printed - PDF/A wants every font embedded: a TrueType font
-DATA(lo_pdf) = zabaputil_cl_util_pdf=>create( unit = `mm` ).
+DATA(lo_pdf) = zabapdoc_cl_adoc_pdf=>create( unit = `mm` ).
 DATA(lo_font) = lo_pdf->font_ttf( lv_ttf ).
 lo_pdf->add_page( )->set_font( font = lo_font
                                size = 16 )->text( x   = 20
@@ -167,7 +167,7 @@ lo_pdf->add_page( )->set_font( font = lo_font
 
 " the XML embedded: PDF/A-3b, factur-x.xml, the XMP of Factur-X
 lo_pdf->attach_invoice( xml   = lv_xml
-                        level = zabaputil_cl_util_einv=>profiles-en16931 ).
+                        level = zabapdoc_cl_adoc_einv=>profiles-en16931 ).
 DATA(lv_file) = lo_pdf->render( ).
 ```
 
@@ -179,19 +179,19 @@ A received ZUGFeRD or Factur-X file is read the other way round: abap-pdf takes 
 files out, `read( )` reads the XML among them:
 
 ```abap
-DATA ls_invoice TYPE zabaputil_cl_util_einv=>ty_s_invoice.
-DATA lt_finding TYPE zabaputil_cl_util_einv=>ty_t_finding.
+DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+DATA lt_finding TYPE zabapdoc_cl_adoc_einv=>ty_t_finding.
 
 " the files embedded into the PDF - abap-pdf
-DATA(lt_attachment) = zabaputil_cl_util_pdf_reader=>attachments( lv_pdf ).
+DATA(lt_attachment) = zabapdoc_cl_adoc_pdf_reader=>attachments( lv_pdf ).
 
 " the invoice: the attachment read( ) takes - CII or UBL; it raises for any other file
 LOOP AT lt_attachment INTO DATA(ls_attachment).
   TRY.
-      ls_invoice = zabaputil_cl_util_einv=>read( ls_attachment-content ).
-      lt_finding = zabaputil_cl_util_einv=>validate( ls_attachment-content ).
+      ls_invoice = zabapdoc_cl_adoc_einv=>read( ls_attachment-content ).
+      lt_finding = zabapdoc_cl_adoc_einv=>validate( ls_attachment-content ).
       EXIT.
-    CATCH zabaputil_cx_util_einv_error ##NO_HANDLER.
+    CATCH zabapdoc_cx_adoc_einv_error ##NO_HANDLER.
   ENDTRY.
 ENDLOOP.
 ```
@@ -221,7 +221,7 @@ commit: it writes the PDF, has Mustang validate the whole file, reads it back wi
 The profile `EXTENDED` is written with everything the model holds - the content of EN 16931 -
 and its own specification identifier. The fields EXTENDED adds beyond EN 16931 are not in the
 model: they are not written, and `read( )` lists them in `skipped( )` of
-`zabaputil_cl_util_einv_cii`. These are (the paths below `SupplyChainTradeTransaction` as
+`zabapdoc_cl_adoc_einv_cii`. These are (the paths below `SupplyChainTradeTransaction` as
 the Factur-X schema of EXTENDED names them):
 
 - **The document**: test indicator, name, copy indicator, language, the content code of a
