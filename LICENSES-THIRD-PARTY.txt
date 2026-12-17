@@ -56,7 +56,7 @@ SOFTWARE.
 
 ============================================================================
 abap-pdf  -  MIT
-https://github.com/abap-util/abap-pdf
+https://github.com/abap-documents/abap-pdf
 ============================================================================
 
 The build setup (package.json, the abaplint configurations, node/setup/),
