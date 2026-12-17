@@ -364,7 +364,7 @@ their sha256 - Maven Central answers 429 at times; a file not in the cache is do
 and every file is checked against its sha256 on every run, cached or not.
 
 `zugferd_pdf` (pull request and push to `main`) checks ZUGFeRD files as a whole: it checks
-out abap-pdf (abap-util/abap-pdf, MIT) at the commit `ABAP_PDF_COMMIT` of its `env` into
+out abap-pdf (abap-documents/abap-pdf, MIT) at the commit `ABAP_PDF_COMMIT` of its `env` into
 `.abap-pdf/`, and `.github/scripts/zugferd-pdf.mjs` transpiles its classes together with
 those of `src/` into `node/zugferd/` (ignored by git). For one sample per profile the
 script prints the invoice on a PDF/A-3b page (DejaVu Sans embedded) and attaches the XML

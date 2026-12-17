@@ -60,7 +60,7 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
 ## 0 - The repository
 
 - [x] **0.1 Build setup.** Take the setup of
-  [abap-util/abap-pdf](https://github.com/abap-util/abap-pdf) as the template: `package.json`
+  [abap-documents/abap-pdf](https://github.com/abap-documents/abap-pdf) as the template: `package.json`
   with its scripts (`lint`, `lint:cloud`, `rename`, `auto_transpile`, `unit`, `test`,
   `downport`), `abaplint.jsonc`, `.github/abaplint/` (ABAP Cloud, 7.02, rename), `node/setup/`,
   `.abapgit.xml`, `.gitignore`.

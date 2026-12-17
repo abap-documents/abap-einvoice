@@ -149,7 +149,7 @@ with these classes and with the KoSIT validator: 95 of 95 get the same verdict.
 ## A ZUGFeRD file
 
 ZUGFeRD and Factur-X are a PDF/A-3 with the invoice XML embedded. This repository writes the XML;
-[abap-pdf](https://github.com/abap-util/abap-pdf) prints the invoice and embeds it:
+[abap-pdf](https://github.com/abap-documents/abap-pdf) prints the invoice and embeds it:
 
 ```abap
 " the XML of the invoice - CII, as ZUGFeRD asks for
