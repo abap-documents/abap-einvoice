@@ -358,7 +358,10 @@ otherwise; those of ZUGFeRD are CII only and validated by Mustang alone, as the 
 configuration has no scenario for them. Any error of either fails it. Every run also gives
 both two files broken on purpose and fails unless both reject them. Files and reports are
 the artifact `einvoice-validate`. To move a validator: change version, URL and sha256 in
-the `env` of the workflow together, and say so in the change.
+the `env` of the workflow together, and say so in the change. The downloads are kept in
+the cache of GitHub Actions (`~/.cache/einvoice-tools`, `actions/cache`), the key made of
+their sha256 - Maven Central answers 429 at times; a file not in the cache is downloaded,
+and every file is checked against its sha256 on every run, cached or not.
 
 `zugferd_pdf` (pull request and push to `main`) checks ZUGFeRD files as a whole: it checks
 out abap-pdf (abap-util/abap-pdf, MIT) at the commit `ABAP_PDF_COMMIT` of its `env` into
