@@ -14,7 +14,7 @@
  *   <profile>.xml   the XML that is attached
  *
  * and reads each PDF back as a receiver would (task 8.3): attachments( ) of
- * zabaputil_cl_util_pdf_reader gives the embedded files, the XML is taken
+ * zabapdoc_cl_adoc_pdf_reader gives the embedded files, the XML is taken
  * out and has to be the bytes attached; read( ) of zabapdoc_cl_adoc_einv
  * makes an invoice of it, which has to be the one read from the XML before
  * it went into the PDF - and, for EN 16931, XRECHNUNG and EXTENDED, which
@@ -73,8 +73,8 @@ await init.initializeABAP();
 const module = async (file) => import(pathToFileURL(path.join(output, 'project', file)).href);
 const { zabapdoc_cl_adoc_einv: einv } = await module('zabapdoc_cl_adoc_einv.clas.mjs');
 const { ltcl_samples: samples } = await module('zabapdoc_cl_adoc_einv_cii.clas.testclasses.mjs');
-const { zabaputil_cl_util_pdf: pdf } = await module('zabaputil_cl_util_pdf.clas.mjs');
-const { zabaputil_cl_util_pdf_reader: reader } = await module('zabaputil_cl_util_pdf_reader.clas.mjs');
+const { zabapdoc_cl_adoc_pdf: pdf } = await module('zabapdoc_cl_adoc_pdf.clas.mjs');
+const { zabapdoc_cl_adoc_pdf_reader: reader } = await module('zabapdoc_cl_adoc_pdf_reader.clas.mjs');
 const { zabapdoc_cl_adoc_einv_cii: cii } = await module('zabapdoc_cl_adoc_einv_cii.clas.mjs');
 
 const str = (value) => {
