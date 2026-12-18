@@ -26,7 +26,7 @@ concurrency:
 
 env:
   # abap-pdf at a commit of its main branch; move it in AGENTS.md as well
-  ABAP_PDF_COMMIT: '5a9dc00534174ccafc2680fd6cda1fb28292e3dc'
+  ABAP_PDF_COMMIT: 'f759d2a5da5d991dc06522f063ae2de7c6318c90'
   # Mustang-CLI from Maven Central, with veraPDF
   MUSTANG_VERSION: '2.27.0'
   MUSTANG_SHA256: 'b1e6b4acc5ff0ea9458d3c57f21291f2614560a10e9ac9bb47df826b5b7641b0'
