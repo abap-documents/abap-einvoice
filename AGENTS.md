@@ -539,8 +539,8 @@ Choices TODO.md left open, and what was taken.
 - **The test instances (3.3)**: fetched with git by commit id rather than as release
   archives - the ZUGFeRD corpus has no releases, and a commit id pins the content as a
   checksum does. The XRechnung test suite is taken from its GitHub repository at the tag
-  of the release the validator configuration names. Nothing runs them yet: the tasks of
-  phase 4 and 6 read them.
+  of the release the validator configuration names. The round trip (`npm run roundtrip`)
+  and the measure of 6.4 (`einvoice-measure.mjs`) read them.
 - **The workflow (3.2)**: the KoSIT validator checks both profiles - its XRechnung
   configuration has a scenario `EN16931 (CII)` besides the XRechnung ones. The XRechnung
   configuration is downloaded from KoSIT's own package registry (projekte.kosit.org), the
