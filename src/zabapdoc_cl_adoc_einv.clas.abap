@@ -568,9 +568,10 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
 
     "! What is wrong with an invoice as data: the rules the profile asks for. An empty
     "! specification identifier (BT-24) is taken as the one of the profile, as write( )
-    "! writes it - and then, for XRECHNUNG, an empty business process (BT-23) as well. EN16931: the rules of EN 16931. XRECHNUNG: those and the rules of
-    "! XRechnung; BR-CL-21 and BR-CL-23 are warnings, as the validator configuration of
-    "! XRechnung grades them. BASIC and EXTENDED: the rules of EN 16931. MINIMUM and
+    "! writes it - and then, for XRECHNUNG, an empty business process (BT-23) as well.
+    "! EN 16931: the rules of EN 16931. XRECHNUNG: those and the rules of XRechnung;
+    "! BR-CL-21 and BR-CL-23 are warnings, as the validator configuration of XRechnung
+    "! grades them. BASIC and EXTENDED: the rules of EN 16931. MINIMUM and
     "! BASIC WL are no invoices in the sense of EN 16931, its rules are not checked.
     "! MINIMUM, BASIC WL and BASIC: a warning NOT-IN-PROFILE for each filled field the
     "! profile has no place for - write( ) leaves it out; the text names its XML path.
