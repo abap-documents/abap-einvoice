@@ -538,8 +538,9 @@ CLASS ltcl_einv IMPLEMENTATION.
     ls_invoice-totals-paid = `1.00`.
     ls_invoice-totals-rounding = `0.01`.
     ls_invoice-t_allowance_charge[ 2 ]-base_amount = `200.00`.
+    ASSIGN ls_invoice-t_line[ 1 ] TO FIELD-SYMBOL(<ls_line>).
     INSERT VALUE #( charge = abap_true amount = `5.00` base_amount = `50.00` reason = `Packing` )
-           INTO TABLE ls_invoice-t_line[ 1 ]-t_allowance_charge.
+           INTO TABLE <ls_line>-t_allowance_charge.
     DATA(lt_rule) = VALUE string_table( ( `BR-DEC-01` ) ( `BR-DEC-02` ) ( `BR-DEC-05` ) ( `BR-DEC-06` )
                                         ( `BR-DEC-09` ) ( `BR-DEC-10` ) ( `BR-DEC-11` ) ( `BR-DEC-12` )
                                         ( `BR-DEC-13` ) ( `BR-DEC-14` ) ( `BR-DEC-15` ) ( `BR-DEC-16` )

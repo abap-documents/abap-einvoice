@@ -1943,20 +1943,20 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
       CASE path.
         WHEN `ExchangedDocument/IncludedNote`.
           INSERT INITIAL LINE INTO TABLE ms_invoice-t_note.
-        WHEN |{ lc_agreement }/AdditionalReferencedDocument|.
+        WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/AdditionalReferencedDocument`.
           CLEAR: ms_document, mv_doc_type, mv_doc_scheme.
-        WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount|.
+        WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount`.
           INSERT INITIAL LINE INTO TABLE ms_invoice-payment-t_account REFERENCE INTO mr_account.
-        WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeeSpecifiedCreditorFinancialInstitution|.
+        WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/PayeeSpecifiedCreditorFinancialInstitution`.
           " the bank of the account before it - or of an account of its own
           IF mr_account IS NOT BOUND OR mr_account->provider_id IS NOT INITIAL.
             INSERT INITIAL LINE INTO TABLE ms_invoice-payment-t_account REFERENCE INTO mr_account.
           ENDIF.
-        WHEN |{ lc_settlement }/ApplicableTradeTax|.
+        WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax`.
           INSERT INITIAL LINE INTO TABLE ms_invoice-t_vat REFERENCE INTO mr_vat.
-        WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge|.
+        WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge`.
           INSERT INITIAL LINE INTO TABLE ms_invoice-t_allowance_charge REFERENCE INTO mr_charge.
-        WHEN |{ lc_settlement }/InvoiceReferencedDocument|.
+        WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceReferencedDocument`.
           INSERT INITIAL LINE INTO TABLE ms_invoice-t_preceding.
       ENDCASE.
     ENDIF.
@@ -1976,35 +1976,35 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
         OR `ExchangedDocument/IncludedNote`
         OR `SupplyChainTradeTransaction`
         OR lc_agreement
-        OR |{ lc_agreement }/SellerOrderReferencedDocument|
-        OR |{ lc_agreement }/BuyerOrderReferencedDocument|
-        OR |{ lc_agreement }/ContractReferencedDocument|
-        OR |{ lc_agreement }/SpecifiedProcuringProject|
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/SellerOrderReferencedDocument`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/BuyerOrderReferencedDocument`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/ContractReferencedDocument`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/SpecifiedProcuringProject`
         OR lc_delivery
-        OR |{ lc_delivery }/ActualDeliverySupplyChainEvent|
-        OR |{ lc_delivery }/ActualDeliverySupplyChainEvent/OccurrenceDateTime|
-        OR |{ lc_delivery }/DespatchAdviceReferencedDocument|
-        OR |{ lc_delivery }/ReceivingAdviceReferencedDocument|
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ActualDeliverySupplyChainEvent`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ActualDeliverySupplyChainEvent/OccurrenceDateTime`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/DespatchAdviceReferencedDocument`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ReceivingAdviceReferencedDocument`
         OR lc_settlement
-        OR |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans|
-        OR |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/ApplicableTradeSettlementFinancialCard|
-        OR |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayerPartyDebtorFinancialAccount|
-        OR |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount|
-        OR |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeeSpecifiedCreditorFinancialInstitution|
-        OR |{ lc_settlement }/ApplicableTradeTax|
-        OR |{ lc_settlement }/ApplicableTradeTax/TaxPointDate|
-        OR |{ lc_settlement }/BillingSpecifiedPeriod|
-        OR |{ lc_settlement }/BillingSpecifiedPeriod/StartDateTime|
-        OR |{ lc_settlement }/BillingSpecifiedPeriod/EndDateTime|
-        OR |{ lc_settlement }/SpecifiedTradeAllowanceCharge|
-        OR |{ lc_settlement }/SpecifiedTradeAllowanceCharge/ChargeIndicator|
-        OR |{ lc_settlement }/SpecifiedTradeAllowanceCharge/CategoryTradeTax|
-        OR |{ lc_settlement }/SpecifiedTradePaymentTerms|
-        OR |{ lc_settlement }/SpecifiedTradePaymentTerms/DueDateDateTime|
-        OR |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation|
-        OR |{ lc_settlement }/InvoiceReferencedDocument|
-        OR |{ lc_settlement }/InvoiceReferencedDocument/FormattedIssueDateTime|
-        OR |{ lc_settlement }/ReceivableSpecifiedTradeAccountingAccount|.
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/ApplicableTradeSettlementFinancialCard`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/PayerPartyDebtorFinancialAccount`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/PayeeSpecifiedCreditorFinancialInstitution`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/TaxPointDate`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/BillingSpecifiedPeriod`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/BillingSpecifiedPeriod/StartDateTime`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/BillingSpecifiedPeriod/EndDateTime`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/ChargeIndicator`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradePaymentTerms`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradePaymentTerms/DueDateDateTime`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementHeaderMonetarySummation`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceReferencedDocument`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceReferencedDocument/FormattedIssueDateTime`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ReceivableSpecifiedTradeAccountingAccount`.
         " nothing to take over
 
       " the document
@@ -2031,19 +2031,19 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
         ENDIF.
 
       " the agreement
-      WHEN |{ lc_agreement }/BuyerReference|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/BuyerReference`.
         ms_invoice-buyer_reference = lv_value.
-      WHEN |{ lc_agreement }/SellerOrderReferencedDocument/IssuerAssignedID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/SellerOrderReferencedDocument/IssuerAssignedID`.
         ms_invoice-sales_order_ref = lv_value.
-      WHEN |{ lc_agreement }/BuyerOrderReferencedDocument/IssuerAssignedID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/BuyerOrderReferencedDocument/IssuerAssignedID`.
         ms_invoice-order_ref = lv_value.
-      WHEN |{ lc_agreement }/ContractReferencedDocument/IssuerAssignedID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/ContractReferencedDocument/IssuerAssignedID`.
         ms_invoice-contract_ref = lv_value.
-      WHEN |{ lc_agreement }/SpecifiedProcuringProject/ID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/SpecifiedProcuringProject/ID`.
         ms_invoice-project_ref = lv_value.
-      WHEN |{ lc_agreement }/SpecifiedProcuringProject/Name|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/SpecifiedProcuringProject/Name`.
         " the model holds the identifier of the project only (BT-11)
-      WHEN |{ lc_agreement }/AdditionalReferencedDocument|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/AdditionalReferencedDocument`.
         IF closing = abap_true.
           CASE mv_doc_type.
             WHEN `916`.
@@ -2056,17 +2056,17 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
               INSERT |/CrossIndustryInvoice/{ path } { mv_doc_type }| INTO TABLE gt_skipped.
           ENDCASE.
         ENDIF.
-      WHEN |{ lc_agreement }/AdditionalReferencedDocument/IssuerAssignedID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/AdditionalReferencedDocument/IssuerAssignedID`.
         ms_document-id = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_document-id ).
-      WHEN |{ lc_agreement }/AdditionalReferencedDocument/URIID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/AdditionalReferencedDocument/URIID`.
         ms_document-uri = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_document-uri ).
-      WHEN |{ lc_agreement }/AdditionalReferencedDocument/TypeCode|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/AdditionalReferencedDocument/TypeCode`.
         mv_doc_type = COND #( WHEN closing = abap_true THEN lv_value ELSE mv_doc_type ).
-      WHEN |{ lc_agreement }/AdditionalReferencedDocument/Name|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/AdditionalReferencedDocument/Name`.
         ms_document-description = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_document-description ).
-      WHEN |{ lc_agreement }/AdditionalReferencedDocument/ReferenceTypeCode|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/AdditionalReferencedDocument/ReferenceTypeCode`.
         mv_doc_scheme = COND #( WHEN closing = abap_true THEN lv_value ELSE mv_doc_scheme ).
-      WHEN |{ lc_agreement }/AdditionalReferencedDocument/AttachmentBinaryObject|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/AdditionalReferencedDocument/AttachmentBinaryObject`.
         IF closing = abap_true.
           ms_document-mime_code = attr( `mimeCode` ).
           ms_document-filename  = attr( `filename` ).
@@ -2074,169 +2074,169 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
         ENDIF.
 
       " the delivery
-      WHEN |{ lc_delivery }/ActualDeliverySupplyChainEvent/OccurrenceDateTime/DateTimeString|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ActualDeliverySupplyChainEvent/OccurrenceDateTime/DateTimeString`.
         IF closing = abap_true.
           ms_invoice-delivery-date = to_date( ).
         ENDIF.
-      WHEN |{ lc_delivery }/DespatchAdviceReferencedDocument/IssuerAssignedID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/DespatchAdviceReferencedDocument/IssuerAssignedID`.
         ms_invoice-despatch_advice_ref = lv_value.
-      WHEN |{ lc_delivery }/ReceivingAdviceReferencedDocument/IssuerAssignedID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ReceivingAdviceReferencedDocument/IssuerAssignedID`.
         ms_invoice-receiving_advice_ref = lv_value.
 
       " the settlement
-      WHEN |{ lc_settlement }/CreditorReferenceID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/CreditorReferenceID`.
         ms_invoice-payment-mandate-creditor_id = lv_value.
-      WHEN |{ lc_settlement }/PaymentReference|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/PaymentReference`.
         ms_invoice-payment-remittance = lv_value.
-      WHEN |{ lc_settlement }/TaxCurrencyCode|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/TaxCurrencyCode`.
         ms_invoice-tax_currency = lv_value.
-      WHEN |{ lc_settlement }/InvoiceCurrencyCode|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceCurrencyCode`.
         ms_invoice-currency = lv_value.
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/TypeCode|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/TypeCode`.
         IF closing = abap_true AND ms_invoice-payment-means_code IS INITIAL.
           ms_invoice-payment-means_code = lv_value.
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/Information|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/Information`.
         IF closing = abap_true AND ms_invoice-payment-means_text IS INITIAL.
           ms_invoice-payment-means_text = lv_value.
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/ApplicableTradeSettlementFinancialCard/ID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/ApplicableTradeSettlementFinancialCard/ID`.
         ms_invoice-payment-card-number = COND #( WHEN closing = abap_true THEN lv_value
                                                  ELSE ms_invoice-payment-card-number ).
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/ApplicableTradeSettlementFinancialCard/CardholderName|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/ApplicableTradeSettlementFinancialCard/CardholderName`.
         ms_invoice-payment-card-holder = COND #( WHEN closing = abap_true THEN lv_value
                                                  ELSE ms_invoice-payment-card-holder ).
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayerPartyDebtorFinancialAccount/IBANID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/PayerPartyDebtorFinancialAccount/IBANID`.
         ms_invoice-payment-mandate-debited_account = COND #( WHEN closing = abap_true THEN lv_value
                                                              ELSE ms_invoice-payment-mandate-debited_account ).
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount/IBANID|
-        OR |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount/ProprietaryID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount/IBANID`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount/ProprietaryID`.
         IF closing = abap_true.
           mr_account->id = lv_value.
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount/AccountName|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount/AccountName`.
         IF closing = abap_true.
           mr_account->name = lv_value.
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementPaymentMeans/PayeeSpecifiedCreditorFinancialInstitution/BICID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/PayeeSpecifiedCreditorFinancialInstitution/BICID`.
         IF closing = abap_true.
           mr_account->provider_id = lv_value.
         ENDIF.
 
-      WHEN |{ lc_settlement }/ApplicableTradeTax/CalculatedAmount|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/CalculatedAmount`.
         IF closing = abap_true.
           mr_vat->tax_amount = to_amount( rule = `BR-DEC-20`
                                           term = `BT-117` ).
         ENDIF.
-      WHEN |{ lc_settlement }/ApplicableTradeTax/TypeCode|
-        OR |{ lc_settlement }/SpecifiedTradeAllowanceCharge/CategoryTradeTax/TypeCode|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/TypeCode`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/TypeCode`.
         " VAT - the only tax of the model
-      WHEN |{ lc_settlement }/ApplicableTradeTax/ExemptionReason|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/ExemptionReason`.
         IF closing = abap_true.
           mr_vat->exemption_reason = lv_value.
         ENDIF.
-      WHEN |{ lc_settlement }/ApplicableTradeTax/BasisAmount|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/BasisAmount`.
         IF closing = abap_true.
           mr_vat->taxable_amount = to_amount( rule = `BR-DEC-19`
                                               term = `BT-116` ).
         ENDIF.
-      WHEN |{ lc_settlement }/ApplicableTradeTax/CategoryCode|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/CategoryCode`.
         IF closing = abap_true.
           mr_vat->category = lv_value.
         ENDIF.
-      WHEN |{ lc_settlement }/ApplicableTradeTax/ExemptionReasonCode|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/ExemptionReasonCode`.
         IF closing = abap_true.
           mr_vat->exemption_code = lv_value.
         ENDIF.
-      WHEN |{ lc_settlement }/ApplicableTradeTax/TaxPointDate/DateString|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/TaxPointDate/DateString`.
         IF closing = abap_true.
           ms_invoice-tax_point_date = to_date( ).
         ENDIF.
-      WHEN |{ lc_settlement }/ApplicableTradeTax/DueDateTypeCode|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/DueDateTypeCode`.
         ms_invoice-tax_point_code = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_invoice-tax_point_code ).
-      WHEN |{ lc_settlement }/ApplicableTradeTax/RateApplicablePercent|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/RateApplicablePercent`.
         IF closing = abap_true.
           mr_vat->rate = to_decimal( ).
         ENDIF.
 
-      WHEN |{ lc_settlement }/BillingSpecifiedPeriod/StartDateTime/DateTimeString|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/BillingSpecifiedPeriod/StartDateTime/DateTimeString`.
         IF closing = abap_true.
           ms_invoice-period_start = to_date( ).
         ENDIF.
-      WHEN |{ lc_settlement }/BillingSpecifiedPeriod/EndDateTime/DateTimeString|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/BillingSpecifiedPeriod/EndDateTime/DateTimeString`.
         IF closing = abap_true.
           ms_invoice-period_end = to_date( ).
         ENDIF.
 
-      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/ChargeIndicator/Indicator|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/ChargeIndicator/Indicator`.
         IF closing = abap_true.
           mr_charge->charge = to_bool( ).
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/CalculationPercent|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CalculationPercent`.
         IF closing = abap_true.
           mr_charge->percent = to_decimal( ).
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/BasisAmount|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/BasisAmount`.
         IF closing = abap_true.
           mr_charge->base_amount = to_amount( rule = COND #( WHEN mr_charge->charge = abap_true THEN `BR-DEC-06` ELSE `BR-DEC-02` )
                                               term = COND #( WHEN mr_charge->charge = abap_true THEN `BT-100` ELSE `BT-93` ) ).
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/ActualAmount|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/ActualAmount`.
         IF closing = abap_true.
           mr_charge->amount = to_amount( rule = COND #( WHEN mr_charge->charge = abap_true THEN `BR-DEC-05` ELSE `BR-DEC-01` )
                                          term = COND #( WHEN mr_charge->charge = abap_true THEN `BT-99` ELSE `BT-92` ) ).
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/ReasonCode|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/ReasonCode`.
         IF closing = abap_true.
           mr_charge->reason_code = lv_value.
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/Reason|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/Reason`.
         IF closing = abap_true.
           mr_charge->reason = lv_value.
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/CategoryTradeTax/CategoryCode|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/CategoryCode`.
         IF closing = abap_true.
           mr_charge->vat_category = lv_value.
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeAllowanceCharge/CategoryTradeTax/RateApplicablePercent|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/RateApplicablePercent`.
         IF closing = abap_true.
           mr_charge->vat_rate = to_decimal( ).
         ENDIF.
 
-      WHEN |{ lc_settlement }/SpecifiedTradePaymentTerms/Description|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradePaymentTerms/Description`.
         IF closing = abap_true.
           ms_invoice-payment-terms = join( first  = ms_invoice-payment-terms
                                            second = lv_value ).
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradePaymentTerms/DueDateDateTime/DateTimeString|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradePaymentTerms/DueDateDateTime/DateTimeString`.
         IF closing = abap_true.
           ms_invoice-due_date = to_date( ).
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradePaymentTerms/DirectDebitMandateID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradePaymentTerms/DirectDebitMandateID`.
         ms_invoice-payment-mandate-id = COND #( WHEN closing = abap_true THEN lv_value
                                                 ELSE ms_invoice-payment-mandate-id ).
 
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/LineTotalAmount|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementHeaderMonetarySummation/LineTotalAmount`.
         IF closing = abap_true.
           ms_invoice-totals-line_total = to_amount( rule = `BR-DEC-09`
                                                     term = `BT-106` ).
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/ChargeTotalAmount|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementHeaderMonetarySummation/ChargeTotalAmount`.
         IF closing = abap_true.
           ms_invoice-totals-charge_total = to_amount( rule = `BR-DEC-11`
                                                       term = `BT-108` ).
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/AllowanceTotalAmount|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementHeaderMonetarySummation/AllowanceTotalAmount`.
         IF closing = abap_true.
           ms_invoice-totals-allowance_total = to_amount( rule = `BR-DEC-10`
                                                          term = `BT-107` ).
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/TaxBasisTotalAmount|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementHeaderMonetarySummation/TaxBasisTotalAmount`.
         IF closing = abap_true.
           ms_invoice-totals-net_total = to_amount( rule = `BR-DEC-12`
                                                    term = `BT-109` ).
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/TaxTotalAmount|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementHeaderMonetarySummation/TaxTotalAmount`.
         " in the invoice currency BT-110, in the VAT accounting currency BT-111
         IF closing = abap_true.
           IF attr( `currencyID` ) IS NOT INITIAL AND attr( `currencyID` ) <> ms_invoice-currency.
@@ -2247,36 +2247,36 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
                                                      term = `BT-110` ).
           ENDIF.
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/RoundingAmount|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementHeaderMonetarySummation/RoundingAmount`.
         IF closing = abap_true.
           ms_invoice-totals-rounding = to_amount( rule = `BR-DEC-17`
                                                   term = `BT-114` ).
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/GrandTotalAmount|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementHeaderMonetarySummation/GrandTotalAmount`.
         IF closing = abap_true.
           ms_invoice-totals-gross_total = to_amount( rule = `BR-DEC-14`
                                                      term = `BT-112` ).
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/TotalPrepaidAmount|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementHeaderMonetarySummation/TotalPrepaidAmount`.
         IF closing = abap_true.
           ms_invoice-totals-paid = to_amount( rule = `BR-DEC-16`
                                               term = `BT-113` ).
         ENDIF.
-      WHEN |{ lc_settlement }/SpecifiedTradeSettlementHeaderMonetarySummation/DuePayableAmount|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementHeaderMonetarySummation/DuePayableAmount`.
         IF closing = abap_true.
           ms_invoice-totals-due = to_amount( rule = `BR-DEC-18`
                                              term = `BT-115` ).
         ENDIF.
 
-      WHEN |{ lc_settlement }/InvoiceReferencedDocument/IssuerAssignedID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceReferencedDocument/IssuerAssignedID`.
         IF closing = abap_true.
           ms_invoice-t_preceding[ lv_last_preceding ]-number = lv_value.
         ENDIF.
-      WHEN |{ lc_settlement }/InvoiceReferencedDocument/FormattedIssueDateTime/DateTimeString|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceReferencedDocument/FormattedIssueDateTime/DateTimeString`.
         IF closing = abap_true.
           ms_invoice-t_preceding[ lv_last_preceding ]-issue_date = to_date( ).
         ENDIF.
-      WHEN |{ lc_settlement }/ReceivableSpecifiedTradeAccountingAccount/ID|.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ReceivableSpecifiedTradeAccountingAccount/ID`.
         ms_invoice-accounting_ref = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_invoice-accounting_ref ).
 
       WHEN OTHERS.

@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>ZABAPDOC_CL_ADOC_EINV_RULE_DE</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>einvoice - rules of XRechnung</DESCRIPT>
+    <DESCRIPT>einvoice - the rules of XRechnung</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>
