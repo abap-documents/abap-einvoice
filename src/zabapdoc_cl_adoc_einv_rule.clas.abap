@@ -937,7 +937,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_21.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE id IS INITIAL.
+    LOOP AT ms_invoice-t_line TRANSPORTING NO FIELDS WHERE id IS INITIAL.
       add( rule = `BR-21` term = `BT-126` path = |{ line_path( sy-tabix ) }-ID| text = `A line has no identifier.` ).
     ENDLOOP.
 
@@ -1002,7 +1002,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_32.
 
-    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge) WHERE charge = abap_false AND vat_category IS INITIAL.
+    LOOP AT ms_invoice-t_allowance_charge TRANSPORTING NO FIELDS WHERE charge = abap_false AND vat_category IS INITIAL.
       add( rule = `BR-32` term = `BT-95` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-VAT_CATEGORY|
            text = `An allowance on the document has no VAT category.` ).
     ENDLOOP.
@@ -1011,7 +1011,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_33.
 
-    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge)
+    LOOP AT ms_invoice-t_allowance_charge TRANSPORTING NO FIELDS
          WHERE charge = abap_false AND reason IS INITIAL AND reason_code IS INITIAL.
       add( rule = `BR-33` term = `BT-97` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON|
            text = `An allowance on the document gives no reason.` ).
@@ -1021,7 +1021,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_37.
 
-    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge) WHERE charge = abap_true AND vat_category IS INITIAL.
+    LOOP AT ms_invoice-t_allowance_charge TRANSPORTING NO FIELDS WHERE charge = abap_true AND vat_category IS INITIAL.
       add( rule = `BR-37` term = `BT-102` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-VAT_CATEGORY|
            text = `A charge on the document has no VAT category.` ).
     ENDLOOP.
@@ -1030,7 +1030,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_38.
 
-    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge)
+    LOOP AT ms_invoice-t_allowance_charge TRANSPORTING NO FIELDS
          WHERE charge = abap_true AND reason IS INITIAL AND reason_code IS INITIAL.
       add( rule = `BR-38` term = `BT-104` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON|
            text = `A charge on the document gives no reason.` ).
@@ -1042,7 +1042,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
       DATA(lv_line) = sy-tabix.
-      LOOP AT ls_line-t_allowance_charge INTO DATA(ls_charge)
+      LOOP AT ls_line-t_allowance_charge TRANSPORTING NO FIELDS
            WHERE charge = abap_false AND reason IS INITIAL AND reason_code IS INITIAL.
         add( rule = `BR-42` term = `BT-139` path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON|
              text = |An allowance of line { ls_line-id } gives no reason.| ).
@@ -1055,7 +1055,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
       DATA(lv_line) = sy-tabix.
-      LOOP AT ls_line-t_allowance_charge INTO DATA(ls_charge)
+      LOOP AT ls_line-t_allowance_charge TRANSPORTING NO FIELDS
            WHERE charge = abap_true AND reason IS INITIAL AND reason_code IS INITIAL.
         add( rule = `BR-44` term = `BT-144` path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON|
              text = |A charge of line { ls_line-id } gives no reason.| ).
@@ -1066,7 +1066,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_47.
 
-    LOOP AT ms_invoice-t_vat INTO DATA(ls_vat) WHERE category IS INITIAL.
+    LOOP AT ms_invoice-t_vat TRANSPORTING NO FIELDS WHERE category IS INITIAL.
       add( rule = `BR-47` term = `BT-118` path = |T_VAT[{ sy-tabix }]-CATEGORY|
            text = `A row of the VAT breakdown has no VAT category.` ).
     ENDLOOP.
@@ -1087,7 +1087,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_50.
 
-    LOOP AT ms_invoice-payment-t_account INTO DATA(ls_account) WHERE id IS INITIAL.
+    LOOP AT ms_invoice-payment-t_account TRANSPORTING NO FIELDS WHERE id IS INITIAL.
       add( rule = `BR-50` term = `BT-84` path = |PAYMENT-T_ACCOUNT[{ sy-tabix }]-ID|
            text = `A credit transfer has no account identifier.` ).
     ENDLOOP.
@@ -1105,7 +1105,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_52.
 
-    LOOP AT ms_invoice-t_attachment INTO DATA(ls_attachment) WHERE id IS INITIAL.
+    LOOP AT ms_invoice-t_attachment TRANSPORTING NO FIELDS WHERE id IS INITIAL.
       add( rule = `BR-52` term = `BT-122` path = |T_ATTACHMENT[{ sy-tabix }]-ID|
            text = `A supporting document has no reference.` ).
     ENDLOOP.
@@ -1128,7 +1128,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
       DATA(lv_line) = sy-tabix.
-      LOOP AT ls_line-t_attribute INTO DATA(ls_attribute) WHERE name IS INITIAL OR value IS INITIAL.
+      LOOP AT ls_line-t_attribute TRANSPORTING NO FIELDS WHERE name IS INITIAL OR value IS INITIAL.
         add( rule = `BR-54` term = `BG-32` path = |{ line_path( lv_line ) }-T_ATTRIBUTE[{ sy-tabix }]|
              text = |An attribute of the item of line { ls_line-id } lacks its name or its value.| ).
       ENDLOOP.
@@ -1138,7 +1138,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_55.
 
-    LOOP AT ms_invoice-t_preceding INTO DATA(ls_preceding) WHERE number IS INITIAL.
+    LOOP AT ms_invoice-t_preceding TRANSPORTING NO FIELDS WHERE number IS INITIAL.
       add( rule = `BR-55` term = `BT-25` path = |T_PRECEDING[{ sy-tabix }]-NUMBER|
            text = `A reference to a preceding invoice has no invoice number.` ).
     ENDLOOP.
@@ -1207,7 +1207,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
       DATA(lv_line) = sy-tabix.
-      LOOP AT ls_line-t_classification INTO DATA(ls_class) WHERE id IS NOT INITIAL AND scheme IS INITIAL.
+      LOOP AT ls_line-t_classification TRANSPORTING NO FIELDS WHERE id IS NOT INITIAL AND scheme IS INITIAL.
         add( rule = `BR-65` term = `BT-158-1` path = |{ line_path( lv_line ) }-T_CLASSIFICATION[{ sy-tabix }]-SCHEME|
              text = |A classification of the item of line { ls_line-id } has no scheme.| ).
       ENDLOOP.
@@ -1379,7 +1379,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_co_21.
 
-    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge)
+    LOOP AT ms_invoice-t_allowance_charge TRANSPORTING NO FIELDS
          WHERE charge = abap_false AND reason IS INITIAL AND reason_code IS INITIAL.
       add( rule = `BR-CO-21` term = `BG-20` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]|
            text = `An allowance on the document has neither a reason nor a reason code.` ).
@@ -1389,7 +1389,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_co_22.
 
-    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge)
+    LOOP AT ms_invoice-t_allowance_charge TRANSPORTING NO FIELDS
          WHERE charge = abap_true AND reason IS INITIAL AND reason_code IS INITIAL.
       add( rule = `BR-CO-22` term = `BG-21` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]|
            text = `A charge on the document has neither a reason nor a reason code.` ).
@@ -1401,7 +1401,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
       DATA(lv_line) = sy-tabix.
-      LOOP AT ls_line-t_allowance_charge INTO DATA(ls_charge)
+      LOOP AT ls_line-t_allowance_charge TRANSPORTING NO FIELDS
            WHERE charge = abap_false AND reason IS INITIAL AND reason_code IS INITIAL.
         add( rule = `BR-CO-23` term = `BG-27` path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]|
              text = |An allowance of line { ls_line-id } has neither a reason nor a reason code.| ).
@@ -1414,7 +1414,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
       DATA(lv_line) = sy-tabix.
-      LOOP AT ls_line-t_allowance_charge INTO DATA(ls_charge)
+      LOOP AT ls_line-t_allowance_charge TRANSPORTING NO FIELDS
            WHERE charge = abap_true AND reason IS INITIAL AND reason_code IS INITIAL.
         add( rule = `BR-CO-24` term = `BG-28` path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]|
              text = |A charge of line { ls_line-id } has neither a reason nor a reason code.| ).
