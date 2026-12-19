@@ -13,7 +13,7 @@ CLASS ltcl_samples DEFINITION FINAL
         profile TYPE string,
         invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice,
       END OF ty_s_sample.
-    TYPES ty_t_sample TYPE STANDARD TABLE OF ty_s_sample WITH EMPTY KEY.
+    TYPES ty_t_sample TYPE STANDARD TABLE OF ty_s_sample WITH DEFAULT KEY.
 
     "! Every sample, with the profile it is written in: the three of the unit tests and
     "! at least one per profile and document type
@@ -57,148 +57,395 @@ CLASS ltcl_samples IMPLEMENTATION.
   METHOD samples.
 
     " the invoices of the unit tests, with an expected file each
-    result = VALUE #( profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung
-                      ( name = `minimal`            invoice = minimal( ) )
-                      ( name = `allowances-charges` invoice = allowances_charges( ) )
-                      ( name = `vat-rates`          invoice = vat_rates( ) ) ).
+    DATA temp1 TYPE ltcl_samples=>ty_t_sample.
+    DATA temp2 LIKE LINE OF temp1.
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    DATA temp3 TYPE ltcl_samples=>ty_s_sample.
+    DATA temp4 TYPE zabapdoc_cl_adoc_einv=>ty_t_preceding.
+    DATA temp5 LIKE LINE OF temp4.
+    DATA temp6 TYPE ltcl_samples=>ty_s_sample.
+    DATA temp7 TYPE zabapdoc_cl_adoc_einv=>ty_t_preceding.
+    DATA temp8 LIKE LINE OF temp7.
+    DATA temp9 TYPE ltcl_samples=>ty_s_sample.
+    DATA temp10 LIKE LINE OF ls_invoice-t_line.
+    DATA lr_line LIKE REF TO temp10.
+    FIELD-SYMBOLS <temp11> LIKE LINE OF ls_invoice-t_line.
+    DATA temp12 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp1> LIKE LINE OF <temp11>-t_allowance_charge.
+    DATA temp11 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp13> LIKE LINE OF ls_invoice-t_allowance_charge.
+    DATA temp14 LIKE sy-tabix.
+    DATA temp15 TYPE ltcl_samples=>ty_s_sample.
+    DATA temp16 TYPE ltcl_samples=>ty_s_sample.
+    CLEAR temp1.
+    temp2-profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung.
+    temp2-name = `minimal`.
+    temp2-invoice = minimal( ).
+    INSERT temp2 INTO TABLE temp1.
+    temp2-name = `allowances-charges`.
+    temp2-invoice = allowances_charges( ).
+    INSERT temp2 INTO TABLE temp1.
+    temp2-name = `vat-rates`.
+    temp2-invoice = vat_rates( ).
+    INSERT temp2 INTO TABLE temp1.
+    result = temp1.
 
     " one per profile and document type more
-    DATA(ls_invoice) = vat_rates( ).
+    ls_invoice = vat_rates( ).
     ls_invoice-number = `RE-2027-0004`.
-    INSERT VALUE #( name    = `en16931-invoice`
-                    profile = zabapdoc_cl_adoc_einv=>profiles-en16931
-                    invoice = ls_invoice ) INTO TABLE result.
+    CLEAR temp3.
+    temp3-name = `en16931-invoice`.
+    temp3-profile = zabapdoc_cl_adoc_einv=>profiles-en16931.
+    temp3-invoice = ls_invoice.
+    INSERT temp3 INTO TABLE result.
 
     ls_invoice = allowances_charges( ).
     ls_invoice-number = `GS-2027-0001`.
     ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.
-    ls_invoice-t_preceding = VALUE #( ( number = `RE-2027-0002` issue_date = `20270115` ) ).
-    INSERT VALUE #( name    = `en16931-credit-note`
-                    profile = zabapdoc_cl_adoc_einv=>profiles-en16931
-                    invoice = ls_invoice ) INTO TABLE result.
+    CLEAR temp4.
+    temp5-number = `RE-2027-0002`.
+    temp5-issue_date = `20270115`.
+    INSERT temp5 INTO TABLE temp4.
+    ls_invoice-t_preceding = temp4.
+    CLEAR temp6.
+    temp6-name = `en16931-credit-note`.
+    temp6-profile = zabapdoc_cl_adoc_einv=>profiles-en16931.
+    temp6-invoice = ls_invoice.
+    INSERT temp6 INTO TABLE result.
 
     ls_invoice = minimal( ).
     ls_invoice-number = `GS-2027-0002`.
     ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.
-    ls_invoice-t_preceding = VALUE #( ( number = `RE-2027-0001` issue_date = `20270115` ) ).
-    INSERT VALUE #( name    = `xrechnung-credit-note`
-                    profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung
-                    invoice = ls_invoice ) INTO TABLE result.
+    CLEAR temp7.
+    temp8-number = `RE-2027-0001`.
+    temp8-issue_date = `20270115`.
+    INSERT temp8 INTO TABLE temp7.
+    ls_invoice-t_preceding = temp7.
+    CLEAR temp9.
+    temp9-name = `xrechnung-credit-note`.
+    temp9-profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung.
+    temp9-invoice = ls_invoice.
+    INSERT temp9 INTO TABLE result.
 
     " the totals of calculate( ): the lines, allowances and charges without amounts
     ls_invoice = allowances_charges( ).
     ls_invoice-number = `RE-2027-0005`.
-    LOOP AT ls_invoice-t_line REFERENCE INTO DATA(lr_line).
+    LOOP AT ls_invoice-t_line REFERENCE INTO lr_line.
       CLEAR lr_line->net_amount.
     ENDLOOP.
-    ls_invoice-t_line[ 1 ]-t_allowance_charge[ 1 ]-amount = 0.
-    ls_invoice-t_allowance_charge[ 1 ]-amount = 0.
+    temp12 = sy-tabix.
+    READ TABLE ls_invoice-t_line INDEX 1 ASSIGNING <temp11>.
+    sy-tabix = temp12.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    temp11 = sy-tabix.
+    READ TABLE <temp11>-t_allowance_charge INDEX 1 ASSIGNING <temp1>.
+    sy-tabix = temp11.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    <temp1>-amount = 0.
+    temp14 = sy-tabix.
+    READ TABLE ls_invoice-t_allowance_charge INDEX 1 ASSIGNING <temp13>.
+    sy-tabix = temp14.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    <temp13>-amount = 0.
     CLEAR: ls_invoice-totals, ls_invoice-t_vat.
-    INSERT VALUE #( name    = `xrechnung-calculated`
-                    profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung
-                    invoice = zabapdoc_cl_adoc_einv=>calculate( ls_invoice ) ) INTO TABLE result.
+    CLEAR temp15.
+    temp15-name = `xrechnung-calculated`.
+    temp15-profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung.
+    temp15-invoice = zabapdoc_cl_adoc_einv=>calculate( ls_invoice ).
+    INSERT temp15 INTO TABLE result.
 
     " the invoice of zabapdoc_cl_adoc_einv_demo, so the reference validators check it
-    INSERT VALUE #( name    = `demo`
-                    profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung
-                    invoice = zabapdoc_cl_adoc_einv_demo=>invoice( ) ) INTO TABLE result.
+    CLEAR temp16.
+    temp16-name = `demo`.
+    temp16-profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung.
+    temp16-invoice = zabapdoc_cl_adoc_einv_demo=>invoice( ).
+    INSERT temp16 INTO TABLE result.
 
   ENDMETHOD.
 
   METHOD zugferd.
 
     " the invoice with three VAT rates in each: what the profile has no place for is left out
-    DATA(ls_invoice) = vat_rates( ).
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    DATA temp17 TYPE ltcl_samples=>ty_s_sample.
+    DATA temp18 TYPE ltcl_samples=>ty_s_sample.
+    DATA temp19 TYPE ltcl_samples=>ty_s_sample.
+    DATA temp20 TYPE ltcl_samples=>ty_s_sample.
+    ls_invoice = vat_rates( ).
     ls_invoice-number = `RE-2027-0011`.
-    INSERT VALUE #( name = `minimum` profile = zabapdoc_cl_adoc_einv=>profiles-minimum invoice = ls_invoice )
+    CLEAR temp17.
+    temp17-name = `minimum`.
+    temp17-profile = zabapdoc_cl_adoc_einv=>profiles-minimum.
+    temp17-invoice = ls_invoice.
+    INSERT temp17
            INTO TABLE result.
     ls_invoice-number = `RE-2027-0012`.
-    INSERT VALUE #( name = `basic-wl` profile = zabapdoc_cl_adoc_einv=>profiles-basic_wl invoice = ls_invoice )
+    CLEAR temp18.
+    temp18-name = `basic-wl`.
+    temp18-profile = zabapdoc_cl_adoc_einv=>profiles-basic_wl.
+    temp18-invoice = ls_invoice.
+    INSERT temp18
            INTO TABLE result.
     ls_invoice-number = `RE-2027-0013`.
-    INSERT VALUE #( name = `basic` profile = zabapdoc_cl_adoc_einv=>profiles-basic invoice = ls_invoice )
+    CLEAR temp19.
+    temp19-name = `basic`.
+    temp19-profile = zabapdoc_cl_adoc_einv=>profiles-basic.
+    temp19-invoice = ls_invoice.
+    INSERT temp19
            INTO TABLE result.
     " EXTENDED: the invoice with allowances and charges, all of it
     ls_invoice = allowances_charges( ).
     ls_invoice-number = `RE-2027-0014`.
-    INSERT VALUE #( name = `extended` profile = zabapdoc_cl_adoc_einv=>profiles-extended invoice = ls_invoice )
+    CLEAR temp20.
+    temp20-name = `extended`.
+    temp20-profile = zabapdoc_cl_adoc_einv=>profiles-extended.
+    temp20-invoice = ls_invoice.
+    INSERT temp20
            INTO TABLE result.
 
   ENDMETHOD.
 
   METHOD minimal.
+    DATA temp1 TYPE zabapdoc_cl_adoc_einv=>ty_t_account.
+    DATA temp2 LIKE LINE OF temp1.
+    DATA temp12 TYPE zabapdoc_cl_adoc_einv=>ty_t_vat.
+    DATA temp13 LIKE LINE OF temp12.
+    DATA temp14 TYPE zabapdoc_cl_adoc_einv=>ty_t_line.
+    DATA temp15 LIKE LINE OF temp14.
 
-    result = VALUE #(
-      number          = `RE-2027-0001`
-      issue_date      = `20270115`
-      type_code       = zabapdoc_cl_adoc_einv=>type_codes-invoice
-      currency        = `EUR`
-      due_date        = `20270214`
-      buyer_reference = `04011000-12345-34`
-      seller          = VALUE #(
-        name               = `ACME GmbH`
-        vat_id             = `DE123456789`
-        electronic_address = VALUE #( id = `invoice@acme.example` scheme = `EM` )
-        address            = VALUE #( line1 = `Example Street 1` city = `Berlin` post_code = `10115` country = `DE` )
-        contact            = VALUE #( name = `Accounts receivable` phone = `+49 30 1234567`
-                                      email = `ar@acme.example` ) )
-      buyer           = VALUE #(
-        name               = `Example AG`
-        electronic_address = VALUE #( id = `invoices@example.example` scheme = `EM` )
-        address            = VALUE #( line1 = `Sample Road 2` city = `Hamburg` post_code = `20095` country = `DE` ) )
-      delivery        = VALUE #( date = `20270110` )
-      payment         = VALUE #( means_code = `58`
-                                 t_account  = VALUE #( ( id = `DE91100000000123456789` ) )
-                                 terms      = `Payable within 30 days net` )
-      totals          = VALUE #( line_total = `1200.00` net_total = `1200.00` vat_total = `228.00`
-                                 gross_total = `1428.00` due = `1428.00` )
-      t_vat           = VALUE #( ( taxable_amount = `1200.00` tax_amount = `228.00` category = `S` rate = 19 ) )
-      t_line          = VALUE #( ( id = `1` name = `Pump` quantity = 12 unit = `C62` net_price = `100.00`
-                                   net_amount = `1200.00` vat_category = `S` vat_rate = 19 ) ) ).
+    CLEAR result.
+    result-number = `RE-2027-0001`.
+    result-issue_date = `20270115`.
+    result-type_code = zabapdoc_cl_adoc_einv=>type_codes-invoice.
+    result-currency = `EUR`.
+    result-due_date = `20270214`.
+    result-buyer_reference = `04011000-12345-34`.
+    CLEAR result-seller.
+    result-seller-name = `ACME GmbH`.
+    result-seller-vat_id = `DE123456789`.
+    CLEAR result-seller-electronic_address.
+    result-seller-electronic_address-id = `invoice@acme.example`.
+    result-seller-electronic_address-scheme = `EM`.
+    CLEAR result-seller-address.
+    result-seller-address-line1 = `Example Street 1`.
+    result-seller-address-city = `Berlin`.
+    result-seller-address-post_code = `10115`.
+    result-seller-address-country = `DE`.
+    CLEAR result-seller-contact.
+    result-seller-contact-name = `Accounts receivable`.
+    result-seller-contact-phone = `+49 30 1234567`.
+    result-seller-contact-email = `ar@acme.example`.
+    CLEAR result-buyer.
+    result-buyer-name = `Example AG`.
+    CLEAR result-buyer-electronic_address.
+    result-buyer-electronic_address-id = `invoices@example.example`.
+    result-buyer-electronic_address-scheme = `EM`.
+    CLEAR result-buyer-address.
+    result-buyer-address-line1 = `Sample Road 2`.
+    result-buyer-address-city = `Hamburg`.
+    result-buyer-address-post_code = `20095`.
+    result-buyer-address-country = `DE`.
+    CLEAR result-delivery.
+    result-delivery-date = `20270110`.
+    CLEAR result-payment.
+    result-payment-means_code = `58`.
+    CLEAR temp1.
+    temp2-id = `DE91100000000123456789`.
+    INSERT temp2 INTO TABLE temp1.
+    result-payment-t_account = temp1.
+    result-payment-terms = `Payable within 30 days net`.
+    CLEAR result-totals.
+    result-totals-line_total = `1200.00`.
+    result-totals-net_total = `1200.00`.
+    result-totals-vat_total = `228.00`.
+    result-totals-gross_total = `1428.00`.
+    result-totals-due = `1428.00`.
+    CLEAR temp12.
+    temp13-taxable_amount = `1200.00`.
+    temp13-tax_amount = `228.00`.
+    temp13-category = `S`.
+    temp13-rate = 19.
+    INSERT temp13 INTO TABLE temp12.
+    result-t_vat = temp12.
+    CLEAR temp14.
+    temp15-id = `1`.
+    temp15-name = `Pump`.
+    temp15-quantity = 12.
+    temp15-unit = `C62`.
+    temp15-net_price = `100.00`.
+    temp15-net_amount = `1200.00`.
+    temp15-vat_category = `S`.
+    temp15-vat_rate = 19.
+    INSERT temp15 INTO TABLE temp14.
+    result-t_line = temp14.
 
   ENDMETHOD.
 
   METHOD allowances_charges.
+    DATA temp21 TYPE zabapdoc_cl_adoc_einv=>ty_t_line.
+    DATA temp22 LIKE LINE OF temp21.
+    DATA temp16 TYPE zabapdoc_cl_adoc_einv=>ty_t_line_allowance_charge.
+    DATA temp17 LIKE LINE OF temp16.
+    DATA temp18 TYPE zabapdoc_cl_adoc_einv=>ty_t_line_allowance_charge.
+    DATA temp19 LIKE LINE OF temp18.
+    DATA temp23 TYPE zabapdoc_cl_adoc_einv=>ty_t_allowance_charge.
+    DATA temp24 LIKE LINE OF temp23.
+    DATA temp25 TYPE zabapdoc_cl_adoc_einv=>ty_t_vat.
+    DATA temp26 LIKE LINE OF temp25.
 
     result = minimal( ).
     result-number = `RE-2027-0002`.
-    result-t_line = VALUE #(
-      ( id = `1` name = `Screw M8` description = `Steel, zinc plated` seller_item_id = `S-M8`
-        quantity = 10 unit = `H87` gross_price = `52.00` price_discount = `2.00` net_price = `50.00`
-        t_allowance_charge = VALUE #( ( charge = abap_false amount = `25.00` base_amount = `500.00` percent = 5
-                                        reason = `Volume discount` reason_code = `95` ) )
-        net_amount = `475.00` vat_category = `S` vat_rate = 19 )
-      ( id = `2` name = `Assembly` quantity = 2 unit = `HUR` net_price = `120.00`
-        t_allowance_charge = VALUE #( ( charge = abap_true amount = `10.00` reason = `Travel` reason_code = `ABK` ) )
-        net_amount = `250.00` vat_category = `S` vat_rate = 19 ) ).
-    result-t_allowance_charge = VALUE #(
-      ( charge = abap_false amount = `72.50` base_amount = `725.00` percent = 10 vat_category = `S` vat_rate = 19
-        reason = `Discount` reason_code = `95` )
-      ( charge = abap_true amount = `15.00` vat_category = `S` vat_rate = 19 reason = `Freight` reason_code = `FC` ) ).
-    result-totals = VALUE #( line_total = `725.00` allowance_total = `72.50` charge_total = `15.00`
-                             net_total = `667.50` vat_total = `126.83` gross_total = `794.33` due = `794.33` ).
-    result-t_vat = VALUE #( ( taxable_amount = `667.50` tax_amount = `126.83` category = `S` rate = 19 ) ).
+    CLEAR temp21.
+    CLEAR temp22.
+    temp22-id = `1`.
+    temp22-name = `Screw M8`.
+    temp22-description = `Steel, zinc plated`.
+    temp22-seller_item_id = `S-M8`.
+    temp22-quantity = 10.
+    temp22-unit = `H87`.
+    temp22-gross_price = `52.00`.
+    temp22-price_discount = `2.00`.
+    temp22-net_price = `50.00`.
+    CLEAR temp16.
+    temp17-charge = abap_false.
+    temp17-amount = `25.00`.
+    temp17-base_amount = `500.00`.
+    temp17-percent = 5.
+    temp17-reason = `Volume discount`.
+    temp17-reason_code = `95`.
+    INSERT temp17 INTO TABLE temp16.
+    temp22-t_allowance_charge = temp16.
+    temp22-net_amount = `475.00`.
+    temp22-vat_category = `S`.
+    temp22-vat_rate = 19.
+    INSERT temp22 INTO TABLE temp21.
+    CLEAR temp22.
+    temp22-id = `2`.
+    temp22-name = `Assembly`.
+    temp22-quantity = 2.
+    temp22-unit = `HUR`.
+    temp22-net_price = `120.00`.
+    CLEAR temp18.
+    temp19-charge = abap_true.
+    temp19-amount = `10.00`.
+    temp19-reason = `Travel`.
+    temp19-reason_code = `ABK`.
+    INSERT temp19 INTO TABLE temp18.
+    temp22-t_allowance_charge = temp18.
+    temp22-net_amount = `250.00`.
+    temp22-vat_category = `S`.
+    temp22-vat_rate = 19.
+    INSERT temp22 INTO TABLE temp21.
+    result-t_line = temp21.
+    CLEAR temp23.
+    CLEAR temp24.
+    temp24-charge = abap_false.
+    temp24-amount = `72.50`.
+    temp24-base_amount = `725.00`.
+    temp24-percent = 10.
+    temp24-vat_category = `S`.
+    temp24-vat_rate = 19.
+    temp24-reason = `Discount`.
+    temp24-reason_code = `95`.
+    INSERT temp24 INTO TABLE temp23.
+    CLEAR temp24.
+    temp24-charge = abap_true.
+    temp24-amount = `15.00`.
+    temp24-vat_category = `S`.
+    temp24-vat_rate = 19.
+    temp24-reason = `Freight`.
+    temp24-reason_code = `FC`.
+    INSERT temp24 INTO TABLE temp23.
+    result-t_allowance_charge = temp23.
+    CLEAR result-totals.
+    result-totals-line_total = `725.00`.
+    result-totals-allowance_total = `72.50`.
+    result-totals-charge_total = `15.00`.
+    result-totals-net_total = `667.50`.
+    result-totals-vat_total = `126.83`.
+    result-totals-gross_total = `794.33`.
+    result-totals-due = `794.33`.
+    CLEAR temp25.
+    temp26-taxable_amount = `667.50`.
+    temp26-tax_amount = `126.83`.
+    temp26-category = `S`.
+    temp26-rate = 19.
+    INSERT temp26 INTO TABLE temp25.
+    result-t_vat = temp25.
 
   ENDMETHOD.
 
   METHOD vat_rates.
+    DATA temp27 TYPE zabapdoc_cl_adoc_einv=>ty_t_line.
+    DATA temp28 LIKE LINE OF temp27.
+    DATA temp29 TYPE zabapdoc_cl_adoc_einv=>ty_t_vat.
+    DATA temp30 LIKE LINE OF temp29.
 
     result = minimal( ).
     result-number = `RE-2027-0003`.
-    result-t_line = VALUE #(
-      ( id = `1` name = `Pump` quantity = 1 unit = `C62` net_price = `100.00`
-        net_amount = `100.00` vat_category = `S` vat_rate = 19 )
-      ( id = `2` name = `Manual` quantity = 3 unit = `C62` net_price = `20.00`
-        net_amount = `60.00` vat_category = `S` vat_rate = 7 )
-      ( id = `3` name = `Training` quantity = 1 unit = `C62` net_price = `50.00`
-        net_amount = `50.00` vat_category = `E` vat_rate = 0 ) ).
-    result-t_vat = VALUE #(
-      ( taxable_amount = `100.00` tax_amount = `19.00` category = `S` rate = 19 )
-      ( taxable_amount = `60.00` tax_amount = `4.20` category = `S` rate = 7 )
-      ( taxable_amount = `50.00` tax_amount = `0.00` category = `E` rate = 0
-        exemption_reason = `Exempt training service` ) ).
-    result-totals = VALUE #( line_total = `210.00` net_total = `210.00` vat_total = `23.20`
-                             gross_total = `233.20` paid = `50.00` due = `183.20` ).
+    CLEAR temp27.
+    temp28-id = `1`.
+    temp28-name = `Pump`.
+    temp28-quantity = 1.
+    temp28-unit = `C62`.
+    temp28-net_price = `100.00`.
+    temp28-net_amount = `100.00`.
+    temp28-vat_category = `S`.
+    temp28-vat_rate = 19.
+    INSERT temp28 INTO TABLE temp27.
+    temp28-id = `2`.
+    temp28-name = `Manual`.
+    temp28-quantity = 3.
+    temp28-unit = `C62`.
+    temp28-net_price = `20.00`.
+    temp28-net_amount = `60.00`.
+    temp28-vat_category = `S`.
+    temp28-vat_rate = 7.
+    INSERT temp28 INTO TABLE temp27.
+    temp28-id = `3`.
+    temp28-name = `Training`.
+    temp28-quantity = 1.
+    temp28-unit = `C62`.
+    temp28-net_price = `50.00`.
+    temp28-net_amount = `50.00`.
+    temp28-vat_category = `E`.
+    temp28-vat_rate = 0.
+    INSERT temp28 INTO TABLE temp27.
+    result-t_line = temp27.
+    CLEAR temp29.
+    CLEAR temp30.
+    temp30-taxable_amount = `100.00`.
+    temp30-tax_amount = `19.00`.
+    temp30-category = `S`.
+    temp30-rate = 19.
+    INSERT temp30 INTO TABLE temp29.
+    CLEAR temp30.
+    temp30-taxable_amount = `60.00`.
+    temp30-tax_amount = `4.20`.
+    temp30-category = `S`.
+    temp30-rate = 7.
+    INSERT temp30 INTO TABLE temp29.
+    CLEAR temp30.
+    temp30-taxable_amount = `50.00`.
+    temp30-tax_amount = `0.00`.
+    temp30-category = `E`.
+    temp30-rate = 0.
+    temp30-exemption_reason = `Exempt training service`.
+    INSERT temp30 INTO TABLE temp29.
+    result-t_vat = temp29.
+    CLEAR result-totals.
+    result-totals-line_total = `210.00`.
+    result-totals-net_total = `210.00`.
+    result-totals-vat_total = `23.20`.
+    result-totals-gross_total = `233.20`.
+    result-totals-paid = `50.00`.
+    result-totals-due = `183.20`.
 
   ENDMETHOD.
 
@@ -799,8 +1046,18 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   METHOD assert_sample.
 
-    DATA(lt_sample) = ltcl_samples=>samples( ).
-    DATA(ls_sample) = lt_sample[ name = name ].
+    DATA lt_sample TYPE ltcl_samples=>ty_t_sample.
+    DATA ls_sample LIKE LINE OF lt_sample.
+    FIELD-SYMBOLS <temp20> LIKE LINE OF lt_sample.
+    DATA temp21 LIKE sy-tabix.
+    lt_sample = ltcl_samples=>samples( ).
+    temp21 = sy-tabix.
+    READ TABLE lt_sample WITH KEY name = name ASSIGNING <temp20>.
+    sy-tabix = temp21.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_sample = <temp20>.
     cl_abap_unit_assert=>assert_equals( exp = ltcl_samples=>expected( name )
                                         act = xml( invoice = ls_sample-invoice
                                                    profile = ls_sample-profile )
@@ -828,7 +1085,8 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   METHOD write_credit_note.
 
-    DATA(ls_invoice) = ltcl_samples=>minimal( ).
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    ls_invoice = ltcl_samples=>minimal( ).
     ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.
 
     cl_abap_unit_assert=>assert_char_cp( exp = `*<ram:TypeCode>381</ram:TypeCode>*`
@@ -838,7 +1096,8 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   METHOD write_en16931.
 
-    DATA(lv_xml) = xml( invoice = ltcl_samples=>minimal( )
+    DATA lv_xml TYPE string.
+    lv_xml = xml( invoice = ltcl_samples=>minimal( )
                         profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ).
 
     cl_abap_unit_assert=>assert_char_cp( exp = `*<ram:ID>urn:cen.eu:en16931:2017</ram:ID>*`
@@ -848,7 +1107,8 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   METHOD write_escapes_text.
 
-    DATA(ls_invoice) = ltcl_samples=>minimal( ).
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    ls_invoice = ltcl_samples=>minimal( ).
     ls_invoice-seller-name = `Smith & Sons <Ltd>`.
 
     cl_abap_unit_assert=>assert_char_cp( exp = `*<ram:Name>Smith &amp; Sons &lt;Ltd&gt;</ram:Name>*`
@@ -869,7 +1129,8 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   METHOD write_unknown_type_code.
 
-    DATA(ls_invoice) = ltcl_samples=>minimal( ).
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    ls_invoice = ltcl_samples=>minimal( ).
     ls_invoice-type_code = `326`.
 
     TRY.
@@ -894,10 +1155,17 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   METHOD write_zugferd_subsets.
 
-    LOOP AT ltcl_samples=>zugferd( ) INTO DATA(ls_sample).
-      DATA(lv_xml) = xml( invoice = ls_sample-invoice
+    DATA temp31 TYPE ltcl_samples=>ty_t_sample.
+    DATA ls_sample LIKE LINE OF temp31.
+      DATA lv_xml TYPE string.
+      DATA ls_read TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+      DATA temp1 TYPE xsdboolean.
+      DATA temp2 TYPE xsdboolean.
+    temp31 = ltcl_samples=>zugferd( ).
+    LOOP AT temp31 INTO ls_sample.
+      lv_xml = xml( invoice = ls_sample-invoice
                           profile = ls_sample-profile ).
-      DATA(ls_read) = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) ).
+      ls_read = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) ).
       cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv_cii=>guideline_id( ls_sample-profile )
                                           act = ls_read-specification_id
                                           msg = ls_sample-name ).
@@ -909,9 +1177,11 @@ CLASS ltcl_cii IMPLEMENTATION.
       cl_abap_unit_assert=>assert_equals( exp = ls_sample-invoice-totals-due
                                           act = ls_read-totals-due ).
       " lines in BASIC and EXTENDED only
-      cl_abap_unit_assert=>assert_equals( exp = xsdbool( ls_sample-profile = zabapdoc_cl_adoc_einv=>profiles-basic
-                                                      OR ls_sample-profile = zabapdoc_cl_adoc_einv=>profiles-extended )
-                                          act = xsdbool( ls_read-t_line IS NOT INITIAL )
+      temp1 = boolc( ls_sample-profile = zabapdoc_cl_adoc_einv=>profiles-basic
+OR ls_sample-profile = zabapdoc_cl_adoc_einv=>profiles-extended ).
+      temp2 = boolc( ls_read-t_line IS NOT INITIAL ).
+      cl_abap_unit_assert=>assert_equals( exp = temp1
+                                          act = temp2
                                           msg = ls_sample-name ).
       " nothing written empty but the delivery of MINIMUM, which has no content
       cl_abap_unit_assert=>assert_char_np( act = lv_xml
@@ -932,7 +1202,16 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   METHOD left_out.
 
-    DATA(ls_invoice) = ltcl_samples=>vat_rates( ).
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    DATA lt_path TYPE string_table.
+    DATA temp32 TYPE i.
+    DATA n TYPE i.
+    DATA lv_path LIKE LINE OF lt_path.
+    DATA temp2 TYPE xsdboolean.
+    DATA temp1 LIKE sy-subrc.
+    DATA temp3 TYPE xsdboolean.
+    DATA temp4 LIKE sy-subrc.
+    ls_invoice = ltcl_samples=>vat_rates( ).
 
     cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_cii=>left_out(
                                              invoice = ls_invoice
@@ -940,20 +1219,26 @@ CLASS ltcl_cii IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_cii=>left_out(
                                              invoice = ls_invoice
                                              profile = zabapdoc_cl_adoc_einv=>profiles-extended ) ).
-    DATA(lt_path) = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = ls_invoice
+    lt_path = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = ls_invoice
                                                           profile = zabapdoc_cl_adoc_einv=>profiles-minimum ).
     " each path once, an element with its content as one
+    n = 0.
+    LOOP AT lt_path INTO lv_path WHERE table_line = `SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem`.
+      n = n + 1.
+    ENDLOOP.
+    temp32 = n.
     cl_abap_unit_assert=>assert_equals(
         exp = 1
-        act = REDUCE i( INIT n = 0
-                        FOR lv_path IN lt_path
-                        WHERE ( table_line = `SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem` )
-                        NEXT n = n + 1 ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( line_exists(
-        lt_path[ table_line = `SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/AssociatedDocumentLineDocument` ] ) ) ).
+        act = temp32 ).
+    READ TABLE lt_path WITH KEY table_line = `SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/AssociatedDocumentLineDocument` TRANSPORTING NO FIELDS.
+    temp1 = sy-subrc.
+    temp2 = boolc( temp1 = 0 ).
+    cl_abap_unit_assert=>assert_false( temp2 ).
     " the buyer's address: in the schema of MINIMUM, but not used
-    cl_abap_unit_assert=>assert_true( xsdbool( line_exists(
-        lt_path[ table_line = `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/BuyerTradeParty/PostalTradeAddress` ] ) ) ).
+    READ TABLE lt_path WITH KEY table_line = `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/BuyerTradeParty/PostalTradeAddress` TRANSPORTING NO FIELDS.
+    temp4 = sy-subrc.
+    temp3 = boolc( temp4 = 0 ).
+    cl_abap_unit_assert=>assert_true( temp3 ).
 
   ENDMETHOD.
 
@@ -966,7 +1251,8 @@ CLASS ltcl_cii IMPLEMENTATION.
   METHOD read_expected_file.
 
     " the file the writer wrote: the invoice, with BT-23 and BT-24 the profile added
-    DATA(ls_expected) = ltcl_samples=>allowances_charges( ).
+    DATA ls_expected TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    ls_expected = ltcl_samples=>allowances_charges( ).
     ls_expected-business_process = zabapdoc_cl_adoc_einv_cii=>business_process_xrechnung.
     ls_expected-specification_id = zabapdoc_cl_adoc_einv_cii=>guideline-xrechnung.
 
@@ -979,7 +1265,8 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   METHOD read_other_prefixes.
 
-    DATA(lv_xml) = ltcl_samples=>expected( `minimal` ).
+    DATA lv_xml TYPE string.
+    lv_xml = ltcl_samples=>expected( `minimal` ).
     " rsm as default namespace, ram as x, udt as d
     lv_xml = replace( val = lv_xml sub = `xmlns:rsm=` with = `xmlns=` occ = 0 ).
     lv_xml = replace( val = lv_xml sub = `rsm:` with = `` occ = 0 ).
@@ -996,14 +1283,19 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   METHOD read_skips_unknown.
 
-    DATA(lv_xml) = replace( val  = ltcl_samples=>expected( `minimal` )
+    DATA lv_xml TYPE string.
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    DATA temp33 TYPE string_table.
+    lv_xml = replace( val  = ltcl_samples=>expected( `minimal` )
                             sub  = `<ram:TypeCode>380</ram:TypeCode>`
                             with = `<ram:TypeCode>380</ram:TypeCode><ram:Purpose>Test<ram:Inner>x</ram:Inner></ram:Purpose>` ).
 
-    DATA(ls_invoice) = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) ).
+    ls_invoice = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) ).
 
     " the element and everything inside it is left out, the rest is read
-    cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( `/CrossIndustryInvoice/ExchangedDocument/Purpose` ) )
+    CLEAR temp33.
+    INSERT `/CrossIndustryInvoice/ExchangedDocument/Purpose` INTO TABLE temp33.
+    cl_abap_unit_assert=>assert_equals( exp = temp33
                                         act = zabapdoc_cl_adoc_einv_cii=>skipped( ) ).
     cl_abap_unit_assert=>assert_equals( exp = `380`
                                         act = ls_invoice-type_code ).
@@ -1014,17 +1306,23 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   METHOD read_not_a_number.
 
-    DATA(lv_xml) = replace( val  = ltcl_samples=>expected( `minimal` )
+    DATA lv_xml TYPE string.
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    DATA temp35 TYPE string_table.
+    DATA temp22 LIKE LINE OF temp35.
+    lv_xml = replace( val  = ltcl_samples=>expected( `minimal` )
                             sub  = `<ram:GrandTotalAmount>1428.00</ram:GrandTotalAmount>`
                             with = `<ram:GrandTotalAmount>much</ram:GrandTotalAmount>` ).
 
-    DATA(ls_invoice) = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) ).
+    ls_invoice = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) ).
 
     cl_abap_unit_assert=>assert_initial( ls_invoice-totals-gross_total ).
+    CLEAR temp35.
+    temp22 = `/CrossIndustryInvoice/SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/` &&
+`SpecifiedTradeSettlementHeaderMonetarySummation/GrandTotalAmount much`.
+    INSERT temp22 INTO TABLE temp35.
     cl_abap_unit_assert=>assert_equals(
-        exp = VALUE string_table(
-          ( `/CrossIndustryInvoice/SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/` &&
-            `SpecifiedTradeSettlementHeaderMonetarySummation/GrandTotalAmount much` ) )
+        exp = temp35
         act = zabapdoc_cl_adoc_einv_cii=>skipped( ) ).
 
   ENDMETHOD.
@@ -1051,15 +1349,20 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   METHOD round_trip_samples.
 
-    LOOP AT ltcl_samples=>samples( ) INTO DATA(ls_sample).
+    DATA temp37 TYPE ltcl_samples=>ty_t_sample.
+    DATA ls_sample LIKE LINE OF temp37.
+      DATA ls_expected LIKE ls_sample-invoice.
+      DATA ls_read TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    temp37 = ltcl_samples=>samples( ).
+    LOOP AT temp37 INTO ls_sample.
       " what the writer adds: the specification identifier, for XRECHNUNG a business process
-      DATA(ls_expected) = ls_sample-invoice.
+      ls_expected = ls_sample-invoice.
       ls_expected-specification_id = zabapdoc_cl_adoc_einv_cii=>guideline_id( ls_sample-profile ).
       IF ls_expected-business_process IS INITIAL AND ls_sample-profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung.
         ls_expected-business_process = zabapdoc_cl_adoc_einv_cii=>business_process_xrechnung.
       ENDIF.
 
-      DATA(ls_read) = zabapdoc_cl_adoc_einv_cii=>read( zabapdoc_cl_adoc_einv_cii=>write(
+      ls_read = zabapdoc_cl_adoc_einv_cii=>read( zabapdoc_cl_adoc_einv_cii=>write(
                                                             invoice = ls_sample-invoice
                                                             profile = ls_sample-profile ) ).
 
@@ -1075,7 +1378,10 @@ CLASS ltcl_cii IMPLEMENTATION.
   METHOD samples_both_syntaxes.
 
     " every sample written as CII and read, written as UBL and read: the same data
-    LOOP AT ltcl_samples=>samples( ) INTO DATA(ls_sample).
+    DATA temp38 TYPE ltcl_samples=>ty_t_sample.
+    DATA ls_sample LIKE LINE OF temp38.
+    temp38 = ltcl_samples=>samples( ).
+    LOOP AT temp38 INTO ls_sample.
       cl_abap_unit_assert=>assert_equals(
           exp = zabapdoc_cl_adoc_einv_cii=>read( zabapdoc_cl_adoc_einv_cii=>write( invoice = ls_sample-invoice
                                                                                      profile = ls_sample-profile ) )
@@ -1089,7 +1395,8 @@ CLASS ltcl_cii IMPLEMENTATION.
   METHOD read_department.
 
     " a department as the contact point, when there is no person
-    DATA(lv_xml) = replace( val  = ltcl_samples=>expected( `minimal` )
+    DATA lv_xml TYPE string.
+    lv_xml = replace( val  = ltcl_samples=>expected( `minimal` )
                             sub  = `<ram:PersonName>Accounts receivable</ram:PersonName>`
                             with = `<ram:DepartmentName>Accounting</ram:DepartmentName>` ).
 
