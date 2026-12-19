@@ -521,9 +521,11 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
     DATA lt_name TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
 
     LOOP AT ms_invoice-t_attachment INTO DATA(ls_attachment) WHERE filename IS NOT INITIAL.
+      " the row of the attachment - INSERT sets sy-tabix to a row of lt_name
+      DATA(lv_index) = sy-tabix.
       INSERT ls_attachment-filename INTO TABLE lt_name.
       IF sy-subrc <> 0.
-        add( rule = `BR-DE-22` term = `BT-125-2` path = |T_ATTACHMENT[{ sy-tabix }]-FILENAME|
+        add( rule = `BR-DE-22` term = `BT-125-2` path = |T_ATTACHMENT[{ lv_index }]-FILENAME|
              text = |The file name { ls_attachment-filename } is used twice.| ).
       ENDIF.
     ENDLOOP.

@@ -142,6 +142,12 @@ CLASS ltcl_rule_de IMPLEMENTATION.
     ls_invoice = valid( ).
     ls_invoice-t_attachment = VALUE #( ( id = `1` filename = `a.pdf` ) ( id = `2` filename = `a.pdf` ) ).
     assert_breaks( invoice = ls_invoice rule = `BR-DE-22` ).
+    " the path names the attachment that repeats the name
+    ls_invoice-t_attachment = VALUE #( ( id = `1` filename = `b.pdf` ) ( id = `2` filename = `a.pdf` )
+                                       ( id = `3` filename = `b.pdf` ) ).
+    DATA(lt_finding) = zabapdoc_cl_adoc_einv_rule_de=>check( ls_invoice ).
+    cl_abap_unit_assert=>assert_equals( exp = `T_ATTACHMENT[3]-FILENAME`
+                                        act = lt_finding[ rule = `BR-DE-22` ]-path ).
 
     ls_invoice = valid( ).
     ls_invoice-type_code = `384`.
