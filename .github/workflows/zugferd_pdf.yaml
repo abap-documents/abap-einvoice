@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # abap-pdf at a commit of its main branch; move it in AGENTS.md as well
+  # abap-pdf at a commit of its main branch; say so in the change that moves it (AGENTS.md)
   ABAP_PDF_COMMIT: 'f759d2a5da5d991dc06522f063ae2de7c6318c90'
   # Mustang-CLI from Maven Central, with veraPDF
   MUSTANG_VERSION: '2.27.0'
