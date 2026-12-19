@@ -1801,7 +1801,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
              text = |The VAT category { category } asks for an exemption reason or its code.| ).
       ELSEIF required = abap_false AND lv_given = abap_true.
         add( rule = rule term = `BT-120` path = |T_VAT[{ sy-tabix }]-EXEMPTION_REASON|
-             text = |The VAT category { category } has no exemption reason.| ).
+             text = |With the VAT category { category } no exemption reason or code may be given.| ).
       ENDIF.
     ENDLOOP.
 
