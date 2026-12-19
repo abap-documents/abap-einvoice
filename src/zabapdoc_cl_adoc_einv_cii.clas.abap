@@ -47,10 +47,10 @@ CLASS zabapdoc_cl_adoc_einv_cii DEFINITION
     "! trailing zeros, dates in the format 102 (YYYYMMDD).
     "! The profile XRECHNUNG writes business_process_xrechnung as BT-23 when the invoice
     "! has no business process: XRechnung asks for one.
-    "! @parameter invoice | the invoice; an empty type code is written as 380
     "! The profiles MINIMUM, BASIC WL and BASIC carry a part of the model only: what they
     "! have no place for is left out - left_out( ) lists it. EXTENDED writes all the model
     "! holds; the fields EXTENDED adds beyond EN 16931 are not in the model.
+    "! @parameter invoice | the invoice; an empty type code is written as 380
     "! @parameter profile | a constant of zabapdoc_cl_adoc_einv=&gt;profiles
     "! @parameter result  | the XML, UTF-8
     "! @raising zabapdoc_cx_adoc_einv_error | the profile or the document type is not supported
