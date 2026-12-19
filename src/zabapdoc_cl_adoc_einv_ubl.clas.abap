@@ -1,6 +1,7 @@
 "! <p class="shorttext synchronized">einvoice - OASIS UBL</p>
 "! The invoice of zabapdoc_cl_adoc_einv as OASIS UBL 2.1, the second syntax EN 16931
-"! binds: write( ) makes an Invoice or a CreditNote of the model.
+"! binds: write( ) makes an Invoice or a CreditNote of the model, read( ) the model of
+"! either.
 CLASS zabapdoc_cl_adoc_einv_ubl DEFINITION
   PUBLIC
   FINAL

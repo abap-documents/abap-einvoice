@@ -521,9 +521,11 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
     DATA lt_name TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
 
     LOOP AT ms_invoice-t_attachment INTO DATA(ls_attachment) WHERE filename IS NOT INITIAL.
+      " the row of the attachment - INSERT sets sy-tabix to a row of lt_name
+      DATA(lv_index) = sy-tabix.
       INSERT ls_attachment-filename INTO TABLE lt_name.
       IF sy-subrc <> 0.
-        add( rule = `BR-DE-22` term = `BT-125-2` path = |T_ATTACHMENT[{ sy-tabix }]-FILENAME|
+        add( rule = `BR-DE-22` term = `BT-125-2` path = |T_ATTACHMENT[{ lv_index }]-FILENAME|
              text = |The file name { ls_attachment-filename } is used twice.| ).
       ENDIF.
     ENDLOOP.
@@ -744,13 +746,13 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD peppol_en16931_r041.
 
-    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge) WHERE percent IS NOT INITIAL AND base_amount IS INITIAL.
+    LOOP AT ms_invoice-t_allowance_charge TRANSPORTING NO FIELDS WHERE percent IS NOT INITIAL AND base_amount IS INITIAL.
       add( rule = `PEPPOL-EN16931-R041` term = `BT-93` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-BASE_AMOUNT|
            text = `An allowance or a charge has a percentage, but no base amount.` ).
     ENDLOOP.
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
       DATA(lv_line) = sy-tabix.
-      LOOP AT ls_line-t_allowance_charge INTO DATA(ls_line_charge) WHERE percent IS NOT INITIAL AND base_amount IS INITIAL.
+      LOOP AT ls_line-t_allowance_charge TRANSPORTING NO FIELDS WHERE percent IS NOT INITIAL AND base_amount IS INITIAL.
         add( rule = `PEPPOL-EN16931-R041` term = `BT-137`
              path = |T_LINE[{ lv_line }]-T_ALLOWANCE_CHARGE[{ sy-tabix }]-BASE_AMOUNT|
              text = `An allowance or a charge of a line has a percentage, but no base amount.` ).
@@ -761,13 +763,13 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD peppol_en16931_r042.
 
-    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge) WHERE base_amount IS NOT INITIAL AND percent IS INITIAL.
+    LOOP AT ms_invoice-t_allowance_charge TRANSPORTING NO FIELDS WHERE base_amount IS NOT INITIAL AND percent IS INITIAL.
       add( rule = `PEPPOL-EN16931-R042` term = `BT-94` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-PERCENT|
            text = `An allowance or a charge has a base amount, but no percentage.` ).
     ENDLOOP.
     LOOP AT ms_invoice-t_line INTO DATA(ls_line).
       DATA(lv_line) = sy-tabix.
-      LOOP AT ls_line-t_allowance_charge INTO DATA(ls_line_charge) WHERE base_amount IS NOT INITIAL AND percent IS INITIAL.
+      LOOP AT ls_line-t_allowance_charge TRANSPORTING NO FIELDS WHERE base_amount IS NOT INITIAL AND percent IS INITIAL.
         add( rule = `PEPPOL-EN16931-R042` term = `BT-138`
              path = |T_LINE[{ lv_line }]-T_ALLOWANCE_CHARGE[{ sy-tabix }]-PERCENT|
              text = `An allowance or a charge of a line has a base amount, but no percentage.` ).
