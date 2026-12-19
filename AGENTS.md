@@ -372,9 +372,8 @@ with `attach_invoice( level = <profile> )`; Mustang-CLI 2.27.0 then has to find 
 PDF/A compliant (veraPDF) with three parts valid and nothing invalid, and has to reject a
 file whose XML is broken on purpose (BR-CO-16). abap-pdf is no part of this repository and
 nothing of it is copied. To move it: change `ABAP_PDF_COMMIT` to a commit of its `main` and
-say so in the change. The pinned commit is from before abap-pdf took the prefix
-`zabapdoc_<type>_adoc_`: the script calls its classes by their former names until the pin
-moves to a commit with the new ones. The script also reads every PDF back as a receiver would (8.3):
+say so in the change. The pinned commit has abap-pdf's prefix `zabapdoc_<type>_adoc_`, and
+the script calls its classes by those names. The script also reads every PDF back as a receiver would (8.3):
 `zabapdoc_cl_adoc_pdf_reader=>attachments( )` gives the embedded files - exactly one, named
 `factur-x.xml` (`xrechnung.xml` for XRECHNUNG), `text/xml`, the bytes attached -, `read( )`
 makes an invoice of it, which has to equal the one read from the XML before; for EN 16931,
