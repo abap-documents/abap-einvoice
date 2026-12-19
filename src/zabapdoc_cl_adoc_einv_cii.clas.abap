@@ -1,6 +1,7 @@
 "! <p class="shorttext synchronized">einvoice - UN/CEFACT CII</p>
 "! The invoice of zabapdoc_cl_adoc_einv as UN/CEFACT Cross Industry Invoice (D16B, the
-"! syntax EN 16931 binds): write( ) makes the XML of the model.
+"! syntax EN 16931 binds): write( ) makes the XML of the model, read( ) the model of
+"! the XML.
 CLASS zabapdoc_cl_adoc_einv_cii DEFINITION
   PUBLIC
   FINAL
