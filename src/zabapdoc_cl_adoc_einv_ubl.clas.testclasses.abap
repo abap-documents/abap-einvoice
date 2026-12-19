@@ -14,6 +14,7 @@ CLASS ltcl_ubl DEFINITION FINAL
     METHODS read_other_prefixes     FOR TESTING.
     METHODS read_skips_unknown      FOR TESTING.
     METHODS read_wrong_root         FOR TESTING.
+    METHODS read_not_well_formed    FOR TESTING.
 
     "! An invoice with every field of the model filled
     CLASS-METHODS full
@@ -399,6 +400,17 @@ CLASS ltcl_ubl IMPLEMENTATION.
         zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string(
                                               `<Order><ID>1</ID></Order>` ) ).
         cl_abap_unit_assert=>fail( `a root other than Invoice or CreditNote raises` ).
+      CATCH zabapdoc_cx_adoc_einv_error ##NO_HANDLER.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD read_not_well_formed.
+
+    TRY.
+        zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string(
+                                              `<Invoice><ID>1</ID>` ) ).
+        cl_abap_unit_assert=>fail( `XML that is not well-formed raises` ).
       CATCH zabapdoc_cx_adoc_einv_error ##NO_HANDLER.
     ENDTRY.
 
