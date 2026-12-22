@@ -147,8 +147,9 @@ jobs:
         done
 
     # the measure: the verdict of the classes against that of the KoSIT validator,
-    # over the public test instances; fails when it falls below the number in
+    # over the public test instances; fails when it falls below the count or proportion in
     # .github/einvoice-measure.json
+    - run: node --test .github/scripts/agreement.test.mjs
     - name: The public test instances
       run: |
         node .github/scripts/test-instances.mjs "$RUNNER_TEMP/instances"

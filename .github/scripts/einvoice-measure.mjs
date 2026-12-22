@@ -21,9 +21,10 @@
  *         of the classes.
  *     A file no scenario of the validator takes (another profile of ZUGFeRD)
  *     is not measured. Prints `n of m with the same verdict`, writes every
- *     difference into differences.json, and exits 1 when n is below the
- *     number recorded in .github/einvoice-measure.json.
+ *     difference into differences.json, and exits 1 when the count or proportion falls below the
+ *     baseline recorded in .github/einvoice-measure.json.
  */
+import {meetsBaseline} from './agreement.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -118,17 +119,20 @@ for (const file of fs.readdirSync(folder).filter((f) => f.endsWith('.xml')).sort
 }
 
 const same = result.filter((r) => r.same).length;
-const record = fs.existsSync(RECORD) ? JSON.parse(fs.readFileSync(RECORD, 'utf8')) : { same: 0 };
+const record = JSON.parse(fs.readFileSync(RECORD, 'utf8'));
 console.log(`einvoice-measure: ${same} of ${result.length} with the same verdict (recorded: ${record.same} of ${record.of ?? '?'})`);
 for (const r of result.filter((x) => !x.same)) {
   console.log(`differs: ${r.file} (${r.profile}) - reference ${r.reference}, abap ${r.abap}`);
   if (r.only_reference.length) console.log(`  only the reference: ${r.only_reference.join(' ')}`);
   if (r.only_abap.length) console.log(`  only abap: ${r.only_abap.join(' ')}`);
 }
+const falseAccepts = result.filter(r => !r.same && r.abap === 'valid').length;
+const falseRejects = result.filter(r => !r.same && r.abap !== 'valid').length;
+console.log(`False accepts: ${falseAccepts}, false rejects: ${falseRejects}`);
 if (differencesFile) {
-  fs.writeFileSync(differencesFile, `${JSON.stringify({ same, of: result.length, result: result.filter((r) => !r.same || r.only_reference.length || r.only_abap.length) }, null, 2)}\n`);
+  fs.writeFileSync(differencesFile, `${JSON.stringify({ same, of: result.length, falseAccepts, falseRejects, result: result.filter((r) => !r.same || r.only_reference.length || r.only_abap.length) }, null, 2)}\n`);
 }
-if (same < record.same) {
-  console.error(`einvoice-measure: ${same} is below the recorded ${record.same}`);
+if (!meetsBaseline(same, result.length, record)) {
+  console.error(`einvoice-measure: ${same}/${result.length} failed the count or proportion baseline of ${record.same}/${record.of}`);
   process.exit(1);
 }
