@@ -12,6 +12,13 @@ add-on, no cloud service, no middleware.
 > the classes write and the reference validators accept is valid for those validators - whether
 > the invoice is right for the tax office, whoever issues it checks.
 
+## E-Invoice Viewer
+
+Inspect the parties, line items and totals of a sample invoice and check it against the library’s rules.
+
+**[Try it in the browser](https://abap-documents.github.io/app-einvoice-viewer/)** without an SAP login.
+For installation instructions and source code, see [app-einvoice-viewer](https://github.com/abap-documents/app-einvoice-viewer).
+
 ## The formats and profiles
 
 All of them carry the same invoice - the data model of EN 16931 - in a different wrapping:
