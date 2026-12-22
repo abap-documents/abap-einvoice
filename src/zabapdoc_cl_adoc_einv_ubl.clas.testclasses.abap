@@ -53,34 +53,78 @@ ENDCLASS.
 CLASS ltcl_ubl IMPLEMENTATION.
 
   METHOD minimal.
+    DATA temp5 TYPE zabapdoc_cl_adoc_einv=>ty_t_account.
+    DATA temp6 LIKE LINE OF temp5.
+    DATA temp1 TYPE zabapdoc_cl_adoc_einv=>ty_t_vat.
+    DATA temp2 LIKE LINE OF temp1.
+    DATA temp3 TYPE zabapdoc_cl_adoc_einv=>ty_t_line.
+    DATA temp4 LIKE LINE OF temp3.
 
-    result = VALUE #(
-      number          = `RE-2027-0001`
-      issue_date      = `20270115`
-      type_code       = zabapdoc_cl_adoc_einv=>type_codes-invoice
-      currency        = `EUR`
-      due_date        = `20270214`
-      buyer_reference = `04011000-12345-34`
-      seller          = VALUE #(
-        name               = `ACME GmbH`
-        vat_id             = `DE123456789`
-        electronic_address = VALUE #( id = `invoice@acme.example` scheme = `EM` )
-        address            = VALUE #( line1 = `Example Street 1` city = `Berlin` post_code = `10115` country = `DE` )
-        contact            = VALUE #( name = `Accounts receivable` phone = `+49 30 1234567`
-                                      email = `ar@acme.example` ) )
-      buyer           = VALUE #(
-        name               = `Example AG`
-        electronic_address = VALUE #( id = `invoices@example.example` scheme = `EM` )
-        address            = VALUE #( line1 = `Sample Road 2` city = `Hamburg` post_code = `20095` country = `DE` ) )
-      delivery        = VALUE #( date = `20270110` )
-      payment         = VALUE #( means_code = `58`
-                                 t_account  = VALUE #( ( id = `DE91100000000123456789` ) )
-                                 terms      = `Payable within 30 days net` )
-      totals          = VALUE #( line_total = `1200.00` net_total = `1200.00` vat_total = `228.00`
-                                 gross_total = `1428.00` due = `1428.00` )
-      t_vat           = VALUE #( ( taxable_amount = `1200.00` tax_amount = `228.00` category = `S` rate = 19 ) )
-      t_line          = VALUE #( ( id = `1` name = `Pump` quantity = 12 unit = `C62` net_price = `100.00`
-                                   net_amount = `1200.00` vat_category = `S` vat_rate = 19 ) ) ).
+    CLEAR result.
+    result-number = `RE-2027-0001`.
+    result-issue_date = `20270115`.
+    result-type_code = zabapdoc_cl_adoc_einv=>type_codes-invoice.
+    result-currency = `EUR`.
+    result-due_date = `20270214`.
+    result-buyer_reference = `04011000-12345-34`.
+    CLEAR result-seller.
+    result-seller-name = `ACME GmbH`.
+    result-seller-vat_id = `DE123456789`.
+    CLEAR result-seller-electronic_address.
+    result-seller-electronic_address-id = `invoice@acme.example`.
+    result-seller-electronic_address-scheme = `EM`.
+    CLEAR result-seller-address.
+    result-seller-address-line1 = `Example Street 1`.
+    result-seller-address-city = `Berlin`.
+    result-seller-address-post_code = `10115`.
+    result-seller-address-country = `DE`.
+    CLEAR result-seller-contact.
+    result-seller-contact-name = `Accounts receivable`.
+    result-seller-contact-phone = `+49 30 1234567`.
+    result-seller-contact-email = `ar@acme.example`.
+    CLEAR result-buyer.
+    result-buyer-name = `Example AG`.
+    CLEAR result-buyer-electronic_address.
+    result-buyer-electronic_address-id = `invoices@example.example`.
+    result-buyer-electronic_address-scheme = `EM`.
+    CLEAR result-buyer-address.
+    result-buyer-address-line1 = `Sample Road 2`.
+    result-buyer-address-city = `Hamburg`.
+    result-buyer-address-post_code = `20095`.
+    result-buyer-address-country = `DE`.
+    CLEAR result-delivery.
+    result-delivery-date = `20270110`.
+    CLEAR result-payment.
+    result-payment-means_code = `58`.
+    CLEAR temp5.
+    temp6-id = `DE91100000000123456789`.
+    INSERT temp6 INTO TABLE temp5.
+    result-payment-t_account = temp5.
+    result-payment-terms = `Payable within 30 days net`.
+    CLEAR result-totals.
+    result-totals-line_total = `1200.00`.
+    result-totals-net_total = `1200.00`.
+    result-totals-vat_total = `228.00`.
+    result-totals-gross_total = `1428.00`.
+    result-totals-due = `1428.00`.
+    CLEAR temp1.
+    temp2-taxable_amount = `1200.00`.
+    temp2-tax_amount = `228.00`.
+    temp2-category = `S`.
+    temp2-rate = 19.
+    INSERT temp2 INTO TABLE temp1.
+    result-t_vat = temp1.
+    CLEAR temp3.
+    temp4-id = `1`.
+    temp4-name = `Pump`.
+    temp4-quantity = 12.
+    temp4-unit = `C62`.
+    temp4-net_price = `100.00`.
+    temp4-net_amount = `1200.00`.
+    temp4-vat_category = `S`.
+    temp4-vat_rate = 19.
+    INSERT temp4 INTO TABLE temp3.
+    result-t_line = temp3.
 
   ENDMETHOD.
 
@@ -105,7 +149,8 @@ CLASS ltcl_ubl IMPLEMENTATION.
 
   METHOD write_invoice.
 
-    DATA(lv_xml) = xml( minimal( ) ).
+    DATA lv_xml TYPE string.
+    lv_xml = xml( minimal( ) ).
 
     cl_abap_unit_assert=>assert_char_cp(
         exp = `*<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"*`
@@ -126,11 +171,14 @@ CLASS ltcl_ubl IMPLEMENTATION.
 
   METHOD write_credit_note.
 
-    DATA(ls_invoice) = minimal( ).
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    DATA lv_xml TYPE string.
+    DATA temp1 TYPE xsdboolean.
+    ls_invoice = minimal( ).
     ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.
     ls_invoice-project_ref = `PRJ-7`.
 
-    DATA(lv_xml) = xml( ls_invoice ).
+    lv_xml = xml( ls_invoice ).
 
     cl_abap_unit_assert=>assert_char_cp(
         exp = `*<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"*`
@@ -144,16 +192,29 @@ CLASS ltcl_ubl IMPLEMENTATION.
                                          act = lv_xml ).
     cl_abap_unit_assert=>assert_char_cp( exp = `*<cbc:ID>PRJ-7</cbc:ID>*<cbc:DocumentTypeCode>50<*`
                                          act = lv_xml ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_xml CS `<cbc:DueDate>` ) ).
+    temp1 = boolc( lv_xml CS `<cbc:DueDate>` ).
+    cl_abap_unit_assert=>assert_false( temp1 ).
 
   ENDMETHOD.
 
   METHOD write_note_subject.
 
-    DATA(ls_invoice) = minimal( ).
-    ls_invoice-t_note = VALUE #( ( subject_code = `AAI` text = `Thank you` ) ( text = `Plain` ) ).
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    DATA temp1 TYPE zabapdoc_cl_adoc_einv=>ty_t_note.
+    DATA temp2 LIKE LINE OF temp1.
+    DATA lv_xml TYPE string.
+    ls_invoice = minimal( ).
+    CLEAR temp1.
+    CLEAR temp2.
+    temp2-subject_code = `AAI`.
+    temp2-text = `Thank you`.
+    INSERT temp2 INTO TABLE temp1.
+    CLEAR temp2.
+    temp2-text = `Plain`.
+    INSERT temp2 INTO TABLE temp1.
+    ls_invoice-t_note = temp1.
 
-    DATA(lv_xml) = xml( ls_invoice ).
+    lv_xml = xml( ls_invoice ).
 
     cl_abap_unit_assert=>assert_char_cp( exp = `*<cbc:Note>##AAI##Thank you</cbc:Note>*<cbc:Note>Plain</cbc:Note>*`
                                          act = lv_xml ).
@@ -162,7 +223,8 @@ CLASS ltcl_ubl IMPLEMENTATION.
 
   METHOD write_creditor_id.
 
-    DATA(ls_invoice) = minimal( ).
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    ls_invoice = minimal( ).
     ls_invoice-payment-mandate-creditor_id = `DE98ZZZ09999999999`.
 
     cl_abap_unit_assert=>assert_char_cp(
@@ -190,7 +252,8 @@ CLASS ltcl_ubl IMPLEMENTATION.
 
   METHOD write_unknown_type_code.
 
-    DATA(ls_invoice) = minimal( ).
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    ls_invoice = minimal( ).
     ls_invoice-type_code = `326`.
 
     cl_abap_unit_assert=>assert_true( raises( invoice = ls_invoice
@@ -214,128 +277,279 @@ CLASS ltcl_ubl IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD full.
+    DATA temp5 TYPE zabapdoc_cl_adoc_einv=>ty_t_note.
+    DATA temp6 LIKE LINE OF temp5.
+    DATA temp7 TYPE zabapdoc_cl_adoc_einv=>ty_t_preceding.
+    DATA temp8 LIKE LINE OF temp7.
+    DATA temp17 TYPE zabapdoc_cl_adoc_einv=>ty_t_id.
+    DATA temp18 LIKE LINE OF temp17.
+    DATA temp19 TYPE zabapdoc_cl_adoc_einv=>ty_t_id.
+    DATA temp20 LIKE LINE OF temp19.
+    DATA temp21 TYPE zabapdoc_cl_adoc_einv=>ty_t_id.
+    DATA temp22 LIKE LINE OF temp21.
+    DATA temp23 TYPE zabapdoc_cl_adoc_einv=>ty_t_account.
+    DATA temp24 LIKE LINE OF temp23.
+    DATA temp9 TYPE zabapdoc_cl_adoc_einv=>ty_t_allowance_charge.
+    DATA temp10 LIKE LINE OF temp9.
+    DATA temp11 TYPE zabapdoc_cl_adoc_einv=>ty_t_vat.
+    DATA temp12 LIKE LINE OF temp11.
+    DATA temp13 TYPE zabapdoc_cl_adoc_einv=>ty_t_attachment.
+    DATA temp14 LIKE LINE OF temp13.
+    DATA temp15 TYPE zabapdoc_cl_adoc_einv=>ty_t_line.
+    DATA temp16 LIKE LINE OF temp15.
+    DATA temp25 TYPE zabapdoc_cl_adoc_einv=>ty_t_line_allowance_charge.
+    DATA temp26 LIKE LINE OF temp25.
+    DATA temp27 TYPE zabapdoc_cl_adoc_einv=>ty_t_classification.
+    DATA temp28 LIKE LINE OF temp27.
+    DATA temp29 TYPE zabapdoc_cl_adoc_einv=>ty_t_attribute.
+    DATA temp30 LIKE LINE OF temp29.
 
 
-    result = VALUE #(
-      number               = `RE-2027-0001`
-      issue_date           = `20270115`
-      type_code            = `380`
-      currency             = `EUR`
-      tax_currency         = `EUR`
-      tax_point_date       = `20270115`
-      tax_point_code       = `5`
-      due_date             = `20270214`
-      buyer_reference      = `04011000-12345-34`
-      project_ref          = `PRJ-7`
-      contract_ref         = `CON-2026-17`
-      order_ref            = `PO-4711`
-      sales_order_ref      = `SO-0815`
-      receiving_advice_ref = `RA-1`
-      despatch_advice_ref  = `DA-1`
-      tender_ref           = `LOT-3`
-      object_id            = VALUE #( id = `OBJ-9` scheme = `AAA` )
-      accounting_ref       = `4711-0001`
-      t_note               = VALUE #( ( subject_code = `AAI` text = `Thank you for your order.` )
-                                      ( subject_code = `REG` text = `ACME GmbH, Example Street 1` ) )
-      business_process     = `urn:fdc:example.com:process:01`
-      t_preceding          = VALUE #( ( number = `RE-2026-0099` issue_date = `20261201` ) )
-      seller               = VALUE #(
-        name               = `ACME GmbH`
-        trading_name       = `ACME`
-        t_id               = VALUE #( ( id = `4000001123452` scheme = `0088` ) )
-        legal_id           = VALUE #( id = `HRB 12345` )
-        vat_id             = `DE123456789`
-        tax_id             = `201/113/40209`
-        legal_info         = `Managing director: Example Person`
-        electronic_address = VALUE #( id = `invoice@acme.example` scheme = `EM` )
-        address            = VALUE #( line1 = `Example Street 1` line2 = `Building B` line3 = `Floor 3`
-                                      city = `Berlin` post_code = `10115` subdivision = `BE` country = `DE` )
-        contact            = VALUE #( name = `Accounts receivable` phone = `+49 30 1234567`
-                                      email = `ar@acme.example` ) )
-      buyer                = VALUE #(
-        name               = `Example AG`
-        trading_name       = `Example`
-        t_id               = VALUE #( ( id = `B-100` ) )
-        legal_id           = VALUE #( id = `HRB 54321` scheme = `0002` )
-        vat_id             = `DE987654321`
-        electronic_address = VALUE #( id = `invoices@example.example` scheme = `EM` )
-        address            = VALUE #( line1 = `Sample Road 2` city = `Hamburg` post_code = `20095` country = `DE` )
-        contact            = VALUE #( name = `Purchasing` phone = `+49 40 7654321` email = `buy@example.example` ) )
-      payee                = VALUE #(
-        name               = `Example Factoring GmbH`
-        t_id               = VALUE #( ( id = `P-1` ) )
-        legal_id           = VALUE #( id = `HRB 999` ) )
-      tax_representative   = VALUE #(
-        name               = `Example Tax Representative`
-        vat_id             = `DE111111111`
-        address            = VALUE #( line1 = `Tax Lane 3` city = `Munich` post_code = `80331` country = `DE` ) )
-      delivery             = VALUE #(
-        party_name         = `Example AG, warehouse`
-        location_id        = VALUE #( id = `4000001987658` scheme = `0088` )
-        date               = `20270110`
-        address            = VALUE #( line1 = `Dock 4` city = `Hamburg` post_code = `20097` country = `DE` ) )
-      period_start         = `20270101`
-      period_end           = `20270131`
-      payment              = VALUE #(
-        means_code         = `58`
-        means_text         = `SEPA credit transfer`
-        remittance         = `RE-2027-0001`
-        t_account          = VALUE #( ( id = `DE02120300000000202051` name = `ACME GmbH` provider_id = `BYLADEM1001` ) )
-        card               = VALUE #( number = `1234` holder = `Example Person` )
-        mandate            = VALUE #( id = `MANDATE-1` creditor_id = `DE98ZZZ09999999999`
-                                      debited_account = `DE02500105170137075030` )
-        terms              = `30 days net` )
-      t_allowance_charge   = VALUE #( ( charge = abap_false amount = `10.00` base_amount = `1200.00` percent = 1
-                                        vat_category = `S` vat_rate = 19 reason = `Discount` reason_code = `95` )
-                                      ( charge = abap_true amount = `20.00` vat_category = `S` vat_rate = 19
-                                        reason = `Freight` reason_code = `FC` ) )
-      totals               = VALUE #( line_total = `1200.00` allowance_total = `10.00` charge_total = `20.00`
-                                      net_total = `1210.00` vat_total = `229.90` vat_total_tax_currency = `229.90`
-                                      gross_total = `1439.90` paid = `0.00` rounding = `0.00` due = `1439.90` )
-      t_vat                = VALUE #( ( taxable_amount = `1210.00` tax_amount = `229.90` category = `S` rate = 19 ) )
-      t_attachment         = VALUE #( ( id = `TS-1` description = `Timesheet` uri = `https://acme.example/ts/1`
-                                        content = `25504446` mime_code = `application/pdf` filename = `ts.pdf` ) )
-      t_line               = VALUE #( (
-        id                  = `1`
-        note                = `Spare part`
-        object_id           = VALUE #( id = `OBJ-L1` scheme = `AAA` )
-        quantity            = 12
-        unit                = `C62`
-        net_amount          = `1200.00`
-        order_line_ref      = `10`
-        accounting_ref      = `4711-0002`
-        period_start        = `20270101`
-        period_end          = `20270131`
-        t_allowance_charge  = VALUE #( ( charge = abap_false amount = `0.00` base_amount = `1200.00` percent = 0
-                                         reason = `None` reason_code = `95` ) )
-        net_price           = `100.00`
-        price_discount      = `5.00`
-        gross_price         = `105.00`
-        price_base_quantity = 1
-        price_base_unit     = `C62`
-        vat_category        = `S`
-        vat_rate            = 19
-        name                = `Pump`
-        description         = `Centrifugal pump`
-        seller_item_id      = `P-100`
-        buyer_item_id       = `B-200`
-        standard_id         = VALUE #( id = `4012345000009` scheme = `0160` )
-        t_classification    = VALUE #( ( id = `42121500` scheme = `MP` version = `25` ) )
-        origin_country      = `DE`
-        t_attribute         = VALUE #( ( name = `Colour` value = `Blue` ) ) ) ) ).
+    CLEAR result.
+    result-number = `RE-2027-0001`.
+    result-issue_date = `20270115`.
+    result-type_code = `380`.
+    result-currency = `EUR`.
+    result-tax_currency = `EUR`.
+    result-tax_point_date = `20270115`.
+    result-tax_point_code = `5`.
+    result-due_date = `20270214`.
+    result-buyer_reference = `04011000-12345-34`.
+    result-project_ref = `PRJ-7`.
+    result-contract_ref = `CON-2026-17`.
+    result-order_ref = `PO-4711`.
+    result-sales_order_ref = `SO-0815`.
+    result-receiving_advice_ref = `RA-1`.
+    result-despatch_advice_ref = `DA-1`.
+    result-tender_ref = `LOT-3`.
+    CLEAR result-object_id.
+    result-object_id-id = `OBJ-9`.
+    result-object_id-scheme = `AAA`.
+    result-accounting_ref = `4711-0001`.
+    CLEAR temp5.
+    temp6-subject_code = `AAI`.
+    temp6-text = `Thank you for your order.`.
+    INSERT temp6 INTO TABLE temp5.
+    temp6-subject_code = `REG`.
+    temp6-text = `ACME GmbH, Example Street 1`.
+    INSERT temp6 INTO TABLE temp5.
+    result-t_note = temp5.
+    result-business_process = `urn:fdc:example.com:process:01`.
+    CLEAR temp7.
+    temp8-number = `RE-2026-0099`.
+    temp8-issue_date = `20261201`.
+    INSERT temp8 INTO TABLE temp7.
+    result-t_preceding = temp7.
+    CLEAR result-seller.
+    result-seller-name = `ACME GmbH`.
+    result-seller-trading_name = `ACME`.
+    CLEAR temp17.
+    temp18-id = `4000001123452`.
+    temp18-scheme = `0088`.
+    INSERT temp18 INTO TABLE temp17.
+    result-seller-t_id = temp17.
+    CLEAR result-seller-legal_id.
+    result-seller-legal_id-id = `HRB 12345`.
+    result-seller-vat_id = `DE123456789`.
+    result-seller-tax_id = `201/113/40209`.
+    result-seller-legal_info = `Managing director: Example Person`.
+    CLEAR result-seller-electronic_address.
+    result-seller-electronic_address-id = `invoice@acme.example`.
+    result-seller-electronic_address-scheme = `EM`.
+    CLEAR result-seller-address.
+    result-seller-address-line1 = `Example Street 1`.
+    result-seller-address-line2 = `Building B`.
+    result-seller-address-line3 = `Floor 3`.
+    result-seller-address-city = `Berlin`.
+    result-seller-address-post_code = `10115`.
+    result-seller-address-subdivision = `BE`.
+    result-seller-address-country = `DE`.
+    CLEAR result-seller-contact.
+    result-seller-contact-name = `Accounts receivable`.
+    result-seller-contact-phone = `+49 30 1234567`.
+    result-seller-contact-email = `ar@acme.example`.
+    CLEAR result-buyer.
+    result-buyer-name = `Example AG`.
+    result-buyer-trading_name = `Example`.
+    CLEAR temp19.
+    temp20-id = `B-100`.
+    INSERT temp20 INTO TABLE temp19.
+    result-buyer-t_id = temp19.
+    CLEAR result-buyer-legal_id.
+    result-buyer-legal_id-id = `HRB 54321`.
+    result-buyer-legal_id-scheme = `0002`.
+    result-buyer-vat_id = `DE987654321`.
+    CLEAR result-buyer-electronic_address.
+    result-buyer-electronic_address-id = `invoices@example.example`.
+    result-buyer-electronic_address-scheme = `EM`.
+    CLEAR result-buyer-address.
+    result-buyer-address-line1 = `Sample Road 2`.
+    result-buyer-address-city = `Hamburg`.
+    result-buyer-address-post_code = `20095`.
+    result-buyer-address-country = `DE`.
+    CLEAR result-buyer-contact.
+    result-buyer-contact-name = `Purchasing`.
+    result-buyer-contact-phone = `+49 40 7654321`.
+    result-buyer-contact-email = `buy@example.example`.
+    CLEAR result-payee.
+    result-payee-name = `Example Factoring GmbH`.
+    CLEAR temp21.
+    temp22-id = `P-1`.
+    INSERT temp22 INTO TABLE temp21.
+    result-payee-t_id = temp21.
+    CLEAR result-payee-legal_id.
+    result-payee-legal_id-id = `HRB 999`.
+    CLEAR result-tax_representative.
+    result-tax_representative-name = `Example Tax Representative`.
+    result-tax_representative-vat_id = `DE111111111`.
+    CLEAR result-tax_representative-address.
+    result-tax_representative-address-line1 = `Tax Lane 3`.
+    result-tax_representative-address-city = `Munich`.
+    result-tax_representative-address-post_code = `80331`.
+    result-tax_representative-address-country = `DE`.
+    CLEAR result-delivery.
+    result-delivery-party_name = `Example AG, warehouse`.
+    CLEAR result-delivery-location_id.
+    result-delivery-location_id-id = `4000001987658`.
+    result-delivery-location_id-scheme = `0088`.
+    result-delivery-date = `20270110`.
+    CLEAR result-delivery-address.
+    result-delivery-address-line1 = `Dock 4`.
+    result-delivery-address-city = `Hamburg`.
+    result-delivery-address-post_code = `20097`.
+    result-delivery-address-country = `DE`.
+    result-period_start = `20270101`.
+    result-period_end = `20270131`.
+    CLEAR result-payment.
+    result-payment-means_code = `58`.
+    result-payment-means_text = `SEPA credit transfer`.
+    result-payment-remittance = `RE-2027-0001`.
+    CLEAR temp23.
+    temp24-id = `DE02120300000000202051`.
+    temp24-name = `ACME GmbH`.
+    temp24-provider_id = `BYLADEM1001`.
+    INSERT temp24 INTO TABLE temp23.
+    result-payment-t_account = temp23.
+    CLEAR result-payment-card.
+    result-payment-card-number = `1234`.
+    result-payment-card-holder = `Example Person`.
+    CLEAR result-payment-mandate.
+    result-payment-mandate-id = `MANDATE-1`.
+    result-payment-mandate-creditor_id = `DE98ZZZ09999999999`.
+    result-payment-mandate-debited_account = `DE02500105170137075030`.
+    result-payment-terms = `30 days net`.
+    CLEAR temp9.
+    CLEAR temp10.
+    temp10-charge = abap_false.
+    temp10-amount = `10.00`.
+    temp10-base_amount = `1200.00`.
+    temp10-percent = 1.
+    temp10-vat_category = `S`.
+    temp10-vat_rate = 19.
+    temp10-reason = `Discount`.
+    temp10-reason_code = `95`.
+    INSERT temp10 INTO TABLE temp9.
+    CLEAR temp10.
+    temp10-charge = abap_true.
+    temp10-amount = `20.00`.
+    temp10-vat_category = `S`.
+    temp10-vat_rate = 19.
+    temp10-reason = `Freight`.
+    temp10-reason_code = `FC`.
+    INSERT temp10 INTO TABLE temp9.
+    result-t_allowance_charge = temp9.
+    CLEAR result-totals.
+    result-totals-line_total = `1200.00`.
+    result-totals-allowance_total = `10.00`.
+    result-totals-charge_total = `20.00`.
+    result-totals-net_total = `1210.00`.
+    result-totals-vat_total = `229.90`.
+    result-totals-vat_total_tax_currency = `229.90`.
+    result-totals-gross_total = `1439.90`.
+    result-totals-paid = `0.00`.
+    result-totals-rounding = `0.00`.
+    result-totals-due = `1439.90`.
+    CLEAR temp11.
+    temp12-taxable_amount = `1210.00`.
+    temp12-tax_amount = `229.90`.
+    temp12-category = `S`.
+    temp12-rate = 19.
+    INSERT temp12 INTO TABLE temp11.
+    result-t_vat = temp11.
+    CLEAR temp13.
+    temp14-id = `TS-1`.
+    temp14-description = `Timesheet`.
+    temp14-uri = `https://acme.example/ts/1`.
+    temp14-content = `25504446`.
+    temp14-mime_code = `application/pdf`.
+    temp14-filename = `ts.pdf`.
+    INSERT temp14 INTO TABLE temp13.
+    result-t_attachment = temp13.
+    CLEAR temp15.
+    temp16-id = `1`.
+    temp16-note = `Spare part`.
+    CLEAR temp16-object_id.
+    temp16-object_id-id = `OBJ-L1`.
+    temp16-object_id-scheme = `AAA`.
+    temp16-quantity = 12.
+    temp16-unit = `C62`.
+    temp16-net_amount = `1200.00`.
+    temp16-order_line_ref = `10`.
+    temp16-accounting_ref = `4711-0002`.
+    temp16-period_start = `20270101`.
+    temp16-period_end = `20270131`.
+    CLEAR temp25.
+    temp26-charge = abap_false.
+    temp26-amount = `0.00`.
+    temp26-base_amount = `1200.00`.
+    temp26-percent = 0.
+    temp26-reason = `None`.
+    temp26-reason_code = `95`.
+    INSERT temp26 INTO TABLE temp25.
+    temp16-t_allowance_charge = temp25.
+    temp16-net_price = `100.00`.
+    temp16-price_discount = `5.00`.
+    temp16-gross_price = `105.00`.
+    temp16-price_base_quantity = 1.
+    temp16-price_base_unit = `C62`.
+    temp16-vat_category = `S`.
+    temp16-vat_rate = 19.
+    temp16-name = `Pump`.
+    temp16-description = `Centrifugal pump`.
+    temp16-seller_item_id = `P-100`.
+    temp16-buyer_item_id = `B-200`.
+    CLEAR temp16-standard_id.
+    temp16-standard_id-id = `4012345000009`.
+    temp16-standard_id-scheme = `0160`.
+    CLEAR temp27.
+    temp28-id = `42121500`.
+    temp28-scheme = `MP`.
+    temp28-version = `25`.
+    INSERT temp28 INTO TABLE temp27.
+    temp16-t_classification = temp27.
+    temp16-origin_country = `DE`.
+    CLEAR temp29.
+    temp30-name = `Colour`.
+    temp30-value = `Blue`.
+    INSERT temp30 INTO TABLE temp29.
+    temp16-t_attribute = temp29.
+    INSERT temp16 INTO TABLE temp15.
+    result-t_line = temp15.
 
 
   ENDMETHOD.
 
   METHOD assert_round_trip.
 
-    DATA(ls_read) = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_ubl=>write(
+    DATA ls_read TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    DATA ls_expected LIKE invoice.
+    ls_read = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_ubl=>write(
                                                           invoice = invoice
                                                           profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
 
     " what the writer adds or leaves out: BT-24 of the profile; BT-111 is written only
     " when the VAT accounting currency differs from the invoice currency
-    DATA(ls_expected) = invoice.
+    ls_expected = invoice.
     ls_expected-specification_id = zabapdoc_cl_adoc_einv_cii=>guideline-en16931.
     CLEAR ls_expected-totals-vat_total_tax_currency.
     cl_abap_unit_assert=>assert_equals( exp = ls_expected
@@ -353,10 +567,19 @@ CLASS ltcl_ubl IMPLEMENTATION.
 
   METHOD round_trip_credit_note.
 
-    DATA(ls_invoice) = full( ).
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    DATA temp3 TYPE zabapdoc_cl_adoc_einv=>ty_t_preceding.
+    DATA temp4 LIKE LINE OF temp3.
+    ls_invoice = full( ).
     ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.
-    ls_invoice-t_preceding = VALUE #( ( number = `RE-2026-0099` issue_date = `20261201` )
-                                      ( number = `RE-2026-0100` issue_date = `20261202` ) ).
+    CLEAR temp3.
+    temp4-number = `RE-2026-0099`.
+    temp4-issue_date = `20261201`.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-number = `RE-2026-0100`.
+    temp4-issue_date = `20261202`.
+    INSERT temp4 INTO TABLE temp3.
+    ls_invoice-t_preceding = temp3.
 
     assert_round_trip( ls_invoice ).
 
@@ -364,8 +587,10 @@ CLASS ltcl_ubl IMPLEMENTATION.
 
   METHOD read_other_prefixes.
 
-    DATA(lv_xml) = xml( minimal( ) ).
-    DATA(lv_other) = lv_xml.
+    DATA lv_xml TYPE string.
+    DATA lv_other LIKE lv_xml.
+    lv_xml = xml( minimal( ) ).
+    lv_other = lv_xml.
     lv_other = replace( val = lv_other sub = `xmlns:cac=` with = `xmlns:a=` occ = 0 ).
     lv_other = replace( val = lv_other sub = `cac:` with = `a:` occ = 0 ).
     lv_other = replace( val = lv_other sub = `xmlns:cbc=` with = `xmlns:b=` occ = 0 ).
@@ -381,13 +606,18 @@ CLASS ltcl_ubl IMPLEMENTATION.
 
   METHOD read_skips_unknown.
 
-    DATA(lv_xml) = replace( val  = xml( minimal( ) )
+    DATA lv_xml TYPE string.
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    DATA temp5 TYPE string_table.
+    lv_xml = replace( val  = xml( minimal( ) )
                             sub  = `<cbc:BuyerReference>`
                             with = `<cbc:LineCountNumeric>1</cbc:LineCountNumeric><cbc:BuyerReference>` ).
 
-    DATA(ls_invoice) = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
+    ls_invoice = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
 
-    cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( `/Invoice/LineCountNumeric` ) )
+    CLEAR temp5.
+    INSERT `/Invoice/LineCountNumeric` INTO TABLE temp5.
+    cl_abap_unit_assert=>assert_equals( exp = temp5
                                         act = zabapdoc_cl_adoc_einv_ubl=>skipped( ) ).
     cl_abap_unit_assert=>assert_equals( exp = `04011000-12345-34`
                                         act = ls_invoice-buyer_reference ).
