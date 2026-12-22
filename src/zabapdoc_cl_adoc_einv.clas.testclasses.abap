@@ -787,3 +787,28 @@ CLASS ltcl_einv IMPLEMENTATION.
   ENDMETHOD.
 
 ENDCLASS.
+
+CLASS ltcl_compare DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
+  PRIVATE SECTION.
+    METHODS compare FOR TESTING.
+ENDCLASS.
+CLASS ltcl_compare IMPLEMENTATION.
+  METHOD compare.
+    DATA(ref) = zabapdoc_cl_adoc_einv_demo=>invoice( ).
+    DATA(doc) = ref.
+    SORT doc-t_line BY id DESCENDING.
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv=>compare( expected = ref actual = doc ) ).
+    doc-t_line[ 1 ]-quantity = 777.
+    doc-t_line[ 1 ]-net_price = 12.
+    doc-t_line[ 1 ]-vat_rate = 23.
+    DELETE doc-t_line INDEX 2.
+    DATA(duplicate) = doc-t_line[ 1 ].
+    INSERT duplicate INTO TABLE doc-t_line.
+    INSERT VALUE #( id = `unknown` ) INTO TABLE doc-t_line.
+    doc-currency = `USD`.
+    doc-totals-due = 12.
+    DATA(diff) = zabapdoc_cl_adoc_einv=>compare( expected = ref actual = doc language = `DE` ).
+    cl_abap_unit_assert=>assert_equals( act = lines( diff ) exp = 8 ).
+    cl_abap_unit_assert=>assert_equals( act = diff[ rule = `MISSING` ]-text exp = `Position fehlt` ).
+  ENDMETHOD.
+ENDCLASS.
