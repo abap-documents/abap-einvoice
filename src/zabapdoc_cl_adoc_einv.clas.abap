@@ -69,7 +69,7 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         scheme TYPE string,
       END OF ty_s_id.
     "! Identifiers with their schemes
-    TYPES ty_t_id TYPE STANDARD TABLE OF ty_s_id WITH EMPTY KEY.
+    TYPES ty_t_id TYPE STANDARD TABLE OF ty_s_id WITH DEFAULT KEY.
 
     "! A postal address - BG-5 (seller), BG-8 (buyer), BG-12 (tax representative),
     "! BG-15 (deliver to)
@@ -138,7 +138,7 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         text         TYPE string,
       END OF ty_s_note.
     "! The invoice notes - BG-1
-    TYPES ty_t_note TYPE STANDARD TABLE OF ty_s_note WITH EMPTY KEY.
+    TYPES ty_t_note TYPE STANDARD TABLE OF ty_s_note WITH DEFAULT KEY.
 
     "! A preceding invoice reference - BG-3
     TYPES:
@@ -149,7 +149,7 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         issue_date TYPE d,
       END OF ty_s_preceding.
     "! The preceding invoice references - BG-3
-    TYPES ty_t_preceding TYPE STANDARD TABLE OF ty_s_preceding WITH EMPTY KEY.
+    TYPES ty_t_preceding TYPE STANDARD TABLE OF ty_s_preceding WITH DEFAULT KEY.
 
     "! Delivery information - BG-13
     TYPES:
@@ -175,7 +175,7 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         provider_id TYPE string,
       END OF ty_s_account.
     "! The credit transfers - BG-17
-    TYPES ty_t_account TYPE STANDARD TABLE OF ty_s_account WITH EMPTY KEY.
+    TYPES ty_t_account TYPE STANDARD TABLE OF ty_s_account WITH DEFAULT KEY.
 
     "! Payment card information - BG-18
     TYPES:
@@ -237,7 +237,7 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         reason_code  TYPE string,
       END OF ty_s_allowance_charge.
     "! The allowances and charges on document level - BG-20, BG-21
-    TYPES ty_t_allowance_charge TYPE STANDARD TABLE OF ty_s_allowance_charge WITH EMPTY KEY.
+    TYPES ty_t_allowance_charge TYPE STANDARD TABLE OF ty_s_allowance_charge WITH DEFAULT KEY.
 
     "! An allowance or a charge of a line - BG-27 (allowance), BG-28 (charge)
     TYPES:
@@ -256,7 +256,7 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         reason_code TYPE string,
       END OF ty_s_line_allowance_charge.
     "! The allowances and charges of a line - BG-27, BG-28
-    TYPES ty_t_line_allowance_charge TYPE STANDARD TABLE OF ty_s_line_allowance_charge WITH EMPTY KEY.
+    TYPES ty_t_line_allowance_charge TYPE STANDARD TABLE OF ty_s_line_allowance_charge WITH DEFAULT KEY.
 
     "! The document totals - BG-22
     TYPES:
@@ -300,7 +300,7 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         exemption_code   TYPE string,
       END OF ty_s_vat.
     "! The VAT breakdown - BG-23
-    TYPES ty_t_vat TYPE STANDARD TABLE OF ty_s_vat WITH EMPTY KEY.
+    TYPES ty_t_vat TYPE STANDARD TABLE OF ty_s_vat WITH DEFAULT KEY.
 
     "! An additional supporting document - BG-24
     TYPES:
@@ -319,7 +319,7 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         filename    TYPE string,
       END OF ty_s_attachment.
     "! The additional supporting documents - BG-24
-    TYPES ty_t_attachment TYPE STANDARD TABLE OF ty_s_attachment WITH EMPTY KEY.
+    TYPES ty_t_attachment TYPE STANDARD TABLE OF ty_s_attachment WITH DEFAULT KEY.
 
     "! An item classification identifier - BT-158
     TYPES:
@@ -332,7 +332,7 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         version TYPE string,
       END OF ty_s_classification.
     "! The item classification identifiers - BT-158
-    TYPES ty_t_classification TYPE STANDARD TABLE OF ty_s_classification WITH EMPTY KEY.
+    TYPES ty_t_classification TYPE STANDARD TABLE OF ty_s_classification WITH DEFAULT KEY.
 
     "! An item attribute - BG-32
     TYPES:
@@ -343,7 +343,7 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         value TYPE string,
       END OF ty_s_attribute.
     "! The item attributes - BG-32
-    TYPES ty_t_attribute TYPE STANDARD TABLE OF ty_s_attribute WITH EMPTY KEY.
+    TYPES ty_t_attribute TYPE STANDARD TABLE OF ty_s_attribute WITH DEFAULT KEY.
 
     "! An invoice line - BG-25, with its period (BG-26), allowances and charges
     "! (BG-27, BG-28), price details (BG-29), VAT information (BG-30) and item
@@ -404,7 +404,7 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         t_attribute         TYPE ty_t_attribute,
       END OF ty_s_line.
     "! The invoice lines - BG-25
-    TYPES ty_t_line TYPE STANDARD TABLE OF ty_s_line WITH EMPTY KEY.
+    TYPES ty_t_line TYPE STANDARD TABLE OF ty_s_line WITH DEFAULT KEY.
 
     "! The invoice - the core model of EN 16931
     TYPES:
@@ -505,7 +505,7 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         text     TYPE string,
       END OF ty_s_finding.
     "! The findings of validate( )
-    TYPES ty_t_finding TYPE STANDARD TABLE OF ty_s_finding WITH EMPTY KEY.
+    TYPES ty_t_finding TYPE STANDARD TABLE OF ty_s_finding WITH DEFAULT KEY.
 
     "! Compare two invoices by business line ID. Local checks, not profile rule identifiers.
     CLASS-METHODS compare
@@ -620,64 +620,158 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
   METHOD calculate.
 
     TYPES ty_exact TYPE p LENGTH 16 DECIMALS 10.
+    DATA temp72 LIKE LINE OF result-t_line.
+    DATA lr_line LIKE REF TO temp72.
+      DATA temp73 TYPE ty_quantity.
+      DATA lv_base_quantity LIKE temp73.
+      DATA temp74 TYPE ty_exact.
+      DATA lv_exact LIKE temp74.
+      DATA temp75 TYPE ty_amount.
+      DATA lv_net LIKE temp75.
+      DATA temp76 LIKE LINE OF lr_line->t_allowance_charge.
+      DATA lr_line_charge LIKE REF TO temp76.
+          DATA temp77 TYPE ty_exact.
+        DATA temp78 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+    DATA temp79 LIKE LINE OF result-t_allowance_charge.
+    DATA lr_charge LIKE REF TO temp79.
+        DATA temp80 TYPE ty_exact.
+    DATA temp81 TYPE ty_t_vat.
+    DATA lt_vat LIKE temp81.
+    DATA ls_line LIKE LINE OF result-t_line.
+      DATA temp82 LIKE sy-subrc.
+        DATA temp83 TYPE zabapdoc_cl_adoc_einv=>ty_s_vat.
+      FIELD-SYMBOLS <temp84> TYPE zabapdoc_cl_adoc_einv=>ty_s_vat.
+DATA lr_vat LIKE REF TO <temp84>.
+    DATA ls_charge LIKE LINE OF result-t_allowance_charge.
+      DATA temp85 LIKE sy-subrc.
+        DATA temp86 TYPE zabapdoc_cl_adoc_einv=>ty_s_vat.
+      FIELD-SYMBOLS <temp87> TYPE zabapdoc_cl_adoc_einv=>ty_s_vat.
+      DATA temp88 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+      DATA temp89 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+        DATA temp39 TYPE ty_exact.
+      DATA temp90 LIKE sy-subrc.
+        DATA ls_old TYPE zabapdoc_cl_adoc_einv=>ty_s_vat.
+        FIELD-SYMBOLS <temp40> LIKE LINE OF invoice-t_vat.
+        DATA temp41 LIKE sy-tabix.
+    DATA temp42 TYPE ty_amount.
+    DATA temp46 TYPE ty_amount.
+    DATA temp92 LIKE temp46.
+    DATA line LIKE LINE OF result-t_line.
+    DATA temp2 TYPE ty_amount.
+    DATA temp1 TYPE ty_amount.
+    DATA temp44 LIKE temp1.
+    DATA temp48 LIKE LINE OF result-t_allowance_charge.
+    DATA temp3 TYPE ty_amount.
+    DATA temp12 TYPE ty_amount.
+    DATA temp4 LIKE temp12.
+    DATA charge LIKE LINE OF result-t_allowance_charge.
+    DATA temp5 TYPE ty_amount.
+    DATA temp13 TYPE ty_amount.
+    DATA sum LIKE temp13.
+    DATA vat LIKE LINE OF result-t_vat.
 
     result = invoice.
 
     " the lines
-    LOOP AT result-t_line REFERENCE INTO DATA(lr_line).
+    LOOP AT result-t_line REFERENCE INTO lr_line.
       IF lr_line->net_price IS INITIAL AND lr_line->gross_price IS NOT INITIAL.
         lr_line->net_price = lr_line->gross_price - lr_line->price_discount.
       ENDIF.
-      DATA(lv_base_quantity) = COND ty_quantity( WHEN lr_line->price_base_quantity IS INITIAL
-                                                 THEN 1
-                                                 ELSE lr_line->price_base_quantity ).
-      DATA(lv_exact) = CONV ty_exact( lr_line->quantity * lr_line->net_price / lv_base_quantity ).
-      DATA(lv_net) = CONV ty_amount( lv_exact ).
-      LOOP AT lr_line->t_allowance_charge REFERENCE INTO DATA(lr_line_charge).
+      IF lr_line->price_base_quantity IS INITIAL.
+        temp73 = 1.
+      ELSE.
+        temp73 = lr_line->price_base_quantity.
+      ENDIF.
+      lv_base_quantity = temp73.
+      temp74 = lr_line->quantity * lr_line->net_price / lv_base_quantity.
+      lv_exact = temp74.
+      temp75 = lv_exact.
+      lv_net = temp75.
+      LOOP AT lr_line->t_allowance_charge REFERENCE INTO lr_line_charge.
         IF     lr_line_charge->amount IS INITIAL
            AND lr_line_charge->base_amount IS NOT INITIAL
            AND lr_line_charge->percent IS NOT INITIAL.
-          lr_line_charge->amount = CONV ty_exact( lr_line_charge->base_amount * lr_line_charge->percent / 100 ).
+          temp77 = lr_line_charge->base_amount * lr_line_charge->percent / 100.
+          lr_line_charge->amount = temp77.
         ENDIF.
-        lv_net = COND #( WHEN lr_line_charge->charge = abap_true
-                         THEN lv_net + lr_line_charge->amount
-                         ELSE lv_net - lr_line_charge->amount ).
+        IF lr_line_charge->charge = abap_true.
+          temp78 = lv_net + lr_line_charge->amount.
+        ELSE.
+          temp78 = lv_net - lr_line_charge->amount.
+        ENDIF.
+        lv_net = temp78.
       ENDLOOP.
       lr_line->net_amount = lv_net.
     ENDLOOP.
 
     " the allowances and charges of the document
-    LOOP AT result-t_allowance_charge REFERENCE INTO DATA(lr_charge).
+    LOOP AT result-t_allowance_charge REFERENCE INTO lr_charge.
       IF     lr_charge->amount IS INITIAL
          AND lr_charge->base_amount IS NOT INITIAL
          AND lr_charge->percent IS NOT INITIAL.
-        lr_charge->amount = CONV ty_exact( lr_charge->base_amount * lr_charge->percent / 100 ).
+        temp80 = lr_charge->base_amount * lr_charge->percent / 100.
+        lr_charge->amount = temp80.
       ENDIF.
     ENDLOOP.
 
     " the VAT breakdown: one row per category and rate
-    DATA(lt_vat) = VALUE ty_t_vat( ).
-    LOOP AT result-t_line INTO DATA(ls_line).
-      IF NOT line_exists( lt_vat[ category = ls_line-vat_category rate = ls_line-vat_rate ] ).
-        INSERT VALUE #( category = ls_line-vat_category rate = ls_line-vat_rate ) INTO TABLE lt_vat.
+    CLEAR temp81.
+    lt_vat = temp81.
+    LOOP AT result-t_line INTO ls_line.
+      READ TABLE lt_vat WITH KEY category = ls_line-vat_category rate = ls_line-vat_rate TRANSPORTING NO FIELDS.
+      temp82 = sy-subrc.
+      IF NOT temp82 = 0.
+        CLEAR temp83.
+        temp83-category = ls_line-vat_category.
+        temp83-rate = ls_line-vat_rate.
+        INSERT temp83 INTO TABLE lt_vat.
       ENDIF.
-      DATA(lr_vat) = REF #( lt_vat[ category = ls_line-vat_category rate = ls_line-vat_rate ] ).
+      READ TABLE lt_vat WITH KEY category = ls_line-vat_category rate = ls_line-vat_rate ASSIGNING <temp84>.
+IF sy-subrc <> 0.
+  ASSERT 1 = 0.
+ENDIF.
+GET REFERENCE OF <temp84> INTO lr_vat.
       lr_vat->taxable_amount = lr_vat->taxable_amount + ls_line-net_amount.
     ENDLOOP.
-    LOOP AT result-t_allowance_charge INTO DATA(ls_charge).
-      IF NOT line_exists( lt_vat[ category = ls_charge-vat_category rate = ls_charge-vat_rate ] ).
-        INSERT VALUE #( category = ls_charge-vat_category rate = ls_charge-vat_rate ) INTO TABLE lt_vat.
+    LOOP AT result-t_allowance_charge INTO ls_charge.
+      READ TABLE lt_vat WITH KEY category = ls_charge-vat_category rate = ls_charge-vat_rate TRANSPORTING NO FIELDS.
+      temp85 = sy-subrc.
+      IF NOT temp85 = 0.
+        CLEAR temp86.
+        temp86-category = ls_charge-vat_category.
+        temp86-rate = ls_charge-vat_rate.
+        INSERT temp86 INTO TABLE lt_vat.
       ENDIF.
-      lr_vat = REF #( lt_vat[ category = ls_charge-vat_category rate = ls_charge-vat_rate ] ).
-      lr_vat->taxable_amount = COND #( WHEN ls_charge-charge = abap_true
-                                       THEN lr_vat->taxable_amount + ls_charge-amount
-                                       ELSE lr_vat->taxable_amount - ls_charge-amount ).
+      READ TABLE lt_vat WITH KEY category = ls_charge-vat_category rate = ls_charge-vat_rate ASSIGNING <temp87>.
+IF sy-subrc <> 0.
+  ASSERT 1 = 0.
+ENDIF.
+GET REFERENCE OF <temp87> INTO lr_vat.
+      IF ls_charge-charge = abap_true.
+        temp88 = lr_vat->taxable_amount + ls_charge-amount.
+      ELSE.
+        temp88 = lr_vat->taxable_amount - ls_charge-amount.
+      ENDIF.
+      lr_vat->taxable_amount = temp88.
     ENDLOOP.
     LOOP AT lt_vat REFERENCE INTO lr_vat.
-      lr_vat->tax_amount = COND #( WHEN is_zero_category( lr_vat->category ) = abap_false
-                                   THEN CONV ty_exact( lr_vat->taxable_amount * lr_vat->rate / 100 ) ).
-      IF line_exists( invoice-t_vat[ category = lr_vat->category rate = lr_vat->rate ] ).
-        DATA(ls_old) = invoice-t_vat[ category = lr_vat->category rate = lr_vat->rate ].
+      IF is_zero_category( lr_vat->category ) = abap_false.
+        temp39 = lr_vat->taxable_amount * lr_vat->rate / 100.
+        temp89 = temp39.
+      ELSE.
+        CLEAR temp89.
+      ENDIF.
+      lr_vat->tax_amount = temp89.
+      READ TABLE invoice-t_vat WITH KEY category = lr_vat->category rate = lr_vat->rate TRANSPORTING NO FIELDS.
+      temp90 = sy-subrc.
+      IF temp90 = 0.
+        temp41 = sy-tabix.
+        READ TABLE invoice-t_vat WITH KEY category = lr_vat->category rate = lr_vat->rate ASSIGNING <temp40>.
+        sy-tabix = temp41.
+        IF sy-subrc <> 0.
+          ASSERT 1 = 0.
+        ENDIF.
+        ls_old = <temp40>.
         lr_vat->exemption_reason = ls_old-exemption_reason.
         lr_vat->exemption_code   = ls_old-exemption_code.
       ENDIF.
@@ -685,22 +779,36 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
     result-t_vat = lt_vat.
 
     " the totals
-    result-totals-line_total = REDUCE ty_amount( INIT sum = CONV ty_amount( 0 )
-                                                 FOR line IN result-t_line
-                                                 NEXT sum = sum + line-net_amount ).
-    result-totals-allowance_total = REDUCE ty_amount( INIT sum = CONV ty_amount( 0 )
-                                                      FOR charge IN result-t_allowance_charge
-                                                      WHERE ( charge = abap_false )
-                                                      NEXT sum = sum + charge-amount ).
-    result-totals-charge_total = REDUCE ty_amount( INIT sum = CONV ty_amount( 0 )
-                                                   FOR charge IN result-t_allowance_charge
-                                                   WHERE ( charge = abap_true )
-                                                   NEXT sum = sum + charge-amount ).
+    temp46 = 0.
+    temp92 = temp46.
+    LOOP AT result-t_line INTO line.
+      temp92 = temp92 + line-net_amount.
+    ENDLOOP.
+    temp42 = temp92.
+    result-totals-line_total = temp42.
+    temp1 = 0.
+    temp44 = temp1.
+    LOOP AT result-t_allowance_charge INTO temp48 WHERE charge = abap_false.
+      temp44 = temp44 + temp48-amount.
+    ENDLOOP.
+    temp2 = temp44.
+    result-totals-allowance_total = temp2.
+    temp12 = 0.
+    temp4 = temp12.
+    LOOP AT result-t_allowance_charge INTO charge WHERE charge = abap_true.
+      temp4 = temp4 + charge-amount.
+    ENDLOOP.
+    temp3 = temp4.
+    result-totals-charge_total = temp3.
     result-totals-net_total = result-totals-line_total - result-totals-allowance_total
                             + result-totals-charge_total.
-    result-totals-vat_total = REDUCE ty_amount( INIT sum = CONV ty_amount( 0 )
-                                                FOR vat IN result-t_vat
-                                                NEXT sum = sum + vat-tax_amount ).
+    temp13 = 0.
+    sum = temp13.
+    LOOP AT result-t_vat INTO vat.
+      sum = sum + vat-tax_amount.
+    ENDLOOP.
+    temp5 = sum.
+    result-totals-vat_total = temp5.
     result-totals-gross_total = result-totals-net_total + result-totals-vat_total.
     result-totals-due = result-totals-gross_total - result-totals-paid + result-totals-rounding.
 
@@ -708,7 +816,8 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
 
   METHOD read.
 
-    DATA(lv_root) = root( xml ).
+    DATA lv_root TYPE string.
+    lv_root = root( xml ).
     CASE lv_root.
       WHEN `CrossIndustryInvoice`.
         result = zabapdoc_cl_adoc_einv_cii=>read( xml ).
@@ -724,21 +833,43 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
 
   METHOD validate.
 
-    DATA(lv_root) = root( xml ).
-    DATA(ls_invoice) = read( xml ).
-    result = COND #( WHEN lv_root = `CrossIndustryInvoice` THEN zabapdoc_cl_adoc_einv_cii=>findings( )
-                     ELSE zabapdoc_cl_adoc_einv_ubl=>findings( ) ).
+    DATA lv_root TYPE string.
+    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+    DATA temp6 TYPE zabapdoc_cl_adoc_einv=>ty_t_finding.
+    DATA temp7 TYPE string.
+    DATA lv_profile LIKE temp7.
+      DATA temp8 TYPE string.
+          DATA temp14 TYPE string.
+    lv_root = root( xml ).
+    ls_invoice = read( xml ).
+    IF lv_root = `CrossIndustryInvoice`.
+      temp6 = zabapdoc_cl_adoc_einv_cii=>findings( ).
+    ELSE.
+      temp6 = zabapdoc_cl_adoc_einv_ubl=>findings( ).
+    ENDIF.
+    result = temp6.
 
-    DATA(lv_profile) = CONV string( profile ).
+    temp7 = profile.
+    lv_profile = temp7.
     IF lv_profile IS INITIAL.
-      lv_profile = SWITCH #( ls_invoice-specification_id
-                             WHEN zabapdoc_cl_adoc_einv_cii=>guideline-minimum  THEN profiles-minimum
-                             WHEN zabapdoc_cl_adoc_einv_cii=>guideline-basic_wl THEN profiles-basic_wl
-                             WHEN zabapdoc_cl_adoc_einv_cii=>guideline-basic    THEN profiles-basic
-                             WHEN zabapdoc_cl_adoc_einv_cii=>guideline-extended THEN profiles-extended
-                             ELSE COND #( WHEN ls_invoice-specification_id CS `xrechnung`
-                                          THEN profiles-xrechnung
-                                          ELSE profiles-en16931 ) ).
+      CASE ls_invoice-specification_id.
+        WHEN zabapdoc_cl_adoc_einv_cii=>guideline-minimum.
+          temp8 = profiles-minimum.
+        WHEN zabapdoc_cl_adoc_einv_cii=>guideline-basic_wl.
+          temp8 = profiles-basic_wl.
+        WHEN zabapdoc_cl_adoc_einv_cii=>guideline-basic.
+          temp8 = profiles-basic.
+        WHEN zabapdoc_cl_adoc_einv_cii=>guideline-extended.
+          temp8 = profiles-extended.
+        WHEN OTHERS.
+          IF ls_invoice-specification_id CS `xrechnung`.
+            temp14 = profiles-xrechnung.
+          ELSE.
+            temp14 = profiles-en16931.
+          ENDIF.
+          temp8 = temp14.
+      ENDCASE.
+      lv_profile = temp8.
     ENDIF.
     INSERT LINES OF validate_invoice( invoice = ls_invoice
                                       profile = lv_profile ) INTO TABLE result.
@@ -747,8 +878,15 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
 
   METHOD validate_invoice.
 
-    DATA(lv_profile) = to_upper( profile ).
-    DATA(ls_invoice) = invoice.
+    DATA lv_profile TYPE string.
+    DATA ls_invoice LIKE invoice.
+        DATA temp9 LIKE LINE OF result.
+        DATA lr_finding LIKE REF TO temp9.
+        DATA lt_left_out TYPE string_table.
+    DATA lv_path LIKE LINE OF lt_left_out.
+      DATA temp10 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding.
+    lv_profile = to_upper( profile ).
+    ls_invoice = invoice.
     " data not written yet: BT-24, and for XRECHNUNG BT-23, as write( ) fills them
     IF ls_invoice-specification_id IS INITIAL.
       ls_invoice-specification_id = zabapdoc_cl_adoc_einv_cii=>guideline_id( lv_profile ).
@@ -762,7 +900,7 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
         result = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
       WHEN profiles-xrechnung.
         result = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
-        LOOP AT result REFERENCE INTO DATA(lr_finding) WHERE rule = `BR-CL-21` OR rule = `BR-CL-23`.
+        LOOP AT result REFERENCE INTO lr_finding WHERE rule = `BR-CL-21` OR rule = `BR-CL-23`.
           lr_finding->severity = severity-warning.
         ENDLOOP.
         INSERT LINES OF zabapdoc_cl_adoc_einv_rule_de=>check( ls_invoice ) INTO TABLE result.
@@ -778,15 +916,17 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
 
     " a document type write( ) does not write: BR-CL-01 or the type code say it already
     TRY.
-        DATA(lt_left_out) = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = ls_invoice
+        lt_left_out = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = ls_invoice
                                                                  profile = lv_profile ).
       CATCH zabapdoc_cx_adoc_einv_error.
         CLEAR lt_left_out.
     ENDTRY.
-    LOOP AT lt_left_out INTO DATA(lv_path).
-      INSERT VALUE #( rule     = `NOT-IN-PROFILE`
-                      severity = severity-warning
-                      text     = |{ lv_path } has no place in the profile { lv_profile }, it is left out| )
+    LOOP AT lt_left_out INTO lv_path.
+      CLEAR temp10.
+      temp10-rule = `NOT-IN-PROFILE`.
+      temp10-severity = severity-warning.
+      temp10-text = |{ lv_path } has no place in the profile { lv_profile }, it is left out|.
+      INSERT temp10
              INTO TABLE result.
     ENDLOOP.
 
@@ -796,7 +936,8 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
 
     DATA lv_kind TYPE string.
 
-    DATA(lo_reader) = zabapdoc_cl_adoc_einv_context=>xml_reader_create( xml ).
+    DATA lo_reader TYPE REF TO object.
+    lo_reader = zabapdoc_cl_adoc_einv_context=>xml_reader_create( xml ).
     DO.
       zabapdoc_cl_adoc_einv_context=>xml_reader_next( EXPORTING reader = lo_reader
                                                        IMPORTING kind   = lv_kind
@@ -812,14 +953,18 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
   METHOD is_zero_category.
 
     " exempt, zero rated, reverse charge, intra-community, export, not subject
-    result = xsdbool( category = `E` OR category = `Z` OR category = `AE`
-                   OR category = `K` OR category = `G` OR category = `O` ).
+    DATA temp1 TYPE xsdboolean.
+    temp1 = boolc( category = `E` OR category = `Z` OR category = `AE`
+OR category = `K` OR category = `G` OR category = `O` ).
+    result = temp1.
 
   ENDMETHOD.
 
   METHOD write.
 
-    DATA(lv_profile) = to_upper( profile ).
+    DATA lv_profile TYPE string.
+    DATA temp1 TYPE string.
+    lv_profile = to_upper( profile ).
     IF     lv_profile <> profiles-en16931 AND lv_profile <> profiles-xrechnung
        AND lv_profile <> profiles-minimum AND lv_profile <> profiles-basic_wl
        AND lv_profile <> profiles-basic AND lv_profile <> profiles-extended.
@@ -828,7 +973,8 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
           val = |Profile { profile } is not supported|.
     ENDIF.
 
-    CASE to_upper( syntax ).
+    temp1 = to_upper( syntax ).
+    CASE temp1.
       WHEN syntaxes-cii.
         result = zabapdoc_cl_adoc_einv_cii=>write( invoice = invoice
                                                     profile = lv_profile ).
@@ -845,54 +991,177 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
 
 
   METHOD compare.
-    DATA(de) = xsdbool( to_upper( language ) = `DE` ).
+    DATA de TYPE abap_bool.
+    DATA temp3 TYPE xsdboolean.
+      DATA temp11 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding.
+      DATA temp18 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding-text.
+      DATA temp12 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding.
+      DATA temp25 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding-text.
+    TYPES temp1 TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
+DATA seen TYPE temp1.
+    TYPES temp2 TYPE SORTED TABLE OF ty_s_line WITH UNIQUE KEY id.
+DATA indexed TYPE temp2.
+    DATA item LIKE LINE OF actual-t_line.
+        DATA temp13 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding.
+        DATA temp26 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding-text.
+    DATA source LIKE LINE OF expected-t_line.
+        DATA temp14 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding.
+        DATA temp27 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding-text.
+      DATA temp15 LIKE sy-subrc.
+      DATA temp16 LIKE sy-subrc.
+        DATA temp17 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding.
+        DATA temp28 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding-text.
+      FIELD-SYMBOLS <temp18> LIKE LINE OF indexed.
+      DATA temp19 LIKE sy-tabix.
+        DATA temp20 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding.
+        DATA temp29 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding-text.
+        DATA temp21 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding.
+        DATA temp30 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding-text.
+        DATA temp22 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding.
+        DATA temp31 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding-text.
+      DATA temp23 LIKE sy-subrc.
+        DATA temp24 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding.
+        DATA temp32 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding-text.
+    temp3 = boolc( to_upper( language ) = `DE` ).
+    de = temp3.
     IF expected-currency <> actual-currency.
-      INSERT VALUE #( rule = `CURRENCY` severity = severity-error path = `CURRENCY`
-        text = COND #( WHEN de = abap_true THEN `Waehrung weicht ab` ELSE `Invoice currency differs` ) ) INTO TABLE result.
+      CLEAR temp11.
+      temp11-rule = `CURRENCY`.
+      temp11-severity = severity-error.
+      temp11-path = `CURRENCY`.
+      IF de = abap_true.
+        temp18 = `Waehrung weicht ab`.
+      ELSE.
+        temp18 = `Invoice currency differs`.
+      ENDIF.
+      temp11-text = temp18.
+      INSERT temp11 INTO TABLE result.
     ENDIF.
     IF expected-totals-due <> actual-totals-due.
-      INSERT VALUE #( rule = `DUE` severity = severity-error path = `TOTALS-DUE`
-        text = COND #( WHEN de = abap_true THEN `Zahlbetrag weicht ab` ELSE `Amount due differs` ) ) INTO TABLE result.
+      CLEAR temp12.
+      temp12-rule = `DUE`.
+      temp12-severity = severity-error.
+      temp12-path = `TOTALS-DUE`.
+      IF de = abap_true.
+        temp25 = `Zahlbetrag weicht ab`.
+      ELSE.
+        temp25 = `Amount due differs`.
+      ENDIF.
+      temp12-text = temp25.
+      INSERT temp12 INTO TABLE result.
     ENDIF.
-    DATA seen TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
-    DATA indexed TYPE SORTED TABLE OF ty_s_line WITH UNIQUE KEY id.
-    LOOP AT actual-t_line INTO DATA(item).
+    LOOP AT actual-t_line INTO item.
       INSERT item INTO TABLE indexed.
       IF sy-subrc <> 0 OR item-id IS INITIAL.
-        INSERT VALUE #( rule = `ID` severity = severity-error path = item-id
-          text = COND #( WHEN de = abap_true THEN `Positionsnummer fehlt oder ist doppelt` ELSE `Missing or repeated line ID` ) ) INTO TABLE result.
+        CLEAR temp13.
+        temp13-rule = `ID`.
+        temp13-severity = severity-error.
+        temp13-path = item-id.
+        IF de = abap_true.
+          temp26 = `Positionsnummer fehlt oder ist doppelt`.
+        ELSE.
+          temp26 = `Missing or repeated line ID`.
+        ENDIF.
+        temp13-text = temp26.
+        INSERT temp13 INTO TABLE result.
       ENDIF.
     ENDLOOP.
-    LOOP AT expected-t_line INTO DATA(source).
+    LOOP AT expected-t_line INTO source.
       INSERT source-id INTO TABLE seen.
       IF sy-subrc <> 0 OR source-id IS INITIAL.
-        INSERT VALUE #( rule = `ID` severity = severity-error path = source-id
-          text = COND #( WHEN de = abap_true THEN `Ungueltige Referenzposition` ELSE `Invalid reference line ID` ) ) INTO TABLE result.
+        CLEAR temp14.
+        temp14-rule = `ID`.
+        temp14-severity = severity-error.
+        temp14-path = source-id.
+        IF de = abap_true.
+          temp27 = `Ungueltige Referenzposition`.
+        ELSE.
+          temp27 = `Invalid reference line ID`.
+        ENDIF.
+        temp14-text = temp27.
+        INSERT temp14 INTO TABLE result.
         CONTINUE.
       ENDIF.
-      IF NOT line_exists( indexed[ id = source-id ] ).
-        INSERT VALUE #( rule = `MISSING` severity = severity-error path = source-id
-          text = COND #( WHEN de = abap_true THEN `Position fehlt` ELSE `Missing line` ) ) INTO TABLE result.
+      temp16 = sy-subrc.
+      READ TABLE indexed WITH KEY id = source-id TRANSPORTING NO FIELDS.
+      temp15 = sy-subrc.
+      sy-subrc = temp16.
+      IF NOT temp15 = 0.
+        CLEAR temp17.
+        temp17-rule = `MISSING`.
+        temp17-severity = severity-error.
+        temp17-path = source-id.
+        IF de = abap_true.
+          temp28 = `Position fehlt`.
+        ELSE.
+          temp28 = `Missing line`.
+        ENDIF.
+        temp17-text = temp28.
+        INSERT temp17 INTO TABLE result.
         CONTINUE.
       ENDIF.
-      item = indexed[ id = source-id ].
+      temp19 = sy-tabix.
+      READ TABLE indexed WITH KEY id = source-id ASSIGNING <temp18>.
+      sy-tabix = temp19.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+      item = <temp18>.
       IF source-quantity <> item-quantity OR source-unit <> item-unit.
-        INSERT VALUE #( rule = `QTY` severity = severity-error path = source-id
-          text = COND #( WHEN de = abap_true THEN `Menge oder Einheit weicht ab` ELSE `Quantity or unit differs` ) ) INTO TABLE result.
+        CLEAR temp20.
+        temp20-rule = `QTY`.
+        temp20-severity = severity-error.
+        temp20-path = source-id.
+        IF de = abap_true.
+          temp29 = `Menge oder Einheit weicht ab`.
+        ELSE.
+          temp29 = `Quantity or unit differs`.
+        ENDIF.
+        temp20-text = temp29.
+        INSERT temp20 INTO TABLE result.
       ENDIF.
       IF source-net_amount <> item-net_amount OR source-net_price <> item-net_price.
-        INSERT VALUE #( rule = `NET` severity = severity-error path = source-id
-          text = COND #( WHEN de = abap_true THEN `Preis oder Nettobetrag weicht ab` ELSE `Price or net amount differs` ) ) INTO TABLE result.
+        CLEAR temp21.
+        temp21-rule = `NET`.
+        temp21-severity = severity-error.
+        temp21-path = source-id.
+        IF de = abap_true.
+          temp30 = `Preis oder Nettobetrag weicht ab`.
+        ELSE.
+          temp30 = `Price or net amount differs`.
+        ENDIF.
+        temp21-text = temp30.
+        INSERT temp21 INTO TABLE result.
       ENDIF.
       IF source-vat_category <> item-vat_category OR source-vat_rate <> item-vat_rate.
-        INSERT VALUE #( rule = `VAT` severity = severity-error path = source-id
-          text = COND #( WHEN de = abap_true THEN `Steuerkategorie oder Steuersatz weicht ab` ELSE `Tax category or rate differs` ) ) INTO TABLE result.
+        CLEAR temp22.
+        temp22-rule = `VAT`.
+        temp22-severity = severity-error.
+        temp22-path = source-id.
+        IF de = abap_true.
+          temp31 = `Steuerkategorie oder Steuersatz weicht ab`.
+        ELSE.
+          temp31 = `Tax category or rate differs`.
+        ENDIF.
+        temp22-text = temp31.
+        INSERT temp22 INTO TABLE result.
       ENDIF.
     ENDLOOP.
     LOOP AT indexed INTO item.
-      IF NOT line_exists( seen[ table_line = item-id ] ).
-        INSERT VALUE #( rule = `EXTRA` severity = severity-error path = item-id
-          text = COND #( WHEN de = abap_true THEN `Zusatzposition` ELSE `Unexpected line` ) ) INTO TABLE result.
+      READ TABLE seen WITH KEY table_line = item-id TRANSPORTING NO FIELDS.
+      temp23 = sy-subrc.
+      IF NOT temp23 = 0.
+        CLEAR temp24.
+        temp24-rule = `EXTRA`.
+        temp24-severity = severity-error.
+        temp24-path = item-id.
+        IF de = abap_true.
+          temp32 = `Zusatzposition`.
+        ELSE.
+          temp32 = `Unexpected line`.
+        ENDIF.
+        temp24-text = temp32.
+        INSERT temp24 INTO TABLE result.
       ENDIF.
     ENDLOOP.
   ENDMETHOD.

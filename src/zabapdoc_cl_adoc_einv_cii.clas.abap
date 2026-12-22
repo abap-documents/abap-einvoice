@@ -123,7 +123,8 @@ CLASS zabapdoc_cl_adoc_einv_cii DEFINITION
     "! The depth of an element left out, while its content is left out with it; else 0
     DATA mv_skip  TYPE i.
     "! The paths the profile has a place for; empty: every path
-    DATA mt_allowed TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+    TYPES temp3_8966abaa8c TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA mt_allowed TYPE temp3_8966abaa8c.
     "! The paths left out
     DATA mt_left_out TYPE string_table.
 
@@ -377,11 +378,20 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
 
   METHOD writer.
 
-    DATA(lv_profile) = guideline_id( profile ).
+    DATA lv_profile TYPE string.
+    DATA temp39 TYPE string.
+    DATA lv_type_code LIKE temp39.
+    DATA ls_invoice LIKE invoice.
+    DATA lt_allowed TYPE string_table.
+    DATA lv_path LIKE LINE OF lt_allowed.
+    lv_profile = guideline_id( profile ).
 
-    DATA(lv_type_code) = COND string( WHEN invoice-type_code IS INITIAL
-                                      THEN zabapdoc_cl_adoc_einv=>type_codes-invoice
-                                      ELSE invoice-type_code ).
+    IF invoice-type_code IS INITIAL.
+      temp39 = zabapdoc_cl_adoc_einv=>type_codes-invoice.
+    ELSE.
+      temp39 = invoice-type_code.
+    ENDIF.
+    lv_type_code = temp39.
     IF     lv_type_code <> zabapdoc_cl_adoc_einv=>type_codes-invoice
        AND lv_type_code <> zabapdoc_cl_adoc_einv=>type_codes-credit_note.
       RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
@@ -389,14 +399,14 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
           val = |Document type { lv_type_code } is not supported|.
     ENDIF.
 
-    result = NEW zabapdoc_cl_adoc_einv_cii( ).
-    DATA(ls_invoice) = invoice.
+    CREATE OBJECT result TYPE zabapdoc_cl_adoc_einv_cii.
+    ls_invoice = invoice.
     ls_invoice-type_code = lv_type_code.
     IF ls_invoice-business_process IS INITIAL AND lv_profile = guideline-xrechnung.
       ls_invoice-business_process = business_process_xrechnung.
     ENDIF.
-    DATA(lt_allowed) = allowed_paths( lv_profile ).
-    LOOP AT lt_allowed INTO DATA(lv_path).
+    lt_allowed = allowed_paths( lv_profile ).
+    LOOP AT lt_allowed INTO lv_path.
       INSERT lv_path INTO TABLE result->mt_allowed.
     ENDLOOP.
     result->document( invoice = ls_invoice
@@ -923,6 +933,10 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD allowed.
+    DATA lv_path TYPE string.
+    DATA lv_open LIKE LINE OF mt_open.
+    DATA temp40 LIKE sy-subrc.
+      DATA temp41 LIKE sy-subrc.
 
     result = abap_true.
     " the root, and what the profile carries as a whole
@@ -930,14 +944,19 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
       RETURN.
     ENDIF.
     " the path below the root
-    DATA lv_path TYPE string.
-    LOOP AT mt_open INTO DATA(lv_open) FROM 2.
+    LOOP AT mt_open INTO lv_open FROM 2.
       lv_path = |{ lv_path }{ lv_open }/|.
     ENDLOOP.
     lv_path = lv_path && name.
-    IF NOT line_exists( mt_allowed[ table_line = lv_path ] ).
+    READ TABLE mt_allowed WITH KEY table_line = lv_path TRANSPORTING NO FIELDS.
+    temp40 = sy-subrc.
+    IF NOT temp40 = 0.
       result = abap_false.
-      IF note = abap_true AND NOT line_exists( mt_left_out[ table_line = lv_path ] ).
+      IF note = abap_true.
+        READ TABLE mt_left_out WITH KEY table_line = lv_path TRANSPORTING NO FIELDS.
+        temp41 = sy-subrc.
+      ENDIF.
+      IF note = abap_true AND NOT temp41 = 0.
         INSERT lv_path INTO TABLE mt_left_out.
       ENDIF.
     ENDIF.
@@ -946,7 +965,9 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
 
   METHOD guideline_id.
 
-    CASE to_upper( profile ).
+    DATA temp1 TYPE string.
+    temp1 = to_upper( profile ).
+    CASE temp1.
       WHEN zabapdoc_cl_adoc_einv=>profiles-en16931.
         result = guideline-en16931.
       WHEN zabapdoc_cl_adoc_einv=>profiles-xrechnung.
@@ -969,7 +990,8 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
 
   METHOD open.
 
-    DATA(lv_name) = substring_after( val = name sub = `:` ).
+    DATA lv_name TYPE string.
+    lv_name = substring_after( val = name sub = `:` ).
     IF mv_skip = 0 AND allowed( lv_name ) = abap_false.
       mv_skip = lines( mt_open ) + 1.
     ENDIF.
@@ -986,7 +1008,8 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
 
   METHOD close.
 
-    DATA(lv_depth) = lines( mt_open ).
+    DATA lv_depth TYPE i.
+    lv_depth = lines( mt_open ).
     DELETE mt_open INDEX lv_depth.
     IF mv_skip > 0.
       IF mv_skip = lv_depth.
@@ -1006,12 +1029,13 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD leaf.
+    DATA lv_note LIKE abap_true.
 
     IF val IS INITIAL OR mv_skip > 0.
       RETURN.
     ENDIF.
     " a zero amount is written where EN 16931 asks for one - left out, it is no field filled
-    DATA(lv_note) = abap_true.
+    lv_note = abap_true.
     IF matches( val = val regex = `-?0+(\.0+)?` ).
       lv_note = abap_false.
     ENDIF.
@@ -1072,6 +1096,8 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD document.
+    DATA ls_note LIKE LINE OF invoice-t_note.
+    DATA ls_line LIKE LINE OF invoice-t_line.
 
     mv_xml = |<?xml version="1.0" encoding="UTF-8"?>\n|.
     open( name       = `rsm:CrossIndustryInvoice`
@@ -1104,7 +1130,7 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
           val  = invoice-type_code ).
     date_time( name = `ram:IssueDateTime`
                val  = invoice-issue_date ).
-    LOOP AT invoice-t_note INTO DATA(ls_note).
+    LOOP AT invoice-t_note INTO ls_note.
       open( `ram:IncludedNote` ).
       leaf( name = `ram:Content`
             val  = ls_note-text ).
@@ -1115,7 +1141,7 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
     close( `rsm:ExchangedDocument` ).
 
     open( `rsm:SupplyChainTradeTransaction` ).
-    LOOP AT invoice-t_line INTO DATA(ls_line).
+    LOOP AT invoice-t_line INTO ls_line.
       line( ls_line ).
     ENDLOOP.
     agreement( invoice ).
@@ -1128,6 +1154,15 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD line.
+    DATA ls_attribute LIKE LINE OF line-t_attribute.
+    DATA ls_class LIKE LINE OF line-t_classification.
+    DATA temp42 TYPE string.
+    DATA lv_base_quantity LIKE temp42.
+    DATA lv_base_unit TYPE string.
+    DATA ls_charge LIKE LINE OF line-t_allowance_charge.
+      DATA temp43 TYPE string.
+      DATA temp44 TYPE string.
+      DATA temp45 TYPE string.
 
     open( `ram:IncludedSupplyChainTradeLineItem` ).
 
@@ -1155,7 +1190,7 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
           val  = line-name ).
     leaf( name = `ram:Description`
           val  = line-description ).
-    LOOP AT line-t_attribute INTO DATA(ls_attribute).
+    LOOP AT line-t_attribute INTO ls_attribute.
       open( `ram:ApplicableProductCharacteristic` ).
       leaf( name = `ram:Description`
             val  = ls_attribute-name ).
@@ -1163,7 +1198,7 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
             val  = ls_attribute-value ).
       close( `ram:ApplicableProductCharacteristic` ).
     ENDLOOP.
-    LOOP AT line-t_classification INTO DATA(ls_class).
+    LOOP AT line-t_classification INTO ls_class.
       open( `ram:DesignatedProductClassification` ).
       leaf( name       = `ram:ClassCode`
             val        = ls_class-id
@@ -1181,9 +1216,13 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
     ENDIF.
     close( `ram:SpecifiedTradeProduct` ).
 
-    DATA(lv_base_quantity) = COND string( WHEN line-price_base_quantity IS NOT INITIAL
-                                          THEN decimal( line-price_base_quantity ) ).
-    DATA(lv_base_unit) = attribute( name = `unitCode`
+    IF line-price_base_quantity IS NOT INITIAL.
+      temp42 = decimal( line-price_base_quantity ).
+    ELSE.
+      CLEAR temp42.
+    ENDIF.
+    lv_base_quantity = temp42.
+    lv_base_unit = attribute( name = `unitCode`
                                     val  = line-price_base_unit ).
 
     open( `ram:SpecifiedLineTradeAgreement` ).
@@ -1240,16 +1279,31 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
                  val  = line-period_end ).
       close( `ram:BillingSpecifiedPeriod` ).
     ENDIF.
-    LOOP AT line-t_allowance_charge INTO DATA(ls_charge).
+    LOOP AT line-t_allowance_charge INTO ls_charge.
       open( `ram:SpecifiedTradeAllowanceCharge` ).
       open( `ram:ChargeIndicator` ).
+      IF ls_charge-charge = abap_true.
+        temp43 = `true`.
+      ELSE.
+        temp43 = `false`.
+      ENDIF.
       leaf( name = `udt:Indicator`
-            val  = COND #( WHEN ls_charge-charge = abap_true THEN `true` ELSE `false` ) ).
+            val  = temp43 ).
       close( `ram:ChargeIndicator` ).
+      IF ls_charge-percent IS NOT INITIAL.
+        temp44 = decimal( ls_charge-percent ).
+      ELSE.
+        CLEAR temp44.
+      ENDIF.
       leaf( name = `ram:CalculationPercent`
-            val  = COND #( WHEN ls_charge-percent IS NOT INITIAL THEN decimal( ls_charge-percent ) ) ).
+            val  = temp44 ).
+      IF ls_charge-base_amount IS NOT INITIAL.
+        temp45 = amount( ls_charge-base_amount ).
+      ELSE.
+        CLEAR temp45.
+      ENDIF.
       leaf( name = `ram:BasisAmount`
-            val  = COND #( WHEN ls_charge-base_amount IS NOT INITIAL THEN amount( ls_charge-base_amount ) ) ).
+            val  = temp45 ).
       leaf( name = `ram:ActualAmount`
             val  = amount( ls_charge-amount ) ).
       leaf( name = `ram:ReasonCode`
@@ -1285,6 +1339,7 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD agreement.
+    DATA ls_attachment LIKE LINE OF invoice-t_attachment.
 
     open( `ram:ApplicableHeaderTradeAgreement` ).
     leaf( name = `ram:BuyerReference`
@@ -1303,7 +1358,7 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
                id   = invoice-order_ref ).
     reference( name = `ram:ContractReferencedDocument`
                id   = invoice-contract_ref ).
-    LOOP AT invoice-t_attachment INTO DATA(ls_attachment).
+    LOOP AT invoice-t_attachment INTO ls_attachment.
       open( `ram:AdditionalReferencedDocument` ).
       leaf( name = `ram:IssuerAssignedID`
             val  = ls_attachment-id ).
@@ -1354,13 +1409,16 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD delivery.
+      DATA temp46 TYPE zabapdoc_cl_adoc_einv=>ty_t_id.
 
     open( `ram:ApplicableHeaderTradeDelivery` ).
     IF    invoice-delivery-party_name     IS NOT INITIAL
        OR invoice-delivery-location_id-id IS NOT INITIAL
        OR invoice-delivery-address        IS NOT INITIAL.
       open( `ram:ShipToTradeParty` ).
-      identifiers( VALUE #( ( invoice-delivery-location_id ) ) ).
+      CLEAR temp46.
+      INSERT invoice-delivery-location_id INTO TABLE temp46.
+      identifiers( temp46 ).
       leaf( name = `ram:Name`
             val  = invoice-delivery-party_name ).
       address( invoice-delivery-address ).
@@ -1381,6 +1439,20 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD settlement.
+    DATA lt_account LIKE invoice-payment-t_account.
+      DATA lv_first LIKE abap_true.
+      DATA ls_account LIKE LINE OF lt_account.
+    DATA ls_vat LIKE LINE OF invoice-t_vat.
+    DATA ls_charge LIKE LINE OF invoice-t_allowance_charge.
+      DATA temp48 TYPE string.
+      DATA temp49 TYPE string.
+      DATA temp50 TYPE string.
+    DATA ls_totals LIKE invoice-totals.
+    DATA temp51 LIKE sy-subrc.
+    DATA temp52 LIKE sy-subrc.
+      DATA ls_preceding TYPE zabapdoc_cl_adoc_einv=>ty_s_preceding.
+      FIELD-SYMBOLS <temp23> LIKE LINE OF invoice-t_preceding.
+      DATA temp24 LIKE sy-tabix.
 
     open( `ram:ApplicableHeaderTradeSettlement` ).
     leaf( name = `ram:CreditorReferenceID`
@@ -1398,13 +1470,13 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
 
     " one payment means per credit transfer account, the first one carries the
     " card and the debited account
-    DATA(lt_account) = invoice-payment-t_account.
+    lt_account = invoice-payment-t_account.
     IF lt_account IS INITIAL.
       INSERT INITIAL LINE INTO TABLE lt_account.
     ENDIF.
     IF invoice-payment-means_code IS NOT INITIAL.
-      DATA(lv_first) = abap_true.
-      LOOP AT lt_account INTO DATA(ls_account).
+      lv_first = abap_true.
+      LOOP AT lt_account INTO ls_account.
         open( `ram:SpecifiedTradeSettlementPaymentMeans` ).
         leaf( name = `ram:TypeCode`
               val  = invoice-payment-means_code ).
@@ -1443,7 +1515,7 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
       ENDLOOP.
     ENDIF.
 
-    LOOP AT invoice-t_vat INTO DATA(ls_vat).
+    LOOP AT invoice-t_vat INTO ls_vat.
       open( `ram:ApplicableTradeTax` ).
       leaf( name = `ram:CalculatedAmount`
             val  = amount( ls_vat-tax_amount ) ).
@@ -1482,16 +1554,31 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
       close( `ram:BillingSpecifiedPeriod` ).
     ENDIF.
 
-    LOOP AT invoice-t_allowance_charge INTO DATA(ls_charge).
+    LOOP AT invoice-t_allowance_charge INTO ls_charge.
       open( `ram:SpecifiedTradeAllowanceCharge` ).
       open( `ram:ChargeIndicator` ).
+      IF ls_charge-charge = abap_true.
+        temp48 = `true`.
+      ELSE.
+        temp48 = `false`.
+      ENDIF.
       leaf( name = `udt:Indicator`
-            val  = COND #( WHEN ls_charge-charge = abap_true THEN `true` ELSE `false` ) ).
+            val  = temp48 ).
       close( `ram:ChargeIndicator` ).
+      IF ls_charge-percent IS NOT INITIAL.
+        temp49 = decimal( ls_charge-percent ).
+      ELSE.
+        CLEAR temp49.
+      ENDIF.
       leaf( name = `ram:CalculationPercent`
-            val  = COND #( WHEN ls_charge-percent IS NOT INITIAL THEN decimal( ls_charge-percent ) ) ).
+            val  = temp49 ).
+      IF ls_charge-base_amount IS NOT INITIAL.
+        temp50 = amount( ls_charge-base_amount ).
+      ELSE.
+        CLEAR temp50.
+      ENDIF.
       leaf( name = `ram:BasisAmount`
-            val  = COND #( WHEN ls_charge-base_amount IS NOT INITIAL THEN amount( ls_charge-base_amount ) ) ).
+            val  = temp50 ).
       leaf( name = `ram:ActualAmount`
             val  = amount( ls_charge-amount ) ).
       leaf( name = `ram:ReasonCode`
@@ -1517,17 +1604,25 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
       close( `ram:SpecifiedTradePaymentTerms` ).
     ENDIF.
 
-    DATA(ls_totals) = invoice-totals.
+    ls_totals = invoice-totals.
     open( `ram:SpecifiedTradeSettlementHeaderMonetarySummation` ).
     leaf( name = `ram:LineTotalAmount`
           val  = amount( ls_totals-line_total ) ).
+    IF NOT ( ls_totals-charge_total IS NOT INITIAL ).
+      READ TABLE invoice-t_allowance_charge WITH KEY charge = abap_true TRANSPORTING NO FIELDS.
+      temp51 = sy-subrc.
+    ENDIF.
     IF ls_totals-charge_total IS NOT INITIAL
-       OR line_exists( invoice-t_allowance_charge[ charge = abap_true ] ).
+       OR temp51 = 0.
       leaf( name = `ram:ChargeTotalAmount`
             val  = amount( ls_totals-charge_total ) ).
     ENDIF.
+    IF NOT ( ls_totals-allowance_total IS NOT INITIAL ).
+      READ TABLE invoice-t_allowance_charge WITH KEY charge = abap_false TRANSPORTING NO FIELDS.
+      temp52 = sy-subrc.
+    ENDIF.
     IF ls_totals-allowance_total IS NOT INITIAL
-       OR line_exists( invoice-t_allowance_charge[ charge = abap_false ] ).
+       OR temp52 = 0.
       leaf( name = `ram:AllowanceTotalAmount`
             val  = amount( ls_totals-allowance_total ) ).
     ENDIF.
@@ -1559,7 +1654,13 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
 
     " CII carries one preceding invoice (BG-3): the first one
     IF invoice-t_preceding IS NOT INITIAL.
-      DATA(ls_preceding) = invoice-t_preceding[ 1 ].
+      temp24 = sy-tabix.
+      READ TABLE invoice-t_preceding INDEX 1 ASSIGNING <temp23>.
+      sy-tabix = temp24.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+      ls_preceding = <temp23>.
       open( `ram:InvoiceReferencedDocument` ).
       leaf( name = `ram:IssuerAssignedID`
             val  = ls_preceding-number ).
@@ -1650,7 +1751,8 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
   METHOD identifiers.
 
     " the schema wants every ram:ID before the first ram:GlobalID
-    LOOP AT t_id INTO DATA(ls_id) WHERE scheme IS INITIAL.
+    DATA ls_id LIKE LINE OF t_id.
+    LOOP AT t_id INTO ls_id WHERE scheme IS INITIAL.
       leaf( name = `ram:ID`
             val  = ls_id-id ).
     ENDLOOP.
@@ -1720,7 +1822,8 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
 
   METHOD read.
 
-    DATA(lo_reader) = NEW zabapdoc_cl_adoc_einv_cii( ).
+    DATA lo_reader TYPE REF TO zabapdoc_cl_adoc_einv_cii.
+    CREATE OBJECT lo_reader TYPE zabapdoc_cl_adoc_einv_cii.
     CLEAR: gt_skipped, gt_finding.
     lo_reader->parse( xml ).
     result = lo_reader->ms_invoice.
@@ -1750,7 +1853,9 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
     " the depth up to which a left out element reaches; 0: nothing left out
     DATA lv_skip  TYPE i.
 
-    DATA(lo_xml) = zabapdoc_cl_adoc_einv_context=>xml_reader_create( xml ).
+    DATA lo_xml TYPE REF TO object.
+            DATA temp53 LIKE LINE OF gt_skipped.
+    lo_xml = zabapdoc_cl_adoc_einv_context=>xml_reader_create( xml ).
     DO.
       zabapdoc_cl_adoc_einv_context=>xml_reader_next( EXPORTING reader      = lo_xml
                                                        IMPORTING kind        = lv_kind
@@ -1777,7 +1882,8 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
           mv_path = lv_path.
           CLEAR mv_text.
           IF lv_path IS NOT INITIAL AND element( path = lv_path closing = abap_false ) = abap_false.
-            INSERT |/CrossIndustryInvoice/{ lv_path }| INTO TABLE gt_skipped.
+            temp53 = |/CrossIndustryInvoice/{ lv_path }|.
+            INSERT temp53 INTO TABLE gt_skipped.
             lv_skip = lines( lt_path ).
           ENDIF.
 
@@ -1808,7 +1914,8 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
 
   METHOD behind.
 
-    DATA(lv_length) = strlen( prefix ).
+    DATA lv_length TYPE i.
+    lv_length = strlen( prefix ).
     IF strlen( path ) > lv_length AND substring( val = path len = lv_length + 1 ) = |{ prefix }/|.
       result = substring( val = path off = lv_length + 1 ).
     ENDIF.
@@ -1817,15 +1924,22 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
 
   METHOD join.
 
-    result = COND #( WHEN first IS INITIAL THEN second
-                     WHEN second IS INITIAL THEN first
-                     ELSE |{ first }\n{ second }| ).
+    DATA temp54 TYPE string.
+    IF first IS INITIAL.
+      temp54 = second.
+    ELSEIF second IS INITIAL.
+      temp54 = first.
+    ELSE.
+      temp54 = |{ first }\n{ second }|.
+    ENDIF.
+    result = temp54.
 
   ENDMETHOD.
 
   METHOD attr.
 
-    LOOP AT mt_attribute INTO DATA(ls_attribute) WHERE name = name.
+    DATA ls_attribute LIKE LINE OF mt_attribute.
+    LOOP AT mt_attribute INTO ls_attribute WHERE name = name.
       result = ls_attribute-value.
       RETURN.
     ENDLOOP.
@@ -1834,50 +1948,65 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
 
   METHOD to_amount.
 
-    DATA(lv_text) = condense( mv_text ).
+    DATA lv_text TYPE string.
+        DATA temp55 LIKE LINE OF gt_skipped.
+    DATA lv_dot TYPE i.
+      DATA temp56 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding.
+    lv_text = condense( mv_text ).
     TRY.
         result = lv_text.
       CATCH cx_sy_conversion_error.
-        INSERT |/CrossIndustryInvoice/{ mv_path } { mv_text }| INTO TABLE gt_skipped.
+        temp55 = |/CrossIndustryInvoice/{ mv_path } { mv_text }|.
+        INSERT temp55 INTO TABLE gt_skipped.
         RETURN.
     ENDTRY.
     " the decimals as they are written
-    DATA(lv_dot) = find( val = lv_text sub = `.` ).
+    lv_dot = find( val = lv_text sub = `.` ).
     IF lv_dot >= 0 AND strlen( lv_text ) - lv_dot - 1 > 2.
-      INSERT VALUE #( rule     = rule
-                      severity = zabapdoc_cl_adoc_einv=>severity-error
-                      term     = term
-                      path     = |/CrossIndustryInvoice/{ mv_path }|
-                      text     = |The amount { lv_text } has more than 2 decimals.| ) INTO TABLE gt_finding.
+      CLEAR temp56.
+      temp56-rule = rule.
+      temp56-severity = zabapdoc_cl_adoc_einv=>severity-error.
+      temp56-term = term.
+      temp56-path = |/CrossIndustryInvoice/{ mv_path }|.
+      temp56-text = |The amount { lv_text } has more than 2 decimals.|.
+      INSERT temp56 INTO TABLE gt_finding.
     ENDIF.
 
   ENDMETHOD.
 
   METHOD to_decimal.
+        DATA temp57 LIKE LINE OF gt_skipped.
 
     TRY.
         result = condense( mv_text ).
       CATCH cx_sy_conversion_error.
-        INSERT |/CrossIndustryInvoice/{ mv_path } { mv_text }| INTO TABLE gt_skipped.
+        temp57 = |/CrossIndustryInvoice/{ mv_path } { mv_text }|.
+        INSERT temp57 INTO TABLE gt_skipped.
     ENDTRY.
 
   ENDMETHOD.
 
   METHOD to_date.
 
-    DATA(lv_text) = condense( mv_text ).
+    DATA lv_text TYPE string.
+      DATA temp58 LIKE LINE OF gt_skipped.
+    lv_text = condense( mv_text ).
     IF strlen( lv_text ) = 8 AND lv_text CO `0123456789`.
       result = lv_text.
     ELSE.
-      INSERT |/CrossIndustryInvoice/{ mv_path } { mv_text }| INTO TABLE gt_skipped.
+      temp58 = |/CrossIndustryInvoice/{ mv_path } { mv_text }|.
+      INSERT temp58 INTO TABLE gt_skipped.
     ENDIF.
 
   ENDMETHOD.
 
   METHOD to_bool.
 
-    DATA(lv_text) = condense( mv_text ).
-    result = xsdbool( lv_text = `true` OR lv_text = `1` ).
+    DATA lv_text TYPE string.
+    DATA temp1 TYPE xsdboolean.
+    lv_text = condense( mv_text ).
+    temp1 = boolc( lv_text = `true` OR lv_text = `1` ).
+    result = temp1.
 
   ENDMETHOD.
 
@@ -1887,6 +2016,55 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
     CONSTANTS lc_delivery   TYPE string VALUE `SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery`.
     CONSTANTS lc_settlement TYPE string VALUE `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement`.
     CONSTANTS lc_line       TYPE string VALUE `SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem`.
+    DATA lv_rest TYPE string.
+    DATA temp59 TYPE string_table.
+    DATA temp25 LIKE LINE OF temp59.
+    DATA temp26 LIKE LINE OF temp59.
+    DATA temp27 LIKE LINE OF temp59.
+    DATA temp28 LIKE LINE OF temp59.
+    DATA temp29 LIKE LINE OF temp59.
+    DATA lt_party LIKE temp59.
+    DATA lv_party LIKE LINE OF lt_party.
+      DATA lv_index LIKE sy-tabix.
+          DATA temp61 LIKE REF TO ms_ship_to.
+DATA temp30 LIKE REF TO ms_invoice-payee.
+DATA temp3 LIKE REF TO ms_invoice-tax_representative.
+DATA temp1 LIKE REF TO ms_invoice-buyer.
+DATA temp4 LIKE REF TO ms_invoice-seller.
+DATA temp5 LIKE mr_party.
+            FIELD-SYMBOLS <temp62> LIKE LINE OF ms_ship_to-t_id.
+            DATA temp63 LIKE sy-tabix.
+        DATA temp2 TYPE xsdboolean.
+    DATA temp64 TYPE string.
+    DATA lv_value LIKE temp64.
+    DATA lv_last_note TYPE i.
+    DATA lv_last_preceding TYPE i.
+          FIELD-SYMBOLS <temp65> LIKE LINE OF ms_invoice-t_note.
+          DATA temp66 LIKE sy-tabix.
+          FIELD-SYMBOLS <temp31> LIKE LINE OF ms_invoice-t_note.
+          DATA temp32 LIKE sy-tabix.
+          FIELD-SYMBOLS <temp67> LIKE LINE OF ms_invoice-t_note.
+          DATA temp68 LIKE sy-tabix.
+              DATA temp69 LIKE LINE OF gt_skipped.
+        DATA temp70 TYPE zabapdoc_cl_adoc_einv=>ty_s_attachment-id.
+        DATA temp71 TYPE zabapdoc_cl_adoc_einv=>ty_s_attachment-uri.
+        DATA temp72 TYPE string.
+        DATA temp73 TYPE zabapdoc_cl_adoc_einv=>ty_s_attachment-description.
+        DATA temp74 TYPE string.
+        DATA temp75 TYPE zabapdoc_cl_adoc_einv=>ty_s_card-number.
+        DATA temp76 TYPE zabapdoc_cl_adoc_einv=>ty_s_card-holder.
+        DATA temp77 TYPE zabapdoc_cl_adoc_einv=>ty_s_mandate-debited_account.
+        DATA temp78 TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice-tax_point_code.
+          DATA temp79 TYPE string.
+          DATA temp33 TYPE string.
+          DATA temp80 TYPE string.
+          DATA temp34 TYPE string.
+        DATA temp81 TYPE zabapdoc_cl_adoc_einv=>ty_s_mandate-id.
+          FIELD-SYMBOLS <temp82> LIKE LINE OF ms_invoice-t_preceding.
+          DATA temp83 LIKE sy-tabix.
+          FIELD-SYMBOLS <temp84> LIKE LINE OF ms_invoice-t_preceding.
+          DATA temp85 LIKE sy-tabix.
+        DATA temp86 TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice-accounting_ref.
 
     result = abap_true.
 
@@ -1897,7 +2075,7 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
       ENDIF.
       RETURN.
     ENDIF.
-    DATA(lv_rest) = behind( path   = path
+    lv_rest = behind( path   = path
                             prefix = lc_line ).
     IF lv_rest IS NOT INITIAL.
       result = line_element( path = lv_rest closing = closing ).
@@ -1905,26 +2083,51 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
     ENDIF.
 
     " the parties
-    DATA(lt_party) = VALUE string_table( ( |{ lc_agreement }/SellerTradeParty| )
-                                         ( |{ lc_agreement }/BuyerTradeParty| )
-                                         ( |{ lc_agreement }/SellerTaxRepresentativeTradeParty| )
-                                         ( |{ lc_settlement }/PayeeTradeParty| )
-                                         ( |{ lc_delivery }/ShipToTradeParty| ) ).
-    LOOP AT lt_party INTO DATA(lv_party).
-      DATA(lv_index) = sy-tabix.
+    CLEAR temp59.
+    temp25 = |{ lc_agreement }/SellerTradeParty|.
+    INSERT temp25 INTO TABLE temp59.
+    temp26 = |{ lc_agreement }/BuyerTradeParty|.
+    INSERT temp26 INTO TABLE temp59.
+    temp27 = |{ lc_agreement }/SellerTaxRepresentativeTradeParty|.
+    INSERT temp27 INTO TABLE temp59.
+    temp28 = |{ lc_settlement }/PayeeTradeParty|.
+    INSERT temp28 INTO TABLE temp59.
+    temp29 = |{ lc_delivery }/ShipToTradeParty|.
+    INSERT temp29 INTO TABLE temp59.
+    lt_party = temp59.
+    LOOP AT lt_party INTO lv_party.
+      lv_index = sy-tabix.
       IF path = lv_party.
         IF closing = abap_false.
-          mr_party = SWITCH #( lv_index
-                               WHEN 1 THEN REF #( ms_invoice-seller )
-                               WHEN 2 THEN REF #( ms_invoice-buyer )
-                               WHEN 3 THEN REF #( ms_invoice-tax_representative )
-                               WHEN 4 THEN REF #( ms_invoice-payee )
-                               ELSE REF #( ms_ship_to ) ).
+          GET REFERENCE OF ms_ship_to INTO temp61.
+GET REFERENCE OF ms_invoice-payee INTO temp30.
+GET REFERENCE OF ms_invoice-tax_representative INTO temp3.
+GET REFERENCE OF ms_invoice-buyer INTO temp1.
+GET REFERENCE OF ms_invoice-seller INTO temp4.
+CASE lv_index.
+  WHEN 1.
+    temp5 = temp4.
+  WHEN 2.
+    temp5 = temp1.
+  WHEN 3.
+    temp5 = temp3.
+  WHEN 4.
+    temp5 = temp30.
+  WHEN OTHERS.
+    temp5 = temp61.
+ENDCASE.
+mr_party = temp5.
         ELSEIF lv_index = 5.
           ms_invoice-delivery-party_name = ms_ship_to-name.
           ms_invoice-delivery-address    = ms_ship_to-address.
           IF ms_ship_to-t_id IS NOT INITIAL.
-            ms_invoice-delivery-location_id = ms_ship_to-t_id[ 1 ].
+            temp63 = sy-tabix.
+            READ TABLE ms_ship_to-t_id INDEX 1 ASSIGNING <temp62>.
+            sy-tabix = temp63.
+            IF sy-subrc <> 0.
+              ASSERT 1 = 0.
+            ENDIF.
+            ms_invoice-delivery-location_id = <temp62>.
           ENDIF.
         ENDIF.
         RETURN.
@@ -1932,9 +2135,10 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
       lv_rest = behind( path   = path
                         prefix = lv_party ).
       IF lv_rest IS NOT INITIAL.
+        temp2 = boolc( lv_index = 5 ).
         result = party_element( path    = lv_rest
                                 closing = closing
-                                ship_to = xsdbool( lv_index = 5 ) ).
+                                ship_to = temp2 ).
         RETURN.
       ENDIF.
     ENDLOOP.
@@ -1963,9 +2167,14 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
     ENDIF.
 
     " what closes: the values
-    DATA(lv_value) = COND string( WHEN closing = abap_true THEN mv_text ).
-    DATA(lv_last_note) = lines( ms_invoice-t_note ).
-    DATA(lv_last_preceding) = lines( ms_invoice-t_preceding ).
+    IF closing = abap_true.
+      temp64 = mv_text.
+    ELSE.
+      CLEAR temp64.
+    ENDIF.
+    lv_value = temp64.
+    lv_last_note = lines( ms_invoice-t_note ).
+    lv_last_preceding = lines( ms_invoice-t_preceding ).
 
     CASE path.
       " the containers
@@ -2023,12 +2232,30 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
         ENDIF.
       WHEN `ExchangedDocument/IncludedNote/Content`.
         IF closing = abap_true.
-          ms_invoice-t_note[ lv_last_note ]-text = join( first  = ms_invoice-t_note[ lv_last_note ]-text
+          temp66 = sy-tabix.
+          READ TABLE ms_invoice-t_note INDEX lv_last_note ASSIGNING <temp65>.
+          sy-tabix = temp66.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          temp32 = sy-tabix.
+          READ TABLE ms_invoice-t_note INDEX lv_last_note ASSIGNING <temp31>.
+          sy-tabix = temp32.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          <temp65>-text = join( first  = <temp31>-text
                                                          second = lv_value ).
         ENDIF.
       WHEN `ExchangedDocument/IncludedNote/SubjectCode`.
         IF closing = abap_true.
-          ms_invoice-t_note[ lv_last_note ]-subject_code = lv_value.
+          temp68 = sy-tabix.
+          READ TABLE ms_invoice-t_note INDEX lv_last_note ASSIGNING <temp67>.
+          sy-tabix = temp68.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          <temp67>-subject_code = lv_value.
         ENDIF.
 
       " the agreement
@@ -2052,21 +2279,49 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
             WHEN `50`.
               ms_invoice-tender_ref = ms_document-id.
             WHEN `130`.
-              ms_invoice-object_id = VALUE #( id = ms_document-id scheme = mv_doc_scheme ).
+              CLEAR ms_invoice-object_id.
+              ms_invoice-object_id-id = ms_document-id.
+              ms_invoice-object_id-scheme = mv_doc_scheme.
             WHEN OTHERS.
-              INSERT |/CrossIndustryInvoice/{ path } { mv_doc_type }| INTO TABLE gt_skipped.
+              temp69 = |/CrossIndustryInvoice/{ path } { mv_doc_type }|.
+              INSERT temp69 INTO TABLE gt_skipped.
           ENDCASE.
         ENDIF.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/AdditionalReferencedDocument/IssuerAssignedID`.
-        ms_document-id = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_document-id ).
+        IF closing = abap_true.
+          temp70 = lv_value.
+        ELSE.
+          temp70 = ms_document-id.
+        ENDIF.
+        ms_document-id = temp70.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/AdditionalReferencedDocument/URIID`.
-        ms_document-uri = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_document-uri ).
+        IF closing = abap_true.
+          temp71 = lv_value.
+        ELSE.
+          temp71 = ms_document-uri.
+        ENDIF.
+        ms_document-uri = temp71.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/AdditionalReferencedDocument/TypeCode`.
-        mv_doc_type = COND #( WHEN closing = abap_true THEN lv_value ELSE mv_doc_type ).
+        IF closing = abap_true.
+          temp72 = lv_value.
+        ELSE.
+          temp72 = mv_doc_type.
+        ENDIF.
+        mv_doc_type = temp72.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/AdditionalReferencedDocument/Name`.
-        ms_document-description = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_document-description ).
+        IF closing = abap_true.
+          temp73 = lv_value.
+        ELSE.
+          temp73 = ms_document-description.
+        ENDIF.
+        ms_document-description = temp73.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/AdditionalReferencedDocument/ReferenceTypeCode`.
-        mv_doc_scheme = COND #( WHEN closing = abap_true THEN lv_value ELSE mv_doc_scheme ).
+        IF closing = abap_true.
+          temp74 = lv_value.
+        ELSE.
+          temp74 = mv_doc_scheme.
+        ENDIF.
+        mv_doc_scheme = temp74.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/AdditionalReferencedDocument/AttachmentBinaryObject`.
         IF closing = abap_true.
           ms_document-mime_code = attr( `mimeCode` ).
@@ -2102,14 +2357,26 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
           ms_invoice-payment-means_text = lv_value.
         ENDIF.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/ApplicableTradeSettlementFinancialCard/ID`.
-        ms_invoice-payment-card-number = COND #( WHEN closing = abap_true THEN lv_value
-                                                 ELSE ms_invoice-payment-card-number ).
+        IF closing = abap_true.
+          temp75 = lv_value.
+        ELSE.
+          temp75 = ms_invoice-payment-card-number.
+        ENDIF.
+        ms_invoice-payment-card-number = temp75.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/ApplicableTradeSettlementFinancialCard/CardholderName`.
-        ms_invoice-payment-card-holder = COND #( WHEN closing = abap_true THEN lv_value
-                                                 ELSE ms_invoice-payment-card-holder ).
+        IF closing = abap_true.
+          temp76 = lv_value.
+        ELSE.
+          temp76 = ms_invoice-payment-card-holder.
+        ENDIF.
+        ms_invoice-payment-card-holder = temp76.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/PayerPartyDebtorFinancialAccount/IBANID`.
-        ms_invoice-payment-mandate-debited_account = COND #( WHEN closing = abap_true THEN lv_value
-                                                             ELSE ms_invoice-payment-mandate-debited_account ).
+        IF closing = abap_true.
+          temp77 = lv_value.
+        ELSE.
+          temp77 = ms_invoice-payment-mandate-debited_account.
+        ENDIF.
+        ms_invoice-payment-mandate-debited_account = temp77.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount/IBANID`
         OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/PayeePartyCreditorFinancialAccount/ProprietaryID`.
         IF closing = abap_true.
@@ -2154,7 +2421,12 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
           ms_invoice-tax_point_date = to_date( ).
         ENDIF.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/DueDateTypeCode`.
-        ms_invoice-tax_point_code = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_invoice-tax_point_code ).
+        IF closing = abap_true.
+          temp78 = lv_value.
+        ELSE.
+          temp78 = ms_invoice-tax_point_code.
+        ENDIF.
+        ms_invoice-tax_point_code = temp78.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/RateApplicablePercent`.
         IF closing = abap_true.
           mr_vat->rate = to_decimal( ).
@@ -2179,13 +2451,33 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
         ENDIF.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/BasisAmount`.
         IF closing = abap_true.
-          mr_charge->base_amount = to_amount( rule = COND #( WHEN mr_charge->charge = abap_true THEN `BR-DEC-06` ELSE `BR-DEC-02` )
-                                              term = COND #( WHEN mr_charge->charge = abap_true THEN `BT-100` ELSE `BT-93` ) ).
+          IF mr_charge->charge = abap_true.
+            temp79 = `BR-DEC-06`.
+          ELSE.
+            temp79 = `BR-DEC-02`.
+          ENDIF.
+          IF mr_charge->charge = abap_true.
+            temp33 = `BT-100`.
+          ELSE.
+            temp33 = `BT-93`.
+          ENDIF.
+          mr_charge->base_amount = to_amount( rule = temp79
+                                              term = temp33 ).
         ENDIF.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/ActualAmount`.
         IF closing = abap_true.
-          mr_charge->amount = to_amount( rule = COND #( WHEN mr_charge->charge = abap_true THEN `BR-DEC-05` ELSE `BR-DEC-01` )
-                                         term = COND #( WHEN mr_charge->charge = abap_true THEN `BT-99` ELSE `BT-92` ) ).
+          IF mr_charge->charge = abap_true.
+            temp80 = `BR-DEC-05`.
+          ELSE.
+            temp80 = `BR-DEC-01`.
+          ENDIF.
+          IF mr_charge->charge = abap_true.
+            temp34 = `BT-99`.
+          ELSE.
+            temp34 = `BT-92`.
+          ENDIF.
+          mr_charge->amount = to_amount( rule = temp80
+                                         term = temp34 ).
         ENDIF.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/ReasonCode`.
         IF closing = abap_true.
@@ -2214,8 +2506,12 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
           ms_invoice-due_date = to_date( ).
         ENDIF.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradePaymentTerms/DirectDebitMandateID`.
-        ms_invoice-payment-mandate-id = COND #( WHEN closing = abap_true THEN lv_value
-                                                ELSE ms_invoice-payment-mandate-id ).
+        IF closing = abap_true.
+          temp81 = lv_value.
+        ELSE.
+          temp81 = ms_invoice-payment-mandate-id.
+        ENDIF.
+        ms_invoice-payment-mandate-id = temp81.
 
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementHeaderMonetarySummation/LineTotalAmount`.
         IF closing = abap_true.
@@ -2271,14 +2567,31 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
 
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceReferencedDocument/IssuerAssignedID`.
         IF closing = abap_true.
-          ms_invoice-t_preceding[ lv_last_preceding ]-number = lv_value.
+          temp83 = sy-tabix.
+          READ TABLE ms_invoice-t_preceding INDEX lv_last_preceding ASSIGNING <temp82>.
+          sy-tabix = temp83.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          <temp82>-number = lv_value.
         ENDIF.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceReferencedDocument/FormattedIssueDateTime/DateTimeString`.
         IF closing = abap_true.
-          ms_invoice-t_preceding[ lv_last_preceding ]-issue_date = to_date( ).
+          temp85 = sy-tabix.
+          READ TABLE ms_invoice-t_preceding INDEX lv_last_preceding ASSIGNING <temp84>.
+          sy-tabix = temp85.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          <temp84>-issue_date = to_date( ).
         ENDIF.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ReceivableSpecifiedTradeAccountingAccount/ID`.
-        ms_invoice-accounting_ref = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_invoice-accounting_ref ).
+        IF closing = abap_true.
+          temp86 = lv_value.
+        ELSE.
+          temp86 = ms_invoice-accounting_ref.
+        ENDIF.
+        ms_invoice-accounting_ref = temp86.
 
       WHEN OTHERS.
         result = abap_false.
@@ -2287,9 +2600,18 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD party_element.
+    DATA temp87 TYPE string.
+    DATA lv_value LIKE temp87.
+          DATA temp88 TYPE zabapdoc_cl_adoc_einv=>ty_s_id.
+              DATA temp89 LIKE LINE OF gt_skipped.
 
     result = abap_true.
-    DATA(lv_value) = COND string( WHEN closing = abap_true THEN mv_text ).
+    IF closing = abap_true.
+      temp87 = mv_text.
+    ELSE.
+      CLEAR temp87.
+    ENDIF.
+    lv_value = temp87.
 
     " a deliver-to party has a location, a name and an address
     IF ship_to = abap_true AND path <> `ID` AND path <> `GlobalID` AND path <> `Name`
@@ -2310,7 +2632,10 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
         " nothing to take over
       WHEN `ID` OR `GlobalID`.
         IF closing = abap_true.
-          INSERT VALUE #( id = lv_value scheme = attr( `schemeID` ) ) INTO TABLE mr_party->t_id.
+          CLEAR temp88.
+          temp88-id = lv_value.
+          temp88-scheme = attr( `schemeID` ).
+          INSERT temp88 INTO TABLE mr_party->t_id.
         ENDIF.
       WHEN `Name`.
         IF closing = abap_true.
@@ -2322,7 +2647,9 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
         ENDIF.
       WHEN `SpecifiedLegalOrganization/ID`.
         IF closing = abap_true.
-          mr_party->legal_id = VALUE #( id = lv_value scheme = attr( `schemeID` ) ).
+          CLEAR mr_party->legal_id.
+          mr_party->legal_id-id = lv_value.
+          mr_party->legal_id-scheme = attr( `schemeID` ).
         ENDIF.
       WHEN `SpecifiedLegalOrganization/TradingBusinessName`.
         IF closing = abap_true.
@@ -2375,7 +2702,9 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
         ENDIF.
       WHEN `URIUniversalCommunication/URIID`.
         IF closing = abap_true.
-          mr_party->electronic_address = VALUE #( id = lv_value scheme = attr( `schemeID` ) ).
+          CLEAR mr_party->electronic_address.
+          mr_party->electronic_address-id = lv_value.
+          mr_party->electronic_address-scheme = attr( `schemeID` ).
         ENDIF.
       WHEN `SpecifiedTaxRegistration/ID`.
         IF closing = abap_true.
@@ -2385,7 +2714,8 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
             WHEN `FC`.
               mr_party->tax_id = lv_value.
             WHEN OTHERS.
-              INSERT |/CrossIndustryInvoice/{ mv_path } { attr( `schemeID` ) }| INTO TABLE gt_skipped.
+              temp89 = |/CrossIndustryInvoice/{ mv_path } { attr( `schemeID` ) }|.
+              INSERT temp89 INTO TABLE gt_skipped.
           ENDCASE.
         ENDIF.
       WHEN OTHERS.
@@ -2395,9 +2725,50 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD line_element.
+    DATA temp90 TYPE string.
+    DATA lv_value LIKE temp90.
+    DATA lv_attribute TYPE i.
+    DATA lv_class TYPE i.
+        DATA temp91 TYPE zabapdoc_cl_adoc_einv=>ty_s_line-id.
+        DATA temp92 TYPE zabapdoc_cl_adoc_einv=>ty_s_line-note.
+        DATA temp93 TYPE zabapdoc_cl_adoc_einv=>ty_s_line-seller_item_id.
+        DATA temp94 TYPE zabapdoc_cl_adoc_einv=>ty_s_line-buyer_item_id.
+        DATA temp95 TYPE zabapdoc_cl_adoc_einv=>ty_s_line-name.
+        DATA temp96 TYPE zabapdoc_cl_adoc_einv=>ty_s_line-description.
+          FIELD-SYMBOLS <temp97> LIKE LINE OF mr_line->t_attribute.
+          DATA temp98 LIKE sy-tabix.
+          FIELD-SYMBOLS <temp99> LIKE LINE OF mr_line->t_attribute.
+          DATA temp100 LIKE sy-tabix.
+          FIELD-SYMBOLS <temp35> LIKE LINE OF mr_line->t_classification.
+          DATA temp36 LIKE sy-tabix.
+          FIELD-SYMBOLS <temp37> LIKE LINE OF mr_line->t_classification.
+          DATA temp38 LIKE sy-tabix.
+          FIELD-SYMBOLS <temp39> LIKE LINE OF mr_line->t_classification.
+          DATA temp40 LIKE sy-tabix.
+          FIELD-SYMBOLS <temp41> LIKE LINE OF mr_line->t_classification.
+          DATA temp42 LIKE sy-tabix.
+        DATA temp101 TYPE zabapdoc_cl_adoc_einv=>ty_s_line-origin_country.
+        DATA temp102 TYPE zabapdoc_cl_adoc_einv=>ty_s_line-order_line_ref.
+        DATA temp103 TYPE zabapdoc_cl_adoc_einv=>ty_s_line-vat_category.
+          DATA temp104 TYPE string.
+          DATA temp43 TYPE string.
+          DATA temp105 TYPE string.
+          DATA temp44 TYPE string.
+        DATA temp106 TYPE zabapdoc_cl_adoc_einv=>ty_s_line_allowance_charge-reason_code.
+        DATA temp107 TYPE zabapdoc_cl_adoc_einv=>ty_s_line_allowance_charge-reason.
+            DATA temp108 LIKE LINE OF gt_skipped.
+        DATA temp109 TYPE zabapdoc_cl_adoc_einv=>ty_s_attachment-id.
+        DATA temp110 TYPE string.
+        DATA temp111 TYPE string.
+        DATA temp112 TYPE zabapdoc_cl_adoc_einv=>ty_s_line-accounting_ref.
 
     result = abap_true.
-    DATA(lv_value) = COND string( WHEN closing = abap_true THEN mv_text ).
+    IF closing = abap_true.
+      temp90 = mv_text.
+    ELSE.
+      CLEAR temp90.
+    ENDIF.
+    lv_value = temp90.
 
     IF closing = abap_false.
       CASE path.
@@ -2411,8 +2782,8 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
           CLEAR: ms_document, mv_doc_type, mv_doc_scheme.
       ENDCASE.
     ENDIF.
-    DATA(lv_attribute) = lines( mr_line->t_attribute ).
-    DATA(lv_class) = lines( mr_line->t_classification ).
+    lv_attribute = lines( mr_line->t_attribute ).
+    lv_class = lines( mr_line->t_classification ).
 
     CASE path.
       WHEN `AssociatedDocumentLineDocument`
@@ -2442,43 +2813,121 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
         " nothing to take over; the discount of the gross price is an allowance
 
       WHEN `AssociatedDocumentLineDocument/LineID`.
-        mr_line->id = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->id ).
+        IF closing = abap_true.
+          temp91 = lv_value.
+        ELSE.
+          temp91 = mr_line->id.
+        ENDIF.
+        mr_line->id = temp91.
       WHEN `AssociatedDocumentLineDocument/IncludedNote/Content`.
-        mr_line->note = COND #( WHEN closing = abap_true THEN join( first  = mr_line->note
-                                                                    second = lv_value )
-                                ELSE mr_line->note ).
+        IF closing = abap_true.
+          temp92 = join( first = mr_line->note
+second = lv_value ).
+        ELSE.
+          temp92 = mr_line->note.
+        ENDIF.
+        mr_line->note = temp92.
 
       WHEN `SpecifiedTradeProduct/GlobalID`.
         IF closing = abap_true.
-          mr_line->standard_id = VALUE #( id = lv_value scheme = attr( `schemeID` ) ).
+          CLEAR mr_line->standard_id.
+          mr_line->standard_id-id = lv_value.
+          mr_line->standard_id-scheme = attr( `schemeID` ).
         ENDIF.
       WHEN `SpecifiedTradeProduct/SellerAssignedID`.
-        mr_line->seller_item_id = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->seller_item_id ).
+        IF closing = abap_true.
+          temp93 = lv_value.
+        ELSE.
+          temp93 = mr_line->seller_item_id.
+        ENDIF.
+        mr_line->seller_item_id = temp93.
       WHEN `SpecifiedTradeProduct/BuyerAssignedID`.
-        mr_line->buyer_item_id = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->buyer_item_id ).
+        IF closing = abap_true.
+          temp94 = lv_value.
+        ELSE.
+          temp94 = mr_line->buyer_item_id.
+        ENDIF.
+        mr_line->buyer_item_id = temp94.
       WHEN `SpecifiedTradeProduct/Name`.
-        mr_line->name = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->name ).
+        IF closing = abap_true.
+          temp95 = lv_value.
+        ELSE.
+          temp95 = mr_line->name.
+        ENDIF.
+        mr_line->name = temp95.
       WHEN `SpecifiedTradeProduct/Description`.
-        mr_line->description = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->description ).
+        IF closing = abap_true.
+          temp96 = lv_value.
+        ELSE.
+          temp96 = mr_line->description.
+        ENDIF.
+        mr_line->description = temp96.
       WHEN `SpecifiedTradeProduct/ApplicableProductCharacteristic/Description`.
         IF closing = abap_true.
-          mr_line->t_attribute[ lv_attribute ]-name = lv_value.
+          temp98 = sy-tabix.
+          READ TABLE mr_line->t_attribute INDEX lv_attribute ASSIGNING <temp97>.
+          sy-tabix = temp98.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          <temp97>-name = lv_value.
         ENDIF.
       WHEN `SpecifiedTradeProduct/ApplicableProductCharacteristic/Value`.
         IF closing = abap_true.
-          mr_line->t_attribute[ lv_attribute ]-value = lv_value.
+          temp100 = sy-tabix.
+          READ TABLE mr_line->t_attribute INDEX lv_attribute ASSIGNING <temp99>.
+          sy-tabix = temp100.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          <temp99>-value = lv_value.
         ENDIF.
       WHEN `SpecifiedTradeProduct/DesignatedProductClassification/ClassCode`.
         IF closing = abap_true.
-          mr_line->t_classification[ lv_class ] = VALUE #( id      = lv_value
-                                                           scheme  = attr( `listID` )
-                                                           version = attr( `listVersionID` ) ).
+          temp36 = sy-tabix.
+          READ TABLE mr_line->t_classification INDEX lv_class ASSIGNING <temp35>.
+          sy-tabix = temp36.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          CLEAR <temp35>.
+          temp38 = sy-tabix.
+          READ TABLE mr_line->t_classification INDEX lv_class ASSIGNING <temp37>.
+          sy-tabix = temp38.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          <temp37>-id = lv_value.
+          temp40 = sy-tabix.
+          READ TABLE mr_line->t_classification INDEX lv_class ASSIGNING <temp39>.
+          sy-tabix = temp40.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          <temp39>-scheme = attr( `listID` ).
+          temp42 = sy-tabix.
+          READ TABLE mr_line->t_classification INDEX lv_class ASSIGNING <temp41>.
+          sy-tabix = temp42.
+          IF sy-subrc <> 0.
+            ASSERT 1 = 0.
+          ENDIF.
+          <temp41>-version = attr( `listVersionID` ).
         ENDIF.
       WHEN `SpecifiedTradeProduct/OriginTradeCountry/ID`.
-        mr_line->origin_country = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->origin_country ).
+        IF closing = abap_true.
+          temp101 = lv_value.
+        ELSE.
+          temp101 = mr_line->origin_country.
+        ENDIF.
+        mr_line->origin_country = temp101.
 
       WHEN `SpecifiedLineTradeAgreement/BuyerOrderReferencedDocument/LineID`.
-        mr_line->order_line_ref = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->order_line_ref ).
+        IF closing = abap_true.
+          temp102 = lv_value.
+        ELSE.
+          temp102 = mr_line->order_line_ref.
+        ENDIF.
+        mr_line->order_line_ref = temp102.
       WHEN `SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/ChargeAmount`.
         IF closing = abap_true.
           mr_line->gross_price = to_decimal( ).
@@ -2505,7 +2954,12 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
         ENDIF.
 
       WHEN `SpecifiedLineTradeSettlement/ApplicableTradeTax/CategoryCode`.
-        mr_line->vat_category = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->vat_category ).
+        IF closing = abap_true.
+          temp103 = lv_value.
+        ELSE.
+          temp103 = mr_line->vat_category.
+        ENDIF.
+        mr_line->vat_category = temp103.
       WHEN `SpecifiedLineTradeSettlement/ApplicableTradeTax/RateApplicablePercent`.
         IF closing = abap_true.
           mr_line->vat_rate = to_decimal( ).
@@ -2529,18 +2983,48 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
         ENDIF.
       WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/BasisAmount`.
         IF closing = abap_true.
-          mr_line_charge->base_amount = to_amount( rule = COND #( WHEN mr_line_charge->charge = abap_true THEN `BR-DEC-28` ELSE `BR-DEC-25` )
-                                                   term = COND #( WHEN mr_line_charge->charge = abap_true THEN `BT-142` ELSE `BT-137` ) ).
+          IF mr_line_charge->charge = abap_true.
+            temp104 = `BR-DEC-28`.
+          ELSE.
+            temp104 = `BR-DEC-25`.
+          ENDIF.
+          IF mr_line_charge->charge = abap_true.
+            temp43 = `BT-142`.
+          ELSE.
+            temp43 = `BT-137`.
+          ENDIF.
+          mr_line_charge->base_amount = to_amount( rule = temp104
+                                                   term = temp43 ).
         ENDIF.
       WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/ActualAmount`.
         IF closing = abap_true.
-          mr_line_charge->amount = to_amount( rule = COND #( WHEN mr_line_charge->charge = abap_true THEN `BR-DEC-27` ELSE `BR-DEC-24` )
-                                              term = COND #( WHEN mr_line_charge->charge = abap_true THEN `BT-141` ELSE `BT-136` ) ).
+          IF mr_line_charge->charge = abap_true.
+            temp105 = `BR-DEC-27`.
+          ELSE.
+            temp105 = `BR-DEC-24`.
+          ENDIF.
+          IF mr_line_charge->charge = abap_true.
+            temp44 = `BT-141`.
+          ELSE.
+            temp44 = `BT-136`.
+          ENDIF.
+          mr_line_charge->amount = to_amount( rule = temp105
+                                              term = temp44 ).
         ENDIF.
       WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/ReasonCode`.
-        mr_line_charge->reason_code = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line_charge->reason_code ).
+        IF closing = abap_true.
+          temp106 = lv_value.
+        ELSE.
+          temp106 = mr_line_charge->reason_code.
+        ENDIF.
+        mr_line_charge->reason_code = temp106.
       WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/Reason`.
-        mr_line_charge->reason = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line_charge->reason ).
+        IF closing = abap_true.
+          temp107 = lv_value.
+        ELSE.
+          temp107 = mr_line_charge->reason.
+        ENDIF.
+        mr_line_charge->reason = temp107.
 
       WHEN `SpecifiedLineTradeSettlement/SpecifiedTradeSettlementLineMonetarySummation/LineTotalAmount`.
         IF closing = abap_true.
@@ -2550,19 +3034,42 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
       WHEN `SpecifiedLineTradeSettlement/AdditionalReferencedDocument`.
         IF closing = abap_true.
           IF mv_doc_type = `130`.
-            mr_line->object_id = VALUE #( id = ms_document-id scheme = mv_doc_scheme ).
+            CLEAR mr_line->object_id.
+            mr_line->object_id-id = ms_document-id.
+            mr_line->object_id-scheme = mv_doc_scheme.
           ELSE.
-            INSERT |/CrossIndustryInvoice/{ mv_path } { mv_doc_type }| INTO TABLE gt_skipped.
+            temp108 = |/CrossIndustryInvoice/{ mv_path } { mv_doc_type }|.
+            INSERT temp108 INTO TABLE gt_skipped.
           ENDIF.
         ENDIF.
       WHEN `SpecifiedLineTradeSettlement/AdditionalReferencedDocument/IssuerAssignedID`.
-        ms_document-id = COND #( WHEN closing = abap_true THEN lv_value ELSE ms_document-id ).
+        IF closing = abap_true.
+          temp109 = lv_value.
+        ELSE.
+          temp109 = ms_document-id.
+        ENDIF.
+        ms_document-id = temp109.
       WHEN `SpecifiedLineTradeSettlement/AdditionalReferencedDocument/TypeCode`.
-        mv_doc_type = COND #( WHEN closing = abap_true THEN lv_value ELSE mv_doc_type ).
+        IF closing = abap_true.
+          temp110 = lv_value.
+        ELSE.
+          temp110 = mv_doc_type.
+        ENDIF.
+        mv_doc_type = temp110.
       WHEN `SpecifiedLineTradeSettlement/AdditionalReferencedDocument/ReferenceTypeCode`.
-        mv_doc_scheme = COND #( WHEN closing = abap_true THEN lv_value ELSE mv_doc_scheme ).
+        IF closing = abap_true.
+          temp111 = lv_value.
+        ELSE.
+          temp111 = mv_doc_scheme.
+        ENDIF.
+        mv_doc_scheme = temp111.
       WHEN `SpecifiedLineTradeSettlement/ReceivableSpecifiedTradeAccountingAccount/ID`.
-        mr_line->accounting_ref = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_line->accounting_ref ).
+        IF closing = abap_true.
+          temp112 = lv_value.
+        ELSE.
+          temp112 = mr_line->accounting_ref.
+        ENDIF.
+        mr_line->accounting_ref = temp112.
 
       WHEN OTHERS.
         result = abap_false.
