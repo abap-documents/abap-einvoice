@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+Compare invoice positions by ID, including unit, price, net, tax, currency and payment differences.
+
 ## 0.5.0
 
 CII and UBL invoices, reading and validation. CI checks the count and rate of matching KoSIT verdicts.

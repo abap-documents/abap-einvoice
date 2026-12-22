@@ -315,3 +315,11 @@ DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write(
 The CI comparison records false accepts, false rejects and rule IDs unique to each validator in differences.json. Compare that artifact before and after each validator upgrade. Both the count and the proportion of matching verdicts must meet the recorded baseline.
 
 [Version history, public API and upgrade policy](CHANGELOG.md)
+
+## 0.6.0
+
+Compare invoice positions by ID, including unit, price, net, tax, currency and payment differences.
+
+Use `compare( expected = reference actual = parsed language = 'DE' )` for German findings or leave the language at EN. The path is the business line ID for line findings. Reordering is harmless. Comparison is separate from profile validation. Always check both invoices independently.
+
+The weekly Validator release watch reads stable KoSIT and Mustang releases from Maven metadata and checks the XRechnung configuration and reference release. A difference or unavailable feed raises a workflow failure. Review the upstream changes and test any new pins manually.

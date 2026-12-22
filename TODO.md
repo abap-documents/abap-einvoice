@@ -229,3 +229,5 @@ A class name has at most 30 characters. The prefix can be swapped as a whole lat
   conformity with the law is assured.
 - [x] **9.2 A sample invoice.** `zabapdoc_cl_adoc_einv_demo=>invoice( )` returns a complete
   invoice to try the classes with.
+
+- [x] Compare invoice positions by ID, including unit, price, net, tax, currency and payment differences.
