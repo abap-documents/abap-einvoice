@@ -286,3 +286,25 @@ for the tax office.
 ## License
 
 MIT - see [LICENSE](LICENSE).
+
+## Try separate invoice cases
+
+Start each case with a fresh `DATA(ls_invoice) = zabapdoc_cl_adoc_einv_demo=>invoice( ).`
+The demo already has lines at 19 and 7 percent, a discount and freight. Check the two VAT groups in `ls_invoice-t_vat`.
+
+| Case | Change before calling write | What to check |
+| --- | --- | --- |
+| Credit note | `ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.` | UBL CreditNote root and type code 381 |
+| Early payment | `ls_invoice-payment-terms = \|#SKONTO#TAGE=14#PROZENT=2.00#\n\|.` | Preserve the final line feed in the XRechnung terms |
+| Rounding | `ls_invoice-totals-rounding = '0.01'.` | Recalculate and compare the amount due with the unchanged gross amount less payments plus one cent |
+
+```abap
+ls_invoice = zabapdoc_cl_adoc_einv=>calculate( ls_invoice ).
+DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write(
+    invoice = ls_invoice syntax = zabapdoc_cl_adoc_einv=>syntaxes-ubl
+    profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
+```
+
+The CI comparison records false accepts, false rejects and rule IDs unique to each validator in differences.json. Compare that artifact before and after each validator upgrade. Both the count and the proportion of matching verdicts must meet the recorded baseline.
+
+[Version history, public API and upgrade policy](CHANGELOG.md)
