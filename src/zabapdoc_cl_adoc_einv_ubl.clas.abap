@@ -1488,12 +1488,15 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
       WHEN `InvoiceTypeCode` OR `CreditNoteTypeCode`.
         ms_invoice-type_code = lv_value.
       WHEN `Note`.
-        " #code#text: the subject code in front of the text
+        " #code#text: the subject code in front of the text - a code of UNTDID 4451; any
+        " other word between two hashes is part of the text
         IF closing = abap_true.
           DATA(ls_note) = VALUE zabapdoc_cl_adoc_einv=>ty_s_note( text = lv_value ).
           IF strlen( lv_value ) > 2 AND lv_value(1) = `#`.
             DATA(lv_end) = find( val = lv_value sub = `#` off = 1 ).
-            IF lv_end > 1.
+            IF lv_end > 1 AND zabapdoc_cl_adoc_einv_code=>exists(
+                                  list = zabapdoc_cl_adoc_einv_code=>list-note_subject
+                                  code = substring( val = lv_value off = 1 len = lv_end - 1 ) ) = abap_true.
               ls_note-subject_code = substring( val = lv_value off = 1 len = lv_end - 1 ).
               ls_note-text = substring( val = lv_value off = lv_end + 1 ).
             ENDIF.

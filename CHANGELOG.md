@@ -8,6 +8,8 @@ Fix reading values with white space around them. An XML with every value on a li
 
 Fix reading a UBL date with a time zone. `2027-01-15Z` or `2027-01-15+01:00` is a valid `xs:date`, but it was left out as unreadable, and `validate( )` reported BR-03 for an invoice that has an issue date. The date before the time zone is read.
 
+Fix reading a UBL note that starts with a word between two hashes. Every such word was taken for the subject code (BT-21), so `#1 of 2# partial delivery` lost its beginning and `validate( )` reported BR-CL-08 for a file the reference validators accept. Only a code of UNTDID 4451 is split off; any other note keeps its whole text.
+
 ## 0.6.0
 
 Compare invoice positions by ID, including unit, price, net, tax, currency and payment differences.
