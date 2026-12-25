@@ -16,6 +16,7 @@ CLASS ltcl_ubl DEFINITION FINAL
     METHODS read_values_on_own_lines FOR TESTING.
     METHODS read_blank_value        FOR TESTING.
     METHODS read_date_time_zone     FOR TESTING.
+    METHODS read_note_hash          FOR TESTING.
     METHODS read_wrong_root         FOR TESTING.
     METHODS read_not_well_formed    FOR TESTING.
 
@@ -486,6 +487,30 @@ CLASS ltcl_ubl IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial( ls_invoice-issue_date ).
     cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( `/Invoice/IssueDate 2027-01-15T10:00` ) )
                                         act = zabapdoc_cl_adoc_einv_ubl=>skipped( ) ).
+
+  ENDMETHOD.
+
+  METHOD read_note_hash.
+
+    " UBL has no element for the subject code of a note (BT-21): it stands as #code#
+    " before the text, a code of UNTDID 4451 (BR-CL-08). A note that only starts with a
+    " word between two hashes has no subject code - the text is the whole note
+    DATA(lv_xml) = replace( val  = xml( minimal( ) )
+                            sub  = `<cbc:DocumentCurrencyCode>`
+                            with = `<cbc:Note>#AAI#General information</cbc:Note>` &&
+                                   `<cbc:Note>#1 of 2# partial delivery</cbc:Note><cbc:DocumentCurrencyCode>` ).
+
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = VALUE zabapdoc_cl_adoc_einv=>ty_t_note( ( subject_code = `AAI` text = `General information` )
+                                                      ( text = `#1 of 2# partial delivery` ) )
+        act = ls_invoice-t_note ).
+    " and no rule is broken: the reference validators accept the file
+    cl_abap_unit_assert=>assert_initial(
+        zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ) ).
+    " written again, the note is the same
+    cl_abap_unit_assert=>assert_true( xsdbool( xml( ls_invoice ) CS `<cbc:Note>#1 of 2# partial delivery</cbc:Note>` ) ).
 
   ENDMETHOD.
 

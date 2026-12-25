@@ -493,7 +493,9 @@ Choices TODO.md left open, and what was taken.
   read gives.
 - **Reading UBL (5.2)**: as reading CII - local names along the path below the root
   `Invoice` or `CreditNote`, unknown elements into `skipped( )`. Read as the writer
-  writes: a `#code#text` note is split into BT-21 and BT-22; the order identifier `NA` is
+  writes: a `#code#text` note is split into BT-21 and BT-22 when the code is one of UNTDID
+  4451 (any other note keeps its whole text - the Schematron has no rule for the code of
+  a UBL note); the order identifier `NA` is
   read as no BT-13; an additional document reference without type code (or 916) is an
   attachment, of type 130 BT-18, of type 50 BT-11, any other is skipped; a
   `PartyIdentification` of the scheme `SEPA` is BT-90; `PartyName` is the trading name of
