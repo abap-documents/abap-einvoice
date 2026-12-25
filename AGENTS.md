@@ -500,6 +500,8 @@ Choices TODO.md left open, and what was taken.
   seller and buyer and the name of payee and tax representative; a `PartyTaxScheme` of the
   scheme `VAT` is the VAT identifier, of any other the tax registration identifier
   (BT-32); the codes of BT-8 are turned into those of CII; the card network is dropped.
+  A date may end with a time zone (`Z`, `+hh:mm`, `-hh:mm`, as `xs:date` allows): the date
+  before it is read, the zone dropped.
   Under the transpiler a very large document is slow (the 25 MB invoice of 26,000 lines of
   the ZUGFeRD corpus does not finish within 5 minutes); on a system the sXML reader of the
   kernel does the work.

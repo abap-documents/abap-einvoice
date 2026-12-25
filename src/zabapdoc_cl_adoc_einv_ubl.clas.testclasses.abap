@@ -15,6 +15,7 @@ CLASS ltcl_ubl DEFINITION FINAL
     METHODS read_skips_unknown      FOR TESTING.
     METHODS read_values_on_own_lines FOR TESTING.
     METHODS read_blank_value        FOR TESTING.
+    METHODS read_date_time_zone     FOR TESTING.
     METHODS read_wrong_root         FOR TESTING.
     METHODS read_not_well_formed    FOR TESTING.
 
@@ -448,6 +449,43 @@ CLASS ltcl_ubl IMPLEMENTATION.
     ls_invoice = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_terms ) ).
     cl_abap_unit_assert=>assert_equals( exp = |#SKONTO#TAGE=14#PROZENT=2.00#\n|
                                         act = ls_invoice-payment-terms ).
+
+  ENDMETHOD.
+
+  METHOD read_date_time_zone.
+
+    " xs:date, the type of every date of UBL 2.1, may end with a time zone (Z, +hh:mm,
+    " -hh:mm): the date is the one before it. BR-03 - an invoice shall have an issue date
+    " (BT-2) - is not broken by such a date
+    DATA(lv_xml) = xml( minimal( ) ).
+    DATA(lt_zone) = VALUE string_table( ( `Z` ) ( `+01:00` ) ( `-05:00` ) ).
+    LOOP AT lt_zone INTO DATA(lv_zone).
+      DATA(lv_zoned) = replace( val  = lv_xml
+                                sub  = `<cbc:IssueDate>2027-01-15</cbc:IssueDate>`
+                                with = |<cbc:IssueDate>2027-01-15{ lv_zone }</cbc:IssueDate>| ).
+      cl_abap_unit_assert=>assert_differs( exp = lv_xml
+                                           act = lv_zoned ).
+
+      DATA(ls_invoice) = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_zoned ) ).
+
+      cl_abap_unit_assert=>assert_equals( exp = `20270115`
+                                          act = ls_invoice-issue_date
+                                          msg = lv_zone ).
+      cl_abap_unit_assert=>assert_initial( act = zabapdoc_cl_adoc_einv_ubl=>skipped( )
+                                           msg = lv_zone ).
+      cl_abap_unit_assert=>assert_initial(
+          act = zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_zoned ) )
+          msg = lv_zone ).
+    ENDLOOP.
+
+    " what is no time zone is no date
+    lv_zoned = replace( val  = lv_xml
+                        sub  = `<cbc:IssueDate>2027-01-15</cbc:IssueDate>`
+                        with = `<cbc:IssueDate>2027-01-15T10:00</cbc:IssueDate>` ).
+    ls_invoice = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_zoned ) ).
+    cl_abap_unit_assert=>assert_initial( ls_invoice-issue_date ).
+    cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( `/Invoice/IssueDate 2027-01-15T10:00` ) )
+                                        act = zabapdoc_cl_adoc_einv_ubl=>skipped( ) ).
 
   ENDMETHOD.
 
