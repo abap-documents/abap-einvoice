@@ -4,3 +4,4 @@ output
 .github/src
 test/instances
 node/zugferd
+/deps

@@ -59,9 +59,9 @@ for (const dir of [path.join(ROOT, 'src'), path.join(path.resolve(pdfCheckout), 
   }
 }
 fs.copyFileSync(path.join(ROOT, 'src', 'package.devc.xml'), path.join(input, 'package.devc.xml'));
-fs.mkdirSync(path.join(build, 'setup'));
-fs.copyFileSync(path.join(ROOT, 'node', 'setup', 'setup.mjs'), path.join(build, 'setup', 'setup.mjs'));
-const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'node', 'setup', 'abap_transpile.json'), 'utf8'));
+// the configuration of the unit tests, from the shared package: it names its setup module itself
+const config = JSON.parse(fs.readFileSync(
+  path.join(ROOT, 'node_modules', '@abap-documents', 'tools', 'tools', 'lib', 'abap_transpile.json'), 'utf8'));
 config.input_folder = 'node/zugferd/input';
 config.output_folder = 'node/zugferd/output';
 fs.writeFileSync(path.join(build, 'abap_transpile.json'), JSON.stringify(config, null, 2));
