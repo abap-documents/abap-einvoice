@@ -13,6 +13,8 @@ CLASS ltcl_ubl DEFINITION FINAL
     METHODS round_trip_credit_note  FOR TESTING.
     METHODS read_other_prefixes     FOR TESTING.
     METHODS read_skips_unknown      FOR TESTING.
+    METHODS read_values_on_own_lines FOR TESTING.
+    METHODS read_blank_value        FOR TESTING.
     METHODS read_wrong_root         FOR TESTING.
     METHODS read_not_well_formed    FOR TESTING.
 
@@ -391,6 +393,61 @@ CLASS ltcl_ubl IMPLEMENTATION.
                                         act = zabapdoc_cl_adoc_einv_ubl=>skipped( ) ).
     cl_abap_unit_assert=>assert_equals( exp = `04011000-12345-34`
                                         act = ls_invoice-buyer_reference ).
+
+  ENDMETHOD.
+
+  METHOD read_values_on_own_lines.
+
+    " every code, identifier, number, date and indicator on a line of its own, indented,
+    " as some serializers write it. XML Schema collapses the white space around them, and
+    " the rules of EN 16931 compare with normalize-space( ): it is the same invoice
+    DATA(lv_xml) = xml( full( ) ).
+    DATA(lv_wrapped) = replace( val   = lv_xml
+                                regex = `(<[a-z]+:[A-Za-z]*(Code|ID|Amount|Quantity|Percent|Numeric|Date|DateTimeString|Indicator)( [^>]*)?>)([^<>]+)</`
+                                with  = |$1\n      $4\n    </|
+                                occ   = 0 ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_xml
+                                         act = lv_wrapped ).
+
+    DATA(ls_expected) = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_wrapped ) ).
+
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_ubl=>skipped( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_expected-issue_date
+                                        act = ls_invoice-issue_date ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_expected-totals
+                                        act = ls_invoice-totals ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_expected
+                                        act = ls_invoice ).
+
+  ENDMETHOD.
+
+  METHOD read_blank_value.
+
+    " BR-06 of EN 16931 tests normalize-space( ) of the seller name (BT-27): a name of
+    " white space only is no name
+    DATA(lv_xml) = xml( minimal( ) ).
+    DATA(lv_blank) = replace( val  = lv_xml
+                              sub  = `<cbc:RegistrationName>ACME GmbH</cbc:RegistrationName>`
+                              with = |<cbc:RegistrationName> \n </cbc:RegistrationName>| ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_xml
+                                         act = lv_blank ).
+
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_blank ) ).
+
+    cl_abap_unit_assert=>assert_initial( ls_invoice-seller-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `Example AG`
+                                        act = ls_invoice-buyer-name ).
+
+    " a text keeps its white space: BR-DE-18 asks for the line feed behind a discount line
+    DATA(lv_terms) = replace( val  = lv_xml
+                              sub  = `<cbc:Note>Payable within 30 days net</cbc:Note>`
+                              with = |<cbc:Note>#SKONTO#TAGE=14#PROZENT=2.00#\n</cbc:Note>| ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_xml
+                                         act = lv_terms ).
+    ls_invoice = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_terms ) ).
+    cl_abap_unit_assert=>assert_equals( exp = |#SKONTO#TAGE=14#PROZENT=2.00#\n|
+                                        act = ls_invoice-payment-terms ).
 
   ENDMETHOD.
 

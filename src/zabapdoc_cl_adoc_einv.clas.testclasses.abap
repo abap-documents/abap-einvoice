@@ -25,6 +25,8 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS validate_valid             FOR TESTING.
     METHODS validate_profiles          FOR TESTING.
     METHODS validate_decimals          FOR TESTING.
+    METHODS validate_values_on_own_lines FOR TESTING.
+    METHODS validate_blank_name        FOR TESTING.
     METHODS validate_invoice_profiles  FOR TESTING.
     METHODS validate_zugferd_subsets   FOR TESTING.
     METHODS validate_extended          FOR TESTING.
@@ -660,6 +662,46 @@ CLASS ltcl_einv IMPLEMENTATION.
                                         act = lines( lt_finding ) ).
     cl_abap_unit_assert=>assert_equals( exp = `BR-DEC-18`
                                         act = lt_finding[ 1 ]-rule ).
+
+  ENDMETHOD.
+
+  METHOD validate_values_on_own_lines.
+
+    " a valid invoice with every code, identifier, number, date and indicator on a line of
+    " its own stays valid: the reference validators accept it, the rules of EN 16931
+    " compare with normalize-space( ). The line feed behind the discount line of the
+    " payment terms (BR-DE-18) is part of the text and stays
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    ls_invoice-payment-terms = |#SKONTO#TAGE=14#PROZENT=2.00#\n|.
+    DO 2 TIMES.
+      DATA(lv_xml) = zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring(
+                         zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
+                                                        syntax  = COND #( WHEN sy-index = 1 THEN `CII` ELSE `UBL` )
+                                                        profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ) ).
+      lv_xml = replace( val   = lv_xml
+                        regex = `(<[a-z]+:[A-Za-z]*(Code|ID|Amount|Quantity|Percent|Numeric|Date|DateTimeString|Indicator)( [^>]*)?>)([^<>]+)</`
+                        with  = |$1\n      $4\n    </|
+                        occ   = 0 ).
+
+      cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ) ).
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD validate_blank_name.
+
+    " BR-06: an invoice shall contain the seller name (BT-27) - the rule of EN 16931
+    " tests normalize-space( ) of it, so a name of white space only breaks it
+    DATA(lv_xml) = zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring(
+                       zabapdoc_cl_adoc_einv=>write( invoice = xrechnung_invoice( )
+                                                      profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ) ).
+    lv_xml = replace( val  = lv_xml
+                      sub  = `<ram:Name>ACME GmbH</ram:Name>`
+                      with = |<ram:Name> \n </ram:Name>| ).
+
+    DATA(lt_finding) = zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
+
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-06` ] ) ) ).
 
   ENDMETHOD.
 

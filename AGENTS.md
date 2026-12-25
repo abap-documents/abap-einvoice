@@ -518,7 +518,14 @@ Choices TODO.md left open, and what was taken.
   are matched by their local names along their path from the root, so any namespace
   prefix is read. An element the model has no place for is left out with everything
   inside it, and its path (`/CrossIndustryInvoice/...`) goes into `skipped( )`; so does a
-  number or a date that cannot be read, with its text behind a blank. `skipped( )` answers
+  number or a date that cannot be read, with its text behind a blank. The white space of
+  XML (blank, tab, line feed, carriage return) before and behind a value is cut off
+  (`trim( )`, in both readers) where the element name ends with `Code`, `ID`, `Amount`,
+  `Quantity`, `Percent`, `Numeric`, `Date`, `DateTimeString` or `Indicator` - XML Schema
+  collapses it for these types, the rules of EN 16931 test `normalize-space( )` - so such
+  a value on a line of its own is read. A text or a name keeps its white space (BR-DE-18
+  asks for the line feed behind a discount line of the payment terms; the measure has
+  such instances); white space only is no value for any element (BR-06). `skipped( )` answers
   for the last `read( )` (a class attribute) - `read( )` cannot return it beside the
   invoice. Read as the writer writes: `ram:ID` and `ram:GlobalID` of a party into `t_id`;
   `SpecifiedTaxRegistration/ID` by its scheme `VA` or `FC`; `TaxTotalAmount` in another
