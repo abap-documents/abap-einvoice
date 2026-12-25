@@ -807,8 +807,8 @@ CLASS ltcl_compare IMPLEMENTATION.
     INSERT VALUE #( id = `unknown` ) INTO TABLE doc-t_line.
     doc-currency = `USD`.
     doc-totals-due = 12.
-    DATA(diff) = zabapdoc_cl_adoc_einv=>compare( expected = ref actual = doc language = `DE` ).
+    DATA(diff) = zabapdoc_cl_adoc_einv=>compare( expected = ref actual = doc ).
     cl_abap_unit_assert=>assert_equals( act = lines( diff ) exp = 8 ).
-    cl_abap_unit_assert=>assert_equals( act = diff[ rule = `MISSING` ]-text exp = `Position fehlt` ).
+    cl_abap_unit_assert=>assert_equals( act = diff[ rule = `MISSING` ]-text exp = `Missing line` ).
   ENDMETHOD.
 ENDCLASS.

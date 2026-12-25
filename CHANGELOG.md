@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+`compare` returns its findings in English only: the parameter `language` and the German texts are removed. Migration: drop `language = ...` from a call of `compare`; read the `rule` of a finding to show a text of your own.
+
 ## 0.6.0
 
 Compare invoice positions by ID, including unit, price, net, tax, currency and payment differences.
