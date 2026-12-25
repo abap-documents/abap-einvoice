@@ -123,7 +123,8 @@ DATA(ls_read) = zabapdoc_cl_adoc_einv=>read( lv_xml ).
 
 `read( )` takes CII or UBL - it tells them by the root element - and returns the same structure.
 The namespace prefixes may be any. White space (blanks, tabs, line breaks) before and behind
-a value is not part of it; a value of white space only is no value. What the model has no place for is left out;
+a code, an identifier, a number, a date or an indicator is not part of it; a text or a name keeps
+its white space, and a value of white space only is no value. What the model has no place for is left out;
 `zabapdoc_cl_adoc_einv_cii=>skipped( )` (or `_ubl=>skipped( )`) lists the path of each such
 element after the read, and `findings( )` an amount written with more than 2 decimals.
 

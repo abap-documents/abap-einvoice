@@ -1033,13 +1033,13 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   METHOD read_values_on_own_lines.
 
-    " every value on a line of its own, indented, as some serializers write it. XML Schema
-    " collapses the white space around a number, a date, an indicator and a code, and the
-    " rules of EN 16931 compare with normalize-space( ): it is the same invoice
+    " every code, identifier, number, date and indicator on a line of its own, indented,
+    " as some serializers write it. XML Schema collapses the white space around them, and
+    " the rules of EN 16931 compare with normalize-space( ): it is the same invoice
     DATA(lv_xml) = xml( ltcl_samples=>allowances_charges( ) ).
     DATA(lv_wrapped) = replace( val   = lv_xml
-                                regex = `>([^<>]+)</`
-                                with  = |>\n      $1\n    </|
+                                regex = `(<[a-z]+:[A-Za-z]*(Code|ID|Amount|Quantity|Percent|Numeric|Date|DateTimeString|Indicator)( [^>]*)?>)([^<>]+)</`
+                                with  = |$1\n      $4\n    </|
                                 occ   = 0 ).
     cl_abap_unit_assert=>assert_differs( exp = lv_xml
                                          act = lv_wrapped ).
@@ -1070,6 +1070,14 @@ CLASS ltcl_cii IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial( ls_invoice-seller-name ).
     cl_abap_unit_assert=>assert_equals( exp = `Example AG`
                                         act = ls_invoice-buyer-name ).
+
+    " a text keeps its white space: BR-DE-18 asks for the line feed behind a discount line
+    lv_xml = replace( val  = ltcl_samples=>expected( `minimal` )
+                      sub  = `<ram:Description>Payable within 30 days net</ram:Description>`
+                      with = |<ram:Description>#SKONTO#TAGE=14#PROZENT=2.00#\n</ram:Description>| ).
+    ls_invoice = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) ).
+    cl_abap_unit_assert=>assert_equals( exp = |#SKONTO#TAGE=14#PROZENT=2.00#\n|
+                                        act = ls_invoice-payment-terms ).
 
   ENDMETHOD.
 

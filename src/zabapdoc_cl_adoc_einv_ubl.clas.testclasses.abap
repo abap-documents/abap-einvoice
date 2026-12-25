@@ -398,13 +398,13 @@ CLASS ltcl_ubl IMPLEMENTATION.
 
   METHOD read_values_on_own_lines.
 
-    " every value on a line of its own, indented, as some serializers write it. XML Schema
-    " collapses the white space around a number, a date and an indicator, and the rules
-    " of EN 16931 compare with normalize-space( ): it is the same invoice
+    " every code, identifier, number, date and indicator on a line of its own, indented,
+    " as some serializers write it. XML Schema collapses the white space around them, and
+    " the rules of EN 16931 compare with normalize-space( ): it is the same invoice
     DATA(lv_xml) = xml( full( ) ).
     DATA(lv_wrapped) = replace( val   = lv_xml
-                                regex = `>([^<>]+)</`
-                                with  = |>\n      $1\n    </|
+                                regex = `(<[a-z]+:[A-Za-z]*(Code|ID|Amount|Quantity|Percent|Numeric|Date|DateTimeString|Indicator)( [^>]*)?>)([^<>]+)</`
+                                with  = |$1\n      $4\n    </|
                                 occ   = 0 ).
     cl_abap_unit_assert=>assert_differs( exp = lv_xml
                                          act = lv_wrapped ).
@@ -438,6 +438,16 @@ CLASS ltcl_ubl IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial( ls_invoice-seller-name ).
     cl_abap_unit_assert=>assert_equals( exp = `Example AG`
                                         act = ls_invoice-buyer-name ).
+
+    " a text keeps its white space: BR-DE-18 asks for the line feed behind a discount line
+    DATA(lv_terms) = replace( val  = lv_xml
+                              sub  = `<cbc:Note>Payable within 30 days net</cbc:Note>`
+                              with = |<cbc:Note>#SKONTO#TAGE=14#PROZENT=2.00#\n</cbc:Note>| ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_xml
+                                         act = lv_terms ).
+    ls_invoice = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_terms ) ).
+    cl_abap_unit_assert=>assert_equals( exp = |#SKONTO#TAGE=14#PROZENT=2.00#\n|
+                                        act = ls_invoice-payment-terms ).
 
   ENDMETHOD.
 

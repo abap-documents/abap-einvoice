@@ -315,9 +315,12 @@ CLASS zabapdoc_cl_adoc_einv_ubl DEFINITION
       RETURNING
         VALUE(result) TYPE d.
 
-    "! A value without the white space of XML (blank, tab, line break) before and behind it
+    "! The value of an element: without the white space of XML (blank, tab, line break)
+    "! before and behind it - a text or a name keeps it, white space only is no value
+    "! @parameter name | the local name of the element; its ending tells the type
     CLASS-METHODS trim
       IMPORTING
+        name          TYPE string
         text          TYPE string
       RETURNING
         VALUE(result) TYPE string.
@@ -1241,8 +1244,8 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
                                                         sep   = `/` )
                               prefix = mv_root ).
             IF mv_path IS NOT INITIAL.
-              " white space around a value is not part of it
-              mv_text = trim( mv_text ).
+              mv_text = trim( name = lt_path[ lines( lt_path ) ]
+                              text = mv_text ).
               element( path = mv_path closing = abap_true ).
             ENDIF.
           ELSEIF lv_skip = lines( lt_path ).
@@ -1270,7 +1273,15 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
     WHILE lv_to > lv_from AND find( val = lv_space sub = substring( val = text off = lv_to - 1 len = 1 ) ) >= 0.
       lv_to = lv_to - 1.
     ENDWHILE.
-    result = substring( val = text off = lv_from len = lv_to - lv_from ).
+    " a text and a name (xs:string) keep theirs - BR-DE-18 asks for the line feed behind
+    " the payment terms - unless they are white space only; the types of a code, an
+    " identifier, a number, a date and an indicator collapse it
+    IF lv_from < lv_to AND NOT matches( val   = name
+                                        regex = `.*(Code|ID|Amount|Quantity|Percent|Numeric|Date|DateTimeString|Indicator)` ).
+      result = text.
+    ELSE.
+      result = substring( val = text off = lv_from len = lv_to - lv_from ).
+    ENDIF.
 
   ENDMETHOD.
 

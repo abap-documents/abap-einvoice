@@ -667,16 +667,20 @@ CLASS ltcl_einv IMPLEMENTATION.
 
   METHOD validate_values_on_own_lines.
 
-    " a valid invoice with every value on a line of its own stays valid: the reference
-    " validators accept it, the rules of EN 16931 compare with normalize-space( )
+    " a valid invoice with every code, identifier, number, date and indicator on a line of
+    " its own stays valid: the reference validators accept it, the rules of EN 16931
+    " compare with normalize-space( ). The line feed behind the discount line of the
+    " payment terms (BR-DE-18) is part of the text and stays
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    ls_invoice-payment-terms = |#SKONTO#TAGE=14#PROZENT=2.00#\n|.
     DO 2 TIMES.
       DATA(lv_xml) = zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring(
-                         zabapdoc_cl_adoc_einv=>write( invoice = xrechnung_invoice( )
+                         zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
                                                         syntax  = COND #( WHEN sy-index = 1 THEN `CII` ELSE `UBL` )
                                                         profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ) ).
       lv_xml = replace( val   = lv_xml
-                        regex = `>([^<>]+)</`
-                        with  = |>\n      $1\n    </|
+                        regex = `(<[a-z]+:[A-Za-z]*(Code|ID|Amount|Quantity|Percent|Numeric|Date|DateTimeString|Indicator)( [^>]*)?>)([^<>]+)</`
+                        with  = |$1\n      $4\n    </|
                         occ   = 0 ).
 
       cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ) ).
