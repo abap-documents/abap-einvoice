@@ -1345,6 +1345,10 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
   METHOD to_date.
 
     DATA(lv_text) = condense( mv_text ).
+    " xs:date may end with a time zone - Z, +hh:mm or -hh:mm: the date is the one before it
+    IF matches( val = lv_text regex = `.{10}(Z|[+-][0-9]{2}:[0-9]{2})` ).
+      lv_text = substring( val = lv_text len = 10 ).
+    ENDIF.
     IF     strlen( lv_text ) = 10 AND substring( val = lv_text off = 4 len = 1 ) = `-`
        AND substring( val = lv_text off = 7 len = 1 ) = `-`
        AND replace( val = lv_text sub = `-` with = `` occ = 0 ) CO `0123456789`.
