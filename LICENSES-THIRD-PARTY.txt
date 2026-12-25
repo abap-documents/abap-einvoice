@@ -59,9 +59,9 @@ abap-pdf  -  MIT
 https://github.com/abap-documents/abap-pdf
 ============================================================================
 
-The build setup (package.json, the abaplint configurations, node/setup/),
-the workflows and .github/scripts/vendor-context.mjs are taken from it,
-under the names of this repository; .github/scripts/zugferd-pdf.mjs and the
+The build setup (package.json, the abaplint configurations) and the
+workflows are taken from it, under the names of this repository;
+.github/scripts/zugferd-pdf.mjs and the
 workflow zugferd_pdf follow its pdf-validate.mjs and pdf_validate.yaml. The
 workflow zugferd_pdf checks abap-pdf out to run it; none of its classes is
 in this repository.

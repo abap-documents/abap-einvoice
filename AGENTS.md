@@ -250,7 +250,7 @@ are technical-api's, and this repository carries copies:
 
 - **The copies are never edited here.** A fix or a method the classes need is made in
   technical-api (with its test there) and taken over with
-  `node .github/scripts/vendor-context.mjs <technical-api checkout>`: it keeps the members
+  `npx adoc-vendor-context <technical-api checkout>`: it keeps the members
   the classes here and their tests name (`zabapdoc_cl_adoc_einv_context=>name`), the
   `class_constructor` and everything those name in turn, under the names of this
   repository. Then move `commit` in `.github/abap-util.json` to the technical-api commit
