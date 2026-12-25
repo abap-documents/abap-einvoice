@@ -759,6 +759,8 @@ CLASS ltcl_cii DEFINITION FINAL
     METHODS read_skips_unknown       FOR TESTING.
     METHODS read_department          FOR TESTING.
     METHODS read_not_a_number        FOR TESTING.
+    METHODS read_values_on_own_lines FOR TESTING.
+    METHODS read_blank_value         FOR TESTING.
     METHODS read_wrong_root          FOR TESTING.
     METHODS read_not_well_formed     FOR TESTING.
     METHODS round_trip_samples       FOR TESTING.
@@ -1026,6 +1028,48 @@ CLASS ltcl_cii IMPLEMENTATION.
           ( `/CrossIndustryInvoice/SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/` &&
             `SpecifiedTradeSettlementHeaderMonetarySummation/GrandTotalAmount much` ) )
         act = zabapdoc_cl_adoc_einv_cii=>skipped( ) ).
+
+  ENDMETHOD.
+
+  METHOD read_values_on_own_lines.
+
+    " every value on a line of its own, indented, as some serializers write it. XML Schema
+    " collapses the white space around a number, a date, an indicator and a code, and the
+    " rules of EN 16931 compare with normalize-space( ): it is the same invoice
+    DATA(lv_xml) = xml( ltcl_samples=>allowances_charges( ) ).
+    DATA(lv_wrapped) = replace( val   = lv_xml
+                                regex = `>([^<>]+)</`
+                                with  = |>\n      $1\n    </|
+                                occ   = 0 ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_xml
+                                         act = lv_wrapped ).
+
+    DATA(ls_expected) = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) ).
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_wrapped ) ).
+
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_cii=>skipped( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_expected-issue_date
+                                        act = ls_invoice-issue_date ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_expected-totals
+                                        act = ls_invoice-totals ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_expected
+                                        act = ls_invoice ).
+
+  ENDMETHOD.
+
+  METHOD read_blank_value.
+
+    " BR-06 of EN 16931 tests normalize-space( ) of the seller name (BT-27): a name of
+    " white space only is no name
+    DATA(lv_xml) = replace( val  = ltcl_samples=>expected( `minimal` )
+                            sub  = `<ram:Name>ACME GmbH</ram:Name>`
+                            with = |<ram:Name> \n </ram:Name>| ).
+
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) ).
+
+    cl_abap_unit_assert=>assert_initial( ls_invoice-seller-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `Example AG`
+                                        act = ls_invoice-buyer-name ).
 
   ENDMETHOD.
 

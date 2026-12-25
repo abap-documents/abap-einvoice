@@ -4,6 +4,8 @@
 
 `compare` returns its findings in English only: the parameter `language` and the German texts are removed. Migration: drop `language = ...` from a call of `compare`; read the `rule` of a finding to show a text of your own.
 
+Fix reading values with white space around them. An XML with every value on a line of its own, as some serializers write it, was read with its dates, rates, quantities and indicators empty (a charge became an allowance) and its amounts as 0.00, and `validate( )` reported rules the invoice does not break; a name of white space only passed BR-06. Both readers now cut the white space of XML (blank, tab, line break) off both ends of every value, as XML Schema and `normalize-space( )` in the rules of EN 16931 do, and a value of white space only is no value. Migration: a text read from an XML no longer starts or ends with white space.
+
 ## 0.6.0
 
 Compare invoice positions by ID, including unit, price, net, tax, currency and payment differences.

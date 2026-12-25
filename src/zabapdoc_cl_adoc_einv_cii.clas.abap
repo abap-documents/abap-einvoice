@@ -340,6 +340,13 @@ CLASS zabapdoc_cl_adoc_einv_cii DEFINITION
       RETURNING
         VALUE(result) TYPE abap_bool.
 
+    "! A value without the white space of XML (blank, tab, line break) before and behind it
+    CLASS-METHODS trim
+      IMPORTING
+        text          TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+
     "! The rest of path behind prefix and a slash - empty when path does not start so
     CLASS-METHODS behind
       IMPORTING
@@ -1791,6 +1798,8 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
                               prefix = `CrossIndustryInvoice` ).
             IF lv_path IS NOT INITIAL.
               mv_path = lv_path.
+              " white space around a value is not part of it
+              mv_text = trim( mv_text ).
               element( path = lv_path closing = abap_true ).
             ENDIF.
           ELSEIF lv_skip = lines( lt_path ).
@@ -1803,6 +1812,22 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
           EXIT.
       ENDCASE.
     ENDDO.
+
+  ENDMETHOD.
+
+  METHOD trim.
+
+    " the white space of XML: blank, tab, line feed, carriage return
+    DATA(lv_space) = |\t\n\r |.
+    DATA(lv_from) = 0.
+    DATA(lv_to) = strlen( text ).
+    WHILE lv_from < lv_to AND find( val = lv_space sub = substring( val = text off = lv_from len = 1 ) ) >= 0.
+      lv_from = lv_from + 1.
+    ENDWHILE.
+    WHILE lv_to > lv_from AND find( val = lv_space sub = substring( val = text off = lv_to - 1 len = 1 ) ) >= 0.
+      lv_to = lv_to - 1.
+    ENDWHILE.
+    result = substring( val = text off = lv_from len = lv_to - lv_from ).
 
   ENDMETHOD.
 
