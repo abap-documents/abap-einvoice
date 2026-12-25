@@ -508,11 +508,11 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     TYPES ty_t_finding TYPE STANDARD TABLE OF ty_s_finding WITH EMPTY KEY.
 
     "! Compare two invoices by business line ID. Local checks, not profile rule identifiers.
+    "! The texts of the findings are English.
     CLASS-METHODS compare
       IMPORTING
         expected TYPE ty_s_invoice
         actual TYPE ty_s_invoice
-        language TYPE string DEFAULT `EN`
       RETURNING VALUE(result) TYPE ty_t_finding.
 
     "! The invoice as XML
@@ -845,14 +845,13 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
 
 
   METHOD compare.
-    DATA(de) = xsdbool( to_upper( language ) = `DE` ).
     IF expected-currency <> actual-currency.
       INSERT VALUE #( rule = `CURRENCY` severity = severity-error path = `CURRENCY`
-        text = COND #( WHEN de = abap_true THEN `Waehrung weicht ab` ELSE `Invoice currency differs` ) ) INTO TABLE result.
+        text = `Invoice currency differs` ) INTO TABLE result.
     ENDIF.
     IF expected-totals-due <> actual-totals-due.
       INSERT VALUE #( rule = `DUE` severity = severity-error path = `TOTALS-DUE`
-        text = COND #( WHEN de = abap_true THEN `Zahlbetrag weicht ab` ELSE `Amount due differs` ) ) INTO TABLE result.
+        text = `Amount due differs` ) INTO TABLE result.
     ENDIF.
     DATA seen TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
     DATA indexed TYPE SORTED TABLE OF ty_s_line WITH UNIQUE KEY id.
@@ -860,39 +859,39 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
       INSERT item INTO TABLE indexed.
       IF sy-subrc <> 0 OR item-id IS INITIAL.
         INSERT VALUE #( rule = `ID` severity = severity-error path = item-id
-          text = COND #( WHEN de = abap_true THEN `Positionsnummer fehlt oder ist doppelt` ELSE `Missing or repeated line ID` ) ) INTO TABLE result.
+          text = `Missing or repeated line ID` ) INTO TABLE result.
       ENDIF.
     ENDLOOP.
     LOOP AT expected-t_line INTO DATA(source).
       INSERT source-id INTO TABLE seen.
       IF sy-subrc <> 0 OR source-id IS INITIAL.
         INSERT VALUE #( rule = `ID` severity = severity-error path = source-id
-          text = COND #( WHEN de = abap_true THEN `Ungueltige Referenzposition` ELSE `Invalid reference line ID` ) ) INTO TABLE result.
+          text = `Invalid reference line ID` ) INTO TABLE result.
         CONTINUE.
       ENDIF.
       IF NOT line_exists( indexed[ id = source-id ] ).
         INSERT VALUE #( rule = `MISSING` severity = severity-error path = source-id
-          text = COND #( WHEN de = abap_true THEN `Position fehlt` ELSE `Missing line` ) ) INTO TABLE result.
+          text = `Missing line` ) INTO TABLE result.
         CONTINUE.
       ENDIF.
       item = indexed[ id = source-id ].
       IF source-quantity <> item-quantity OR source-unit <> item-unit.
         INSERT VALUE #( rule = `QTY` severity = severity-error path = source-id
-          text = COND #( WHEN de = abap_true THEN `Menge oder Einheit weicht ab` ELSE `Quantity or unit differs` ) ) INTO TABLE result.
+          text = `Quantity or unit differs` ) INTO TABLE result.
       ENDIF.
       IF source-net_amount <> item-net_amount OR source-net_price <> item-net_price.
         INSERT VALUE #( rule = `NET` severity = severity-error path = source-id
-          text = COND #( WHEN de = abap_true THEN `Preis oder Nettobetrag weicht ab` ELSE `Price or net amount differs` ) ) INTO TABLE result.
+          text = `Price or net amount differs` ) INTO TABLE result.
       ENDIF.
       IF source-vat_category <> item-vat_category OR source-vat_rate <> item-vat_rate.
         INSERT VALUE #( rule = `VAT` severity = severity-error path = source-id
-          text = COND #( WHEN de = abap_true THEN `Steuerkategorie oder Steuersatz weicht ab` ELSE `Tax category or rate differs` ) ) INTO TABLE result.
+          text = `Tax category or rate differs` ) INTO TABLE result.
       ENDIF.
     ENDLOOP.
     LOOP AT indexed INTO item.
       IF NOT line_exists( seen[ table_line = item-id ] ).
         INSERT VALUE #( rule = `EXTRA` severity = severity-error path = item-id
-          text = COND #( WHEN de = abap_true THEN `Zusatzposition` ELSE `Unexpected line` ) ) INTO TABLE result.
+          text = `Unexpected line` ) INTO TABLE result.
       ENDIF.
     ENDLOOP.
   ENDMETHOD.

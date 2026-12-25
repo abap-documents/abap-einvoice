@@ -320,6 +320,6 @@ The CI comparison records false accepts, false rejects and rule IDs unique to ea
 
 Compare invoice positions by ID, including unit, price, net, tax, currency and payment differences.
 
-Use `compare( expected = reference actual = parsed language = 'DE' )` for German findings or leave the language at EN. The path is the business line ID for line findings. Reordering is harmless. Comparison is separate from profile validation. Always check both invoices independently.
+Use `compare( expected = reference actual = parsed )`. The texts of the findings are English; the rule of a finding (`MISSING`, `QTY`, `NET`, ...) is what a program reads. The path is the business line ID for line findings. Reordering is harmless. Comparison is separate from profile validation. Always check both invoices independently.
 
 The weekly Validator release watch reads stable KoSIT and Mustang releases from Maven metadata and checks the XRechnung configuration and reference release. A difference or unavailable feed raises a workflow failure. Review the upstream changes and test any new pins manually.
