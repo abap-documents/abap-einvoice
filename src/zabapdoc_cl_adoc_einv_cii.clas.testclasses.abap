@@ -798,6 +798,8 @@ CLASS ltcl_cii DEFINITION FINAL
     METHODS guideline_id             FOR TESTING.
     METHODS write_zugferd_subsets    FOR TESTING.
     METHODS left_out                 FOR TESTING.
+    METHODS several_preceding        FOR TESTING.
+    METHODS trading_name_minimum     FOR TESTING.
     METHODS read_expected_file       FOR TESTING.
     METHODS read_other_prefixes      FOR TESTING.
     METHODS read_skips_unknown       FOR TESTING.
@@ -1055,6 +1057,76 @@ CLASS ltcl_cii IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
         exp = `urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended`
         act = zabapdoc_cl_adoc_einv_cii=>guideline_id( `extended` ) ).
+
+  ENDMETHOD.
+
+  METHOD trading_name_minimum.
+
+    " MINIMUM has no place for a trading name (BT-28, BT-45): without a registration number
+    " (BT-30, BT-47) nothing of the legal organisation is left, and the profile rejects an
+    " empty one
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv_demo=>invoice( ).
+    CLEAR: ls_invoice-seller-legal_id, ls_invoice-buyer-legal_id.
+    ls_invoice-seller-trading_name = `ACME`.
+    ls_invoice-buyer-trading_name  = `Example`.
+    DATA(lv_xml) = zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring(
+      zabapdoc_cl_adoc_einv_cii=>write( invoice = ls_invoice
+                                        profile = zabapdoc_cl_adoc_einv=>profiles-minimum ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_xml CS `SpecifiedLegalOrganization` ) ).
+    DATA(lt_path) = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = ls_invoice
+                                                         profile = zabapdoc_cl_adoc_einv=>profiles-minimum ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_path[ table_line =
+      `SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/SellerTradeParty/SpecifiedLegalOrganization/TradingBusinessName` ] ) ) ).
+
+  ENDMETHOD.
+
+  METHOD several_preceding.
+
+    " BASIC WL, BASIC and EXTENDED hold any number of preceding invoices (BG-3), the CII of
+    " EN 16931 and XRechnung one: the others are left out, and left_out( ) says so
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv_demo=>invoice( ).
+    ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.
+    ls_invoice-t_preceding = VALUE #( ( number = `RE-1` issue_date = `20261201` )
+                                      ( number = `RE-2` )
+                                      ( number = `RE-3` issue_date = `20261203` ) ).
+    LOOP AT VALUE string_table( ( zabapdoc_cl_adoc_einv=>profiles-basic_wl )
+                                ( zabapdoc_cl_adoc_einv=>profiles-basic )
+                                ( zabapdoc_cl_adoc_einv=>profiles-extended ) ) INTO DATA(lv_profile).
+      cl_abap_unit_assert=>assert_equals(
+        act = zabapdoc_cl_adoc_einv_cii=>read( zabapdoc_cl_adoc_einv_cii=>write(
+          invoice = ls_invoice
+          profile = lv_profile ) )-t_preceding
+        exp = ls_invoice-t_preceding
+        msg = lv_profile ).
+      DATA(lt_path) = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = ls_invoice
+                                                           profile = lv_profile ).
+      LOOP AT lt_path TRANSPORTING NO FIELDS WHERE table_line CS `InvoiceReferencedDocument`.
+        cl_abap_unit_assert=>fail( lv_profile ).
+      ENDLOOP.
+    ENDLOOP.
+
+    LOOP AT VALUE string_table( ( zabapdoc_cl_adoc_einv=>profiles-en16931 )
+                                ( zabapdoc_cl_adoc_einv=>profiles-xrechnung ) ) INTO lv_profile.
+      cl_abap_unit_assert=>assert_equals(
+        act = zabapdoc_cl_adoc_einv_cii=>read( zabapdoc_cl_adoc_einv_cii=>write(
+          invoice = ls_invoice
+          profile = lv_profile ) )-t_preceding
+        exp = VALUE zabapdoc_cl_adoc_einv=>ty_t_preceding( ( number = `RE-1` issue_date = `20261201` ) )
+        msg = lv_profile ).
+      cl_abap_unit_assert=>assert_equals(
+        act = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = ls_invoice
+                                                   profile = lv_profile )
+        exp = VALUE string_table(
+          ( `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceReferencedDocument[2]` )
+          ( `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceReferencedDocument[3]` ) )
+        msg = lv_profile ).
+      " UBL holds all of them in these two profiles: no finding, whatever the syntax will be
+      LOOP AT zabapdoc_cl_adoc_einv=>validate_invoice( invoice = ls_invoice
+                                                       profile = lv_profile )
+           TRANSPORTING NO FIELDS WHERE rule = `NOT-IN-PROFILE`.
+        cl_abap_unit_assert=>fail( lv_profile ).
+      ENDLOOP.
+    ENDLOOP.
 
   ENDMETHOD.
 

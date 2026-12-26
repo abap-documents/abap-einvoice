@@ -48,7 +48,8 @@ CLASS zabapdoc_cl_adoc_einv_cii DEFINITION
     "! The profile XRECHNUNG writes business_process_xrechnung as BT-23 when the invoice
     "! has no business process: XRechnung asks for one.
     "! The profiles MINIMUM, BASIC WL and BASIC carry a part of the model only: what they
-    "! have no place for is left out - left_out( ) lists it. EXTENDED writes all the model
+    "! have no place for is left out - left_out( ) lists it. EN 16931 and XRECHNUNG carry one
+    "! preceding invoice (BG-3), the first one. EXTENDED writes all the model
     "! holds; the fields EXTENDED adds beyond EN 16931 are not in the model.
     "! @parameter invoice | the invoice; an empty type code is written as 380
     "! @parameter profile | a constant of zabapdoc_cl_adoc_einv=&gt;profiles
@@ -63,7 +64,9 @@ CLASS zabapdoc_cl_adoc_einv_cii DEFINITION
 
     "! What write( ) leaves out of the invoice for the profile: the path of every element
     "! the profile has no place for (local names from below the root, separated by /),
-    "! each once, in the order of the document. Empty for EN 16931, XRECHNUNG and EXTENDED.
+    "! each once, in the order of the document. For EN 16931 and XRECHNUNG only the second and
+    "! every further preceding invoice (BG-3), as InvoiceReferencedDocument[2]: their CII holds
+    "! one, UBL holds all of them. Empty for EXTENDED.
     "! @parameter invoice | the invoice
     "! @parameter profile | a constant of zabapdoc_cl_adoc_einv=&gt;profiles
     "! @parameter result  | the paths
@@ -129,6 +132,9 @@ CLASS zabapdoc_cl_adoc_einv_cii DEFINITION
     DATA mt_allowed TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
     "! The paths left out
     DATA mt_left_out TYPE string_table.
+    "! abap_true: the schema of the profile takes one preceding invoice (BG-3) only - the CII
+    "! D16B of EN 16931 and XRechnung; that of Factur-X takes any number
+    DATA mv_one_preceding TYPE abap_bool.
 
     "! A writer that has written the invoice in the profile
     CLASS-METHODS writer
@@ -457,6 +463,7 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
     ENDIF.
     IF lv_profile = guideline-en16931 OR lv_profile = guideline-xrechnung.
       ls_invoice = only_role_fields( ls_invoice ).
+      result->mv_one_preceding = abap_true.
     ENDIF.
     DATA(lt_allowed) = allowed_paths( lv_profile ).
     LOOP AT lt_allowed INTO DATA(lv_path).
@@ -1636,9 +1643,12 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
           val  = amount( ls_totals-due ) ).
     close( `ram:SpecifiedTradeSettlementHeaderMonetarySummation` ).
 
-    " CII carries one preceding invoice (BG-3): the first one
-    IF invoice-t_preceding IS NOT INITIAL.
-      DATA(ls_preceding) = invoice-t_preceding[ 1 ].
+    LOOP AT invoice-t_preceding INTO DATA(ls_preceding).
+      IF sy-tabix > 1 AND mv_one_preceding = abap_true.
+        INSERT |SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceReferencedDocument[{ sy-tabix }]|
+               INTO TABLE mt_left_out.
+        CONTINUE.
+      ENDIF.
       open( `ram:InvoiceReferencedDocument` ).
       leaf( name = `ram:IssuerAssignedID`
             val  = ls_preceding-number ).
@@ -1650,7 +1660,7 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
         close( `ram:FormattedIssueDateTime` ).
       ENDIF.
       close( `ram:InvoiceReferencedDocument` ).
-    ENDIF.
+    ENDLOOP.
 
     IF invoice-accounting_ref IS NOT INITIAL.
       open( `ram:ReceivableSpecifiedTradeAccountingAccount` ).
@@ -1671,14 +1681,20 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
           val  = party-name ).
     leaf( name = `ram:Description`
           val  = party-legal_info ).
-    IF party-legal_id-id IS NOT INITIAL OR party-trading_name IS NOT INITIAL.
+    " a trading name alone: no empty element where the profile has no place for it
+    DATA(lv_trading_name) = party-trading_name.
+    IF     lv_trading_name IS NOT INITIAL AND mv_skip = 0
+       AND allowed( `SpecifiedLegalOrganization/TradingBusinessName` ) = abap_false.
+      CLEAR lv_trading_name.
+    ENDIF.
+    IF party-legal_id-id IS NOT INITIAL OR lv_trading_name IS NOT INITIAL.
       open( `ram:SpecifiedLegalOrganization` ).
       leaf( name       = `ram:ID`
             val        = party-legal_id-id
             attributes = attribute( name = `schemeID`
                                     val  = party-legal_id-scheme ) ).
       leaf( name = `ram:TradingBusinessName`
-            val  = party-trading_name ).
+            val  = lv_trading_name ).
       close( `ram:SpecifiedLegalOrganization` ).
     ENDIF.
     IF party-contact IS NOT INITIAL.

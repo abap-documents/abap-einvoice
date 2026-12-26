@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+Fix several preceding invoices (BG-3) in CII. Only the first row of `t_preceding` was written, so a ZUGFeRD credit note for three invoices named one of them, and nothing said so. BASIC WL, BASIC and EXTENDED now carry all of them. The CII of EN 16931 and XRechnung holds one: there the first one is still written, and `zabapdoc_cl_adoc_einv_cii=>left_out( )` lists the others as `.../InvoiceReferencedDocument[2]`. Use UBL for a document that refers to several invoices.
+
+Fix a trading name (BT-28, BT-45) without a registration number in the profile MINIMUM. The writer left an empty `ram:SpecifiedLegalOrganization` in the file, and the rules of Factur-X reject it.
+
 ## 0.7.0
 
 `compare` returns its findings in English only: the parameter `language` and the German texts are removed. Migration: drop `language = ...` from a call of `compare`; read the `rule` of a finding to show a text of your own.

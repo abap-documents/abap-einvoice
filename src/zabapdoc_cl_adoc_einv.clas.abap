@@ -820,6 +820,12 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
             val = |Profile { profile } is not supported|.
     ENDCASE.
 
+    " EN 16931 and XRechnung have a place for everything; their CII holds one preceding invoice
+    " (BG-3) only, UBL all of them - and the syntax is not known here
+    IF profile = profiles-en16931 OR profile = profiles-xrechnung.
+      RETURN.
+    ENDIF.
+
     " a document type write( ) does not write: BR-CL-01 or the type code say it already
     TRY.
         DATA(lt_left_out) = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = invoice
