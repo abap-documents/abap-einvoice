@@ -1453,6 +1453,8 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
       ENDLOOP.
     ENDIF.
 
+    " the tax point date (BT-7) is one of the invoice: in the first breakdown only - CII-SR-461
+    DATA(lv_tax_point_date) = invoice-tax_point_date.
     LOOP AT invoice-t_vat INTO DATA(ls_vat).
       open( `ram:ApplicableTradeTax` ).
       leaf( name = `ram:CalculatedAmount`
@@ -1467,12 +1469,13 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
             val  = ls_vat-category ).
       leaf( name = `ram:ExemptionReasonCode`
             val  = ls_vat-exemption_code ).
-      IF invoice-tax_point_date IS NOT INITIAL.
+      IF lv_tax_point_date IS NOT INITIAL.
         open( `ram:TaxPointDate` ).
         leaf( name       = `udt:DateString`
-              val        = |{ invoice-tax_point_date }|
+              val        = |{ lv_tax_point_date }|
               attributes = ` format="102"` ).
         close( `ram:TaxPointDate` ).
+        CLEAR lv_tax_point_date.
       ENDIF.
       leaf( name = `ram:DueDateTypeCode`
             val  = invoice-tax_point_code ).

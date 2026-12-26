@@ -775,6 +775,7 @@ CLASS ltcl_cii DEFINITION FINAL
     METHODS write_en16931            FOR TESTING.
     METHODS write_escapes_text       FOR TESTING.
     METHODS write_not_subject_rate   FOR TESTING.
+    METHODS write_one_tax_point_date FOR TESTING.
     METHODS write_unknown_profile    FOR TESTING.
     METHODS write_unknown_type_code  FOR TESTING.
     METHODS guideline_id             FOR TESTING.
@@ -896,6 +897,26 @@ CLASS ltcl_cii IMPLEMENTATION.
     cl_abap_unit_assert=>assert_char_cp(
         exp = `*<ram:BasisAmount>1200.00</ram:BasisAmount>*<ram:CategoryCode>O</ram:CategoryCode>*<ram:RateApplicablePercent>*`
         act = lv_xml ).
+
+  ENDMETHOD.
+
+  METHOD write_one_tax_point_date.
+
+    " CII-SR-461: only one TaxPointDate shall be present - the tax point date (BT-7) stands
+    " in the first VAT breakdown only, as in the XRechnung test suite (02.01a-INVOICE_uncefact.xml)
+    DATA(ls_invoice) = ltcl_samples=>vat_rates( ).
+    ls_invoice-tax_point_date = `20270131`.
+
+    DATA(lv_xml) = xml( ls_invoice ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 3
+                                        act = count( val = lv_xml sub = `<ram:BasisAmount>` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = count( val = lv_xml sub = `<ram:TaxPointDate>` ) ).
+    " and it is read again
+    cl_abap_unit_assert=>assert_equals(
+        exp = ls_invoice-tax_point_date
+        act = zabapdoc_cl_adoc_einv_cii=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) )-tax_point_date ).
 
   ENDMETHOD.
 

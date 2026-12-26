@@ -7,6 +7,7 @@ CLASS ltcl_ubl DEFINITION FINAL
     METHODS write_note_subject      FOR TESTING.
     METHODS write_creditor_id       FOR TESTING.
     METHODS write_not_subject_rate  FOR TESTING.
+    METHODS write_one_means_text    FOR TESTING.
     METHODS write_zugferd_profile   FOR TESTING.
     METHODS write_unknown_type_code FOR TESTING.
     METHODS tax_point_codes         FOR TESTING.
@@ -202,6 +203,27 @@ CLASS ltcl_ubl IMPLEMENTATION.
     cl_abap_unit_assert=>assert_char_cp(
         exp = `*<cac:TaxCategory>*<cbc:ID>O</cbc:ID>*<cbc:Percent>0</cbc:Percent>*</cac:TaxCategory>*`
         act = lv_xml ).
+
+  ENDMETHOD.
+
+  METHOD write_one_means_text.
+
+    " UBL-SR-46: payment means text shall occur maximum once - an invoice with two credit
+    " transfers has two payment means, and the text (BT-82) stands at the first one
+    DATA(ls_invoice) = minimal( ).
+    ls_invoice-payment-means_text = `SEPA credit transfer`.
+    ls_invoice-payment-t_account = VALUE #( ( id = `DE91100000000123456789` ) ( id = `DE75512108001245126199` ) ).
+
+    DATA(lv_xml) = xml( ls_invoice ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = count( val = lv_xml sub = `<cac:PaymentMeans>` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = count( val = lv_xml sub = ` name="SEPA credit transfer"` ) ).
+    " read again: the text and both accounts
+    DATA(ls_read) = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_invoice-payment
+                                        act = ls_read-payment ).
 
   ENDMETHOD.
 
