@@ -49,6 +49,10 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         invoice     TYPE string VALUE `380`,
         "! Credit note
         credit_note TYPE string VALUE `381`,
+        "! Corrected invoice
+        corrected   TYPE string VALUE `384`,
+        "! Self-billed invoice
+        self_billed TYPE string VALUE `389`,
       END OF type_codes.
 
     "! An amount: 2 decimals
@@ -563,7 +567,9 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! What is wrong with an e-invoice: the XML is read (CII or UBL), then the rules the
     "! profile asks for are checked - see validate_invoice( ), but nothing is filled: a
     "! document without a specification identifier (BT-24) breaks BR-01. With the findings of
-    "! reading: an amount with more than 2 decimals (BR-DEC). Without a profile it is the
+    "! reading: an amount with more than 2 decimals (BR-DEC), a number that is missing (BR-12
+    "! to BR-48), a value that is no number or no date (XML-SCHEMA, CII-DT-097), a document
+    "! type under the wrong root of UBL (BR-CL-01). Without a profile it is the
     "! one the specification identifier (BT-24) of the document names; EN 16931 for any
     "! identifier this repository does not write.
     "! @parameter xml     | the XML
@@ -644,8 +650,8 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
       DATA(lv_base_quantity) = COND ty_quantity( WHEN lr_line->price_base_quantity IS INITIAL
                                                  THEN 1
                                                  ELSE lr_line->price_base_quantity ).
-      DATA(lv_exact) = CONV ty_exact( lr_line->quantity * lr_line->net_price / lv_base_quantity ).
-      DATA(lv_net) = CONV ty_amount( lv_exact ).
+      " rounded once, to the amount: the product has up to 12 decimals
+      DATA(lv_net) = CONV ty_amount( lr_line->quantity * lr_line->net_price / lv_base_quantity ).
       LOOP AT lr_line->t_allowance_charge REFERENCE INTO DATA(lr_line_charge).
         IF     lr_line_charge->amount IS INITIAL
            AND lr_line_charge->base_amount IS NOT INITIAL
@@ -752,6 +758,16 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
                              ELSE COND #( WHEN ls_invoice-specification_id CS `xrechnung`
                                           THEN profiles-xrechnung
                                           ELSE profiles-en16931 ) ).
+    ENDIF.
+    " no invoice in the sense of EN 16931: a number the profile has no place for is not missing
+    IF to_upper( lv_profile ) = profiles-minimum OR to_upper( lv_profile ) = profiles-basic_wl.
+      DELETE result WHERE rule CP `BR-++`.
+    ENDIF.
+    " UBL: the VAT total in the invoice currency is that in the same VAT accounting currency
+    " too (BR-53); the rule of CII asks for two different currencies
+    IF     lv_root <> `CrossIndustryInvoice` AND ls_invoice-tax_currency IS NOT INITIAL
+       AND ls_invoice-tax_currency = ls_invoice-currency.
+      ls_invoice-totals-vat_total_tax_currency = ls_invoice-totals-vat_total.
     ENDIF.
     " not validate_invoice( ): it fills an empty BT-24, which this file does not have (BR-01)
     DATA(lt_finding) = check( invoice = ls_invoice

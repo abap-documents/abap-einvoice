@@ -13,6 +13,8 @@
  *                          the invoices of the unit tests (test/cii/)
  *   en16931-invoice.xml, en16931-credit-note.xml, xrechnung-credit-note.xml
  *                          one more per profile and document type
+ *   xrechnung-corrected.xml, en16931-self-billed.xml
+ *                          the document types 384 and 389
  *   xrechnung-calculated.xml
  *                          an invoice whose amounts calculate( ) filled
  *   xrechnung-not-subject.xml

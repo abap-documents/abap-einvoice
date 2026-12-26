@@ -4,7 +4,7 @@
 
 `compare` returns its findings in English only: the parameter `language` and the German texts are removed. Migration: drop `language = ...` from a call of `compare`; read the `rule` of a finding to show a text of your own.
 
-Fix reading values with white space around them. An XML with every value on a line of its own, as some serializers write it, was read with its dates, rates, quantities and indicators empty (a charge became an allowance), its amounts as 0.00 and its codes with the line breaks inside, and `validate( )` reported rules the invoice does not break; a name of white space only passed BR-06. Both readers now cut the white space of XML (blank, tab, line break) off both ends of a code, an identifier, a number, a date and an indicator, as XML Schema and `normalize-space( )` in the rules of EN 16931 do. A text or a name keeps its white space; a value of white space only is no value. Migration: a code or an identifier read from an XML no longer starts or ends with white space, and an element of white space only is read as empty.
+Fix reading values with white space around them. An XML with every value on a line of its own, as some serializers write it, was read with its dates, rates, quantities and indicators empty (a charge became an allowance), its amounts as 0.00 and its codes with the line breaks inside, and `validate( )` reported rules the invoice does not break; a name of white space only passed BR-06. Both readers now cut the white space of XML (blank, tab, line break) off both ends of a code, an identifier, a number, a date and an indicator, as XML Schema and `normalize-space( )` in the rules of EN 16931 do. A text or a name keeps its white space; a value of white space only is no value. An amount with white space behind its 2 decimals is read, and `validate( )` reports it (BR-DEC), because the rules count that white space as decimals. Migration: a code or an identifier read from an XML no longer starts or ends with white space, and an element of white space only is read as empty.
 
 Fix reading a UBL date with a time zone. `2027-01-15Z` or `2027-01-15+01:00` is a valid `xs:date`, but it was left out as unreadable, and `validate( )` reported BR-03 for an invoice that has an issue date. The date before the time zone is read.
 
@@ -25,6 +25,14 @@ Fix the parties in CII. For EN 16931 and XRechnung the writer wrote fields a pay
 Fix reading a date that is no day of the calendar. `20270230` or `2027-13-01` came through as a date; it is listed in `skipped( )` now, like any other text that is no date.
 
 Fix reading a UBL tax scheme `vat` or a creditor identifier with the scheme `sepa` in lower case. The VAT identifier (BT-31, BT-48) was read as the tax registration identifier, the creditor identifier (BT-90) as an identifier of the party.
+
+`write( )` takes the document types 384 (corrected invoice, `type_codes-corrected`) and 389 (self-billed invoice, `type_codes-self_billed`) in CII and in UBL. Both raised before.
+
+Fix line amounts just below half a cent in `calculate( )`. The product was rounded to 10 decimals and then to 2, so 0.000001 x 4999.999999 gave 0.01 instead of 0.00.
+
+`validate( )` finds what was lost in reading an XML and what the reference validators reject: a missing amount, quantity, price or rate (BR-12 to -15, -22, -24, -26, -31, -36, -41, -43, -45, -46, -48), which was taken as 0; a date that is none, such as one in month 13 (`CII-DT-097` in CII, `XML-SCHEMA` in UBL), and a text that is no number (`XML-SCHEMA`); a document type that does not fit the root of UBL, such as 381 in an `Invoice` (BR-CL-01); white space behind an amount with 2 decimals (BR-DEC). Migration: an XML with such an error had no finding about it and has one now.
+
+`validate( )` no longer reports two things the reference validators accept: an exemption reason code in lower case (BR-CL-22), and a UBL invoice whose VAT accounting currency is the invoice currency (BR-53; for XRechnung PEPPOL-EN16931-R005 still reports it).
 
 ## 0.6.0
 
