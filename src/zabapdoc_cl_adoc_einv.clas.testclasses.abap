@@ -14,6 +14,7 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS write_unknown_profile FOR TESTING.
 
     METHODS calculate_half_cent        FOR TESTING.
+    METHODS calculate_rounds_once      FOR TESTING.
     METHODS calculate_vat_rates        FOR TESTING.
     METHODS calculate_document_charges FOR TESTING.
     METHODS calculate_prepaid          FOR TESTING.
@@ -27,6 +28,15 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS validate_decimals          FOR TESTING.
     METHODS validate_values_on_own_lines FOR TESTING.
     METHODS validate_blank_name        FOR TESTING.
+    METHODS validate_blank_behind_amount FOR TESTING.
+    METHODS validate_impossible_date   FOR TESTING.
+    METHODS validate_no_number         FOR TESTING.
+    METHODS validate_missing_numbers   FOR TESTING.
+    METHODS validate_missing_in_minimum FOR TESTING.
+    METHODS validate_type_code_of_root FOR TESTING.
+    METHODS validate_vatex_lower_case  FOR TESTING.
+    METHODS validate_same_tax_currency FOR TESTING.
+    METHODS write_document_types       FOR TESTING.
     METHODS validate_invoice_profiles  FOR TESTING.
     METHODS validate_zugferd_subsets   FOR TESTING.
     METHODS validate_extended          FOR TESTING.
@@ -36,6 +46,18 @@ CLASS ltcl_einv DEFINITION FINAL
     CLASS-METHODS xrechnung_invoice
       RETURNING
         VALUE(result) TYPE ty_s_invoice_alias.
+
+    "! The rules, each with its severity, validate( ) finds in the XML of the invoice after a
+    "! text was replaced: `BR-01:ERROR BR-02:WARNING`; fails when the text is not there
+    CLASS-METHODS rules_after
+      IMPORTING
+        invoice       TYPE ty_s_invoice_alias
+        syntax        TYPE string
+        profile       TYPE string DEFAULT `EN 16931`
+        sub           TYPE string
+        with          TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
 
     "! The XML with a third decimal behind every amount written with two
     CLASS-METHODS third_decimal
@@ -667,9 +689,10 @@ CLASS ltcl_einv IMPLEMENTATION.
 
   METHOD validate_values_on_own_lines.
 
-    " a valid invoice with every code, identifier, number, date and indicator on a line of
-    " its own stays valid: the reference validators accept it, the rules of EN 16931
-    " compare with normalize-space( ). The line feed behind the discount line of the
+    " a valid invoice with every code, identifier, quantity, rate, date and indicator on a
+    " line of its own stays valid: the reference validators accept it, the rules of EN 16931
+    " compare with normalize-space( ) - for an amount see validate_blank_behind_amount( ).
+    " The line feed behind the discount line of the
     " payment terms (BR-DE-18) is part of the text and stays
     DATA(ls_invoice) = xrechnung_invoice( ).
     ls_invoice-payment-terms = |#SKONTO#TAGE=14#PROZENT=2.00#\n|.
@@ -679,7 +702,7 @@ CLASS ltcl_einv IMPLEMENTATION.
                                                         syntax  = COND #( WHEN sy-index = 1 THEN `CII` ELSE `UBL` )
                                                         profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ) ).
       lv_xml = replace( val   = lv_xml
-                        regex = `(<[a-z]+:[A-Za-z]*(Code|ID|Amount|Quantity|Percent|Numeric|Date|DateTimeString|Indicator)( [^>]*)?>)([^<>]+)</`
+                        regex = `(<[a-z]+:[A-Za-z]*(Code|ID|Quantity|Percent|Numeric|Date|DateTimeString|Indicator)( [^>]*)?>)([^<>]+)</`
                         with  = |$1\n      $4\n    </|
                         occ   = 0 ).
 
@@ -702,6 +725,279 @@ CLASS ltcl_einv IMPLEMENTATION.
     DATA(lt_finding) = zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
 
     cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-06` ] ) ) ).
+
+  ENDMETHOD.
+
+  METHOD rules_after.
+
+    DATA(lv_xml) = zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring(
+                       zabapdoc_cl_adoc_einv=>write( invoice = invoice
+                                                      syntax  = syntax
+                                                      profile = profile ) ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_xml CS sub )
+                                      msg = |{ syntax }: { sub }| ).
+    lv_xml = replace( val  = lv_xml
+                      sub  = sub
+                      with = with ).
+    LOOP AT zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) )
+         INTO DATA(ls_finding).
+      result = |{ result }{ COND string( WHEN result IS NOT INITIAL THEN ` ` ) }{ ls_finding-rule }:{ ls_finding-severity }|.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD validate_blank_behind_amount.
+
+    " BR-DEC-18 counts the characters behind the point, white space too: the reference
+    " validators reject the amount, though it has 2 decimals - and it is read
+    cl_abap_unit_assert=>assert_equals(
+        exp = `BR-DEC-18:ERROR`
+        act = rules_after( invoice = xrechnung_invoice( ) syntax = `CII`
+                           sub = `<ram:DuePayableAmount>1428.00<` with = `<ram:DuePayableAmount>1428.00 <` ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `BR-DEC-18:ERROR`
+        act = rules_after( invoice = xrechnung_invoice( ) syntax = `UBL`
+                           sub = `<cbc:PayableAmount currencyID="EUR">1428.00<`
+                           with = |<cbc:PayableAmount currencyID="EUR">\n1428.00\n<| ) ).
+    " BR-DEC-13 of CII compares the value of the VAT total
+    cl_abap_unit_assert=>assert_equals(
+        exp = ``
+        act = rules_after( invoice = xrechnung_invoice( ) syntax = `CII`
+                           sub = `<ram:TaxTotalAmount currencyID="EUR">228.00<`
+                           with = `<ram:TaxTotalAmount currencyID="EUR">228.00 <` ) ).
+    " in front of the number, or behind one decimal, it does not count
+    cl_abap_unit_assert=>assert_equals(
+        exp = ``
+        act = rules_after( invoice = xrechnung_invoice( ) syntax = `CII`
+                           sub = `<ram:DuePayableAmount>1428.00<` with = `<ram:DuePayableAmount>  1428.0 <` ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_impossible_date.
+
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    " no month 13: CII-DT-097 of the reference validators, in UBL the XML schema (xs:date)
+    cl_abap_unit_assert=>assert_equals(
+        exp = `CII-DT-097:ERROR`
+        act = rules_after( invoice = ls_invoice syntax = `CII` sub = `20270214` with = `20271301` ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `XML-SCHEMA:ERROR`
+        act = rules_after( invoice = ls_invoice syntax = `UBL` sub = `2027-02-14` with = `2027-13-01` ) ).
+    " an issue date that is none is no issue date
+    cl_abap_unit_assert=>assert_equals(
+        exp = `XML-SCHEMA:ERROR BR-03:ERROR`
+        act = rules_after( invoice = ls_invoice syntax = `UBL` sub = `2027-01-15` with = `2027-00-15` ) ).
+    " no 30 February: the pattern of CII-DT-097 lets it pass, the schema of UBL does not
+    cl_abap_unit_assert=>assert_equals(
+        exp = `CII-DT-097:WARNING`
+        act = rules_after( invoice = ls_invoice syntax = `CII` sub = `20270214` with = `20270230` ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `XML-SCHEMA:ERROR`
+        act = rules_after( invoice = ls_invoice syntax = `UBL` sub = `2027-02-14` with = `2027-02-29` ) ).
+    " the leap day
+    cl_abap_unit_assert=>assert_equals(
+        exp = ``
+        act = rules_after( invoice = ls_invoice syntax = `UBL` sub = `2027-02-14` with = `2028-02-29` ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = ``
+        act = rules_after( invoice = ls_invoice syntax = `CII` sub = `20270214` with = `20280229` ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_no_number.
+
+    " a text where the schemas ask for a number
+    cl_abap_unit_assert=>assert_equals(
+        exp = `XML-SCHEMA:ERROR`
+        act = rules_after( invoice = xrechnung_invoice( ) syntax = `CII`
+                           sub  = `<ram:BilledQuantity unitCode="C62">12<`
+                           with = `<ram:BilledQuantity unitCode="C62">twelve<` ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `XML-SCHEMA:ERROR`
+        act = rules_after( invoice = xrechnung_invoice( ) syntax = `UBL`
+                           sub  = `<cbc:InvoicedQuantity unitCode="C62">12<`
+                           with = `<cbc:InvoicedQuantity unitCode="C62"><` ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_missing_numbers.
+
+    TYPES: BEGIN OF ty_s_case,
+             syntax TYPE string,
+             sub    TYPE string,
+             rule   TYPE string,
+           END OF ty_s_case.
+    DATA lt_case TYPE STANDARD TABLE OF ty_s_case WITH EMPTY KEY.
+
+    " every number EN 16931 asks for, left out of the XML
+    DATA(ls_invoice) = full_invoice( ).
+    CLEAR ls_invoice-tax_currency.
+    ls_invoice-t_line[ 1 ]-net_amount = `901.01`.
+    ls_invoice-t_line[ 1 ]-net_price = `902`.
+    ls_invoice-t_line[ 1 ]-quantity = 903.
+    ls_invoice-t_line[ 1 ]-t_allowance_charge = VALUE #( ( charge = abap_false amount = `904.01` reason = `a` )
+                                                         ( charge = abap_true  amount = `905.01` reason = `b` ) ).
+    ls_invoice-t_allowance_charge = VALUE #(
+      ( charge = abap_false amount = `906.01` reason = `c` vat_category = `S` vat_rate = 19 )
+      ( charge = abap_true  amount = `907.01` reason = `d` vat_category = `S` vat_rate = 19 ) ).
+    ls_invoice-t_vat = VALUE #( ( taxable_amount = `908.01` tax_amount = `909.01` category = `S` rate = `91.5` ) ).
+    ls_invoice-totals = VALUE #( line_total = `910.01` net_total = `911.01` gross_total = `912.01` due = `913.01` ).
+    lt_case = VALUE #(
+      syntax = `CII`
+      ( rule = `BR-12` sub = `<ram:LineTotalAmount>910.01</ram:LineTotalAmount>` )
+      ( rule = `BR-13` sub = `<ram:TaxBasisTotalAmount>911.01</ram:TaxBasisTotalAmount>` )
+      ( rule = `BR-14` sub = `<ram:GrandTotalAmount>912.01</ram:GrandTotalAmount>` )
+      ( rule = `BR-15` sub = `<ram:DuePayableAmount>913.01</ram:DuePayableAmount>` )
+      ( rule = `BR-22` sub = `<ram:BilledQuantity unitCode="C62">903</ram:BilledQuantity>` )
+      ( rule = `BR-24` sub = `<ram:LineTotalAmount>901.01</ram:LineTotalAmount>` )
+      ( rule = `BR-26` sub = `<ram:ChargeAmount>902</ram:ChargeAmount>` )
+      ( rule = `BR-31` sub = `<ram:ActualAmount>906.01</ram:ActualAmount>` )
+      ( rule = `BR-36` sub = `<ram:ActualAmount>907.01</ram:ActualAmount>` )
+      ( rule = `BR-41` sub = `<ram:ActualAmount>904.01</ram:ActualAmount>` )
+      ( rule = `BR-43` sub = `<ram:ActualAmount>905.01</ram:ActualAmount>` )
+      ( rule = `BR-45` sub = `<ram:BasisAmount>908.01</ram:BasisAmount>` )
+      ( rule = `BR-46` sub = `<ram:CalculatedAmount>909.01</ram:CalculatedAmount>` )
+      ( rule = `BR-48` sub = `<ram:RateApplicablePercent>91.5</ram:RateApplicablePercent>` )
+      syntax = `UBL`
+      ( rule = `BR-12` sub = `<cbc:LineExtensionAmount currencyID="EUR">910.01</cbc:LineExtensionAmount>` )
+      ( rule = `BR-13` sub = `<cbc:TaxExclusiveAmount currencyID="EUR">911.01</cbc:TaxExclusiveAmount>` )
+      ( rule = `BR-14` sub = `<cbc:TaxInclusiveAmount currencyID="EUR">912.01</cbc:TaxInclusiveAmount>` )
+      ( rule = `BR-15` sub = `<cbc:PayableAmount currencyID="EUR">913.01</cbc:PayableAmount>` )
+      ( rule = `BR-22` sub = `<cbc:InvoicedQuantity unitCode="C62">903</cbc:InvoicedQuantity>` )
+      ( rule = `BR-24` sub = `<cbc:LineExtensionAmount currencyID="EUR">901.01</cbc:LineExtensionAmount>` )
+      ( rule = `BR-26` sub = `<cbc:PriceAmount currencyID="EUR">902</cbc:PriceAmount>` )
+      ( rule = `BR-31` sub = `<cbc:Amount currencyID="EUR">906.01</cbc:Amount>` )
+      ( rule = `BR-36` sub = `<cbc:Amount currencyID="EUR">907.01</cbc:Amount>` )
+      ( rule = `BR-41` sub = `<cbc:Amount currencyID="EUR">904.01</cbc:Amount>` )
+      ( rule = `BR-43` sub = `<cbc:Amount currencyID="EUR">905.01</cbc:Amount>` )
+      ( rule = `BR-45` sub = `<cbc:TaxableAmount currencyID="EUR">908.01</cbc:TaxableAmount>` )
+      ( rule = `BR-46` sub = `<cbc:TaxAmount currencyID="EUR">909.01</cbc:TaxAmount>` )
+      ( rule = `BR-48` sub = `<cbc:Percent>91.5</cbc:Percent>` ) ).
+
+    LOOP AT lt_case INTO DATA(ls_case).
+      DATA(lv_rules) = rules_after( invoice = ls_invoice
+                                    syntax  = ls_case-syntax
+                                    sub     = ls_case-sub
+                                    with    = `` ).
+      cl_abap_unit_assert=>assert_true( act = xsdbool( lv_rules CS |{ ls_case-rule }:ERROR| )
+                                        msg = |{ ls_case-syntax } { ls_case-rule }: { lv_rules }| ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD validate_missing_in_minimum.
+
+    " MINIMUM has no place for the sum of the lines, and its own rules are not checked
+    cl_abap_unit_assert=>assert_initial( rules_after( invoice = xrechnung_invoice( )
+                                                      syntax  = `CII`
+                                                      profile = zabapdoc_cl_adoc_einv=>profiles-minimum
+                                                      sub     = `<ram:TypeCode>380<`
+                                                      with    = `<ram:TypeCode>381<` ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_type_code_of_root.
+
+    DATA(ls_credit) = xrechnung_invoice( ).
+    ls_credit-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.
+    " UBL: the codes of a credit note in a CreditNote, the others in an Invoice; 81 in both
+    cl_abap_unit_assert=>assert_equals(
+        exp = `BR-CL-01:ERROR`
+        act = rules_after( invoice = xrechnung_invoice( ) syntax = `UBL` sub = `InvoiceTypeCode>380` with = `InvoiceTypeCode>381` ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `BR-CL-01:ERROR`
+        act = rules_after( invoice = ls_credit syntax = `UBL` sub = `CreditNoteTypeCode>381` with = `CreditNoteTypeCode>380` ) ).
+    cl_abap_unit_assert=>assert_initial(
+        rules_after( invoice = xrechnung_invoice( ) syntax = `UBL` sub = `InvoiceTypeCode>380` with = `InvoiceTypeCode>81` ) ).
+    cl_abap_unit_assert=>assert_initial(
+        rules_after( invoice = ls_credit syntax = `UBL` sub = `CreditNoteTypeCode>381` with = `CreditNoteTypeCode>81` ) ).
+    " a code of no list: once
+    cl_abap_unit_assert=>assert_equals(
+        exp = `BR-CL-01:ERROR`
+        act = rules_after( invoice = ls_credit syntax = `UBL` sub = `CreditNoteTypeCode>381` with = `CreditNoteTypeCode>999` ) ).
+    " CII has one root for both
+    cl_abap_unit_assert=>assert_initial(
+        rules_after( invoice = xrechnung_invoice( ) syntax = `CII` sub = `<ram:TypeCode>380<` with = `<ram:TypeCode>381<` ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_vatex_lower_case.
+
+    " BR-CL-22 compares the code of the exemption reason in upper case
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    ls_invoice-t_line[ 1 ]-vat_category = `E`.
+    ls_invoice-t_line[ 1 ]-vat_rate = 0.
+    ls_invoice-t_vat = VALUE #( ( category = `E` exemption_code = `vatex-eu-132` ) ).
+    ls_invoice = zabapdoc_cl_adoc_einv=>calculate( ls_invoice ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv=>validate_invoice(
+                                             invoice = ls_invoice
+                                             profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_same_tax_currency.
+
+    " BR-53: in UBL the VAT total in the currency of the invoice is that in the same VAT
+    " accounting currency too; the rule of CII wants the two currencies to differ
+    cl_abap_unit_assert=>assert_initial(
+        rules_after( invoice = xrechnung_invoice( ) syntax = `UBL`
+                     sub  = `</cbc:DocumentCurrencyCode>`
+                     with = `</cbc:DocumentCurrencyCode><cbc:TaxCurrencyCode>EUR</cbc:TaxCurrencyCode>` ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `BR-53:ERROR`
+        act = rules_after( invoice = xrechnung_invoice( ) syntax = `UBL`
+                           sub  = `</cbc:DocumentCurrencyCode>`
+                           with = `</cbc:DocumentCurrencyCode><cbc:TaxCurrencyCode>USD</cbc:TaxCurrencyCode>` ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `BR-53:ERROR`
+        act = rules_after( invoice = xrechnung_invoice( ) syntax = `CII`
+                           sub  = `<ram:InvoiceCurrencyCode>`
+                           with = `<ram:TaxCurrencyCode>EUR</ram:TaxCurrencyCode><ram:InvoiceCurrencyCode>` ) ).
+    " XRechnung takes over the rule of Peppol that they differ
+    cl_abap_unit_assert=>assert_equals(
+        exp = `PEPPOL-EN16931-R005:ERROR`
+        act = rules_after( invoice = xrechnung_invoice( ) syntax = `UBL` profile = `XRECHNUNG`
+                           sub  = `</cbc:DocumentCurrencyCode>`
+                           with = `</cbc:DocumentCurrencyCode><cbc:TaxCurrencyCode>EUR</cbc:TaxCurrencyCode>` ) ).
+
+  ENDMETHOD.
+
+  METHOD write_document_types.
+
+    " a corrected and a self-billed invoice: an Invoice in UBL, read back as written
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    ls_invoice-t_preceding = VALUE #( ( number = `RE-2027-0000` issue_date = `20270110` ) ).
+    LOOP AT VALUE string_table( ( zabapdoc_cl_adoc_einv=>type_codes-corrected )
+                                 ( zabapdoc_cl_adoc_einv=>type_codes-self_billed ) ) INTO ls_invoice-type_code.
+      DO 2 TIMES.
+        DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
+                                                      syntax  = COND #( WHEN sy-index = 1 THEN `CII` ELSE `UBL` )
+                                                      profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
+        cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv=>validate( lv_xml ) ).
+        cl_abap_unit_assert=>assert_equals( exp = ls_invoice-type_code
+                                            act = zabapdoc_cl_adoc_einv=>read( lv_xml )-type_code ).
+      ENDDO.
+      cl_abap_unit_assert=>assert_true( xsdbool( zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring( lv_xml )
+                                                 CS |<cbc:InvoiceTypeCode>{ ls_invoice-type_code }<| ) ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD calculate_rounds_once.
+
+    " 0.000001 x 4999.999999 = 0.004999999999, 0.099999 x 0.100001 / 2 = 0.0049999999995:
+    " below half a cent, so nothing - rounded to 10 decimals first it would be half a cent
+    DATA(ls_invoice) = zabapdoc_cl_adoc_einv=>calculate( VALUE #(
+      t_line = VALUE #( vat_category = `S` vat_rate = 19
+                        ( id = `1` quantity = `0.000001` net_price = `4999.999999` )
+                        ( id = `2` quantity = `0.099999` net_price = `0.100001` price_base_quantity = 2 )
+                        ( id = `3` quantity = `0.000001` net_price = `5000` ) ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `0.00`
+                                        act = ls_invoice-t_line[ 1 ]-net_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `0.00`
+                                        act = ls_invoice-t_line[ 2 ]-net_amount ).
+    cl_abap_unit_assert=>assert_equals( exp = `0.01`
+                                        act = ls_invoice-t_line[ 3 ]-net_amount ).
 
   ENDMETHOD.
 

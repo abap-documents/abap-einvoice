@@ -1633,7 +1633,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
   METHOD br_cl_22.
 
     LOOP AT ms_invoice-t_vat INTO DATA(ls_vat).
-      code( list = zabapdoc_cl_adoc_einv_code=>list-exemption_reason code = ls_vat-exemption_code
+      code( list = zabapdoc_cl_adoc_einv_code=>list-exemption_reason code = to_upper( ls_vat-exemption_code )
             rule = `BR-CL-22` term = `BT-121` path = |T_VAT[{ sy-tabix }]-EXEMPTION_CODE| ).
     ENDLOOP.
 

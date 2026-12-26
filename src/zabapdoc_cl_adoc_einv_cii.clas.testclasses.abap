@@ -90,6 +90,22 @@ CLASS ltcl_samples IMPLEMENTATION.
                     profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung
                     invoice = ls_invoice ) INTO TABLE result.
 
+    " a corrected invoice, it names the one it corrects
+    ls_invoice = minimal( ).
+    ls_invoice-number = `RE-2027-0006`.
+    ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-corrected.
+    ls_invoice-t_preceding = VALUE #( ( number = `RE-2027-0001` issue_date = `20270115` ) ).
+    INSERT VALUE #( name    = `xrechnung-corrected`
+                    profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung
+                    invoice = ls_invoice ) INTO TABLE result.
+
+    ls_invoice = vat_rates( ).
+    ls_invoice-number = `RE-2027-0007`.
+    ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-self_billed.
+    INSERT VALUE #( name    = `en16931-self-billed`
+                    profile = zabapdoc_cl_adoc_einv=>profiles-en16931
+                    invoice = ls_invoice ) INTO TABLE result.
+
     " the totals of calculate( ): the lines, allowances and charges without amounts
     ls_invoice = allowances_charges( ).
     ls_invoice-number = `RE-2027-0005`.

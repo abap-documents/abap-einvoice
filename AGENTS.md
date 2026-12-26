@@ -35,12 +35,14 @@ texts are not copied.** The tests build one invoice that breaks no rule and, for
 rule, one that breaks it.
 
 **Held by the model.** Some rules cannot be broken by data of the model, and have no
-method:
+method in the rules class:
 
 - The presence of a number - an amount, a quantity, a price or a rate is a packed number,
   never missing, and the writers write it: BR-12 (BT-106), BR-13 (BT-109), BR-14 (BT-112),
   BR-15 (BT-115), BR-22 (BT-129), BR-24 (BT-131), BR-26 (BT-146), BR-31 (BT-92), BR-36
   (BT-99), BR-41 (BT-136), BR-43 (BT-141), BR-45 (BT-116), BR-46 (BT-117), BR-48 (BT-119).
+  An XML can lack one, and it would be read as 0 - so the readers report it, see "What only
+  the readers see".
 - A period with neither start nor end is no period in the model: BR-CO-19 (BG-14), BR-CO-20
   (BG-26).
 
@@ -50,7 +52,29 @@ round the amount silently - so the readers check them: an amount written with mo
 2 decimals goes into `findings( )` of `zabapdoc_cl_adoc_einv_cii` / `_ubl` under its rule
 (BR-DEC-01, -02, -05, -06, -09 to -20, -23 to -25, -27, -28) and its business term, the
 path being that of the element in the XML. `validate( xml )` (6.3) reports them with the
-findings of the rules.
+findings of the rules. The rules count the characters behind the point in the text as it
+stands, so white space behind the number (`1428.00 `, or an amount with 2 decimals on a line
+of its own) breaks them too; only BR-DEC-13 and -15 of CII compare the value. The amount is
+read all the same.
+
+**What only the readers see.** `findings( )` also holds, for `validate( )`:
+
+- the numbers listed under "Held by the model" that the XML does not have, noted when their
+  group closes (`missing_numbers( )`); BR-48 not for the category O. `validate( )` drops them
+  for MINIMUM and BASIC WL, which have no place for most of them;
+- `XML-SCHEMA`, a name of this repository: a text that is no `xs:decimal` where the schemas
+  ask for a number, and in UBL a date that is no `xs:date` or not in the calendar. In CII a
+  date is a text for the schema; its rule is CII-DT-097: an error when the pattern of that rule
+  rejects it, a warning when it is only not in the calendar (30 February) or not covered by the
+  rule. A date that is none is left out, so an issue date also breaks BR-03;
+- BR-CL-01 for a code that belongs to the other root of UBL: an `Invoice` with 381, a
+  `CreditNote` with 380. 81 is allowed in both. A code of neither list is found by the rules.
+
+**Where the two syntaxes differ.** The rules run on the data, so one of two readings is taken:
+BR-55 (a preceding invoice without number) is an error in both, though the rule of UBL accepts
+an empty `cbc:ID`; an element without value is no value here, and PEPPOL-EN16931-R008 forbids
+it. BR-53 with BT-6 equal to BT-5 is an error in CII only: `validate( )` takes BT-110 as BT-111
+for UBL, `validate_invoice( )` stays strict. BR-CL-22 compares in upper case.
 
 **The code lists (BR-CL).** Checked with `zabapdoc_cl_adoc_einv_code=>exists( )`; an
 empty code is no finding (whether a code must be there is a rule of its own). BR-CL-03
@@ -91,7 +115,7 @@ here (the model has two severities). Not here:
   specification identifiers are not profiles of this repository.
 
 **validate( ).** `zabapdoc_cl_adoc_einv=>validate( xml profile )` reads the XML, takes the
-findings of reading (BR-DEC) and runs `validate_invoice( )`; without a profile it takes the
+findings of reading (see above) and runs `validate_invoice( )`; without a profile it takes the
 one BT-24 names - a profile of ZUGFeRD by its identifier, XRECHNUNG when BT-24 names
 XRechnung, else EN 16931. `validate_invoice( invoice profile )` fills an empty BT-24 from the
 profile (as `write( )` would; then, for XRECHNUNG, an empty BT-23 too - an invoice read from
@@ -328,16 +352,7 @@ from there. To move a version, change the commit in the script.
 **The round trip.** `npm run roundtrip` (after `npm run instances` and
 `npm run auto_transpile`) reads every valid CII instance of `test/instances/`, writes it in
 the profile its BT-24 names and reads it again, and prints `n of m with the same data`.
-Last result: **52 of 55** (XRechnung test suite `v2026-08-31`, ZUGFeRD corpus `031269e9`).
-The three that differ cannot be written - their document type is not one the writer
-supports yet (380 and 381 only, task 2.1):
-
-| Instance | Why |
-| --- | --- |
-| `xrechnung-testsuite/.../standard/01.18a-INVOICE_uncefact.xml` | type code 384 (corrected invoice) |
-| `xrechnung-testsuite/.../standard/01.20a-INVOICE_uncefact.xml` | type code 389 (self-billed invoice) |
-| `zugferd-corpus/ZUGFeRDv2/correct/Mustangproject/testout-ZF2PushCorrection.xml` | type code 384 |
-
+Last result: **55 of 55** (XRechnung test suite `v2026-08-31`, ZUGFeRD corpus `031269e9`).
 Raise the number here whenever a change improves it.
 
 `npm run downport` rewrites `src/` in place: run it on a copy, or restore `src/` with git
@@ -455,7 +470,8 @@ Choices TODO.md left open, and what was taken.
 - **Writing CII (2.1)**: the XML is built as text, indented by two blanks, `\n` at the
   end of a line, and converted to UTF-8 by the context class. Profiles: the constants
   `zabapdoc_cl_adoc_einv=>profiles` (`EN 16931`, `XRECHNUNG`, case-insensitive); document
-  types 380 and 381 (`type_codes`), an empty type code is written as 380, any other raises.
+  types 380, 381, 384 and 389 (`type_codes`; the four in the code lists of every profile of
+  Factur-X), an empty type code is written as 380, any other raises.
   For XRECHNUNG an empty BT-23 is written as `urn:fdc:peppol.eu:2017:poacc:billing:01:1.0`:
   XRechnung 3.0 asks for it. Amounts are written with 2 decimals (`1200.00`); quantities,
   prices and rates without trailing zeros (`12`, `19`, `5.5`). BT-107, BT-108 are written
@@ -469,7 +485,7 @@ Choices TODO.md left open, and what was taken.
   the name `Project reference` (the schema asks for a name).
 - **Writing UBL (5.1)**: built like the CII writer (text, indented, UTF-8 through the
   context class), with its own small helpers - the class names are fixed, so there is no
-  shared writer class. `Invoice` for 380, `CreditNote` for 381 with `CreditNoteLine` and
+  shared writer class. `Invoice` for 380, 384 and 389, `CreditNote` for 381 with `CreditNoteLine` and
   `CreditedQuantity`; profiles EN 16931 and XRECHNUNG only, the ZUGFeRD profiles raise.
   BT-24 is the same identifier as in CII, BT-23 the same default for XRECHNUNG. Every
   amount carries `currencyID` (BT-5; BT-111 that of BT-6); dates are `YYYY-MM-DD`. A note
@@ -544,7 +560,7 @@ Choices TODO.md left open, and what was taken.
   BT-110, BT-112, BT-115. BT-113, BT-114 and BT-111 stay as the caller gave them. Every
   amount is rounded to 2 decimals half away from zero - the rounding of an assignment to a
   packed number with 2 decimals; a line is quantity times net price over the price base
-  quantity, calculated with 10 decimals before it is rounded. The tax amount of a VAT
+  quantity, rounded once (no rounded value in between). The tax amount of a VAT
   breakdown row is its taxable amount times its rate, rounded; it is zero for the
   categories E, Z, AE, K, G and O.
 - **The test instances (3.3)**: fetched with git by commit id rather than as release

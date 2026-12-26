@@ -41,7 +41,8 @@ What the classes write, read and validate - the profile is a constant of
 | `BASIC WL` | `urn:factur-x.eu:1p0:basicwl` | yes | - | what the profile has no place for |
 | `MINIMUM` | `urn:factur-x.eu:1p0:minimum` | yes | - | what the profile has no place for |
 
-Document types: invoice (380) and credit note (381). CII is UN/CEFACT CII D16B, UBL is UBL 2.1.
+Document types: invoice (380), credit note (381), corrected invoice (384) and self-billed
+invoice (389). CII is UN/CEFACT CII D16B, UBL is UBL 2.1.
 
 ## Install
 
@@ -126,7 +127,8 @@ The namespace prefixes may be any. White space (blanks, tabs, line breaks) befor
 a code, an identifier, a number, a date or an indicator is not part of it; a text or a name keeps
 its white space, and a value of white space only is no value. What the model has no place for is left out;
 `zabapdoc_cl_adoc_einv_cii=>skipped( )` (or `_ubl=>skipped( )`) lists the path of each such
-element after the read, and `findings( )` an amount written with more than 2 decimals.
+element after the read, and `findings( )` what the structure cannot show: an amount written with
+more than 2 decimals, a missing number, a text that is no number or no date.
 
 ## Validate
 
@@ -147,6 +149,10 @@ for both syntaxes:
 - **EN 16931**: the business rules (BR-), the calculations (BR-CO-), the code lists (BR-CL-),
   the rules of each VAT category and the decimals of amounts (BR-DEC-), written in this repository
   from the standard.
+- **The XML itself** (`validate( )` only): a number that is missing (BR-12 to BR-48), a UBL root that
+  does not fit the document type (BR-CL-01), a date that is none (`CII-DT-097` in CII) and, as
+  `XML-SCHEMA`, a text the XML schema does not take as a number or, in UBL, as a date. The schema
+  is not checked beyond that.
 - **XRechnung 3.0**: the German rules (BR-DE-) and the rules of Peppol the validator of XRechnung
   takes over, graded as that validator grades them.
 - **ZUGFeRD MINIMUM, BASIC WL, BASIC**: a warning `NOT-IN-PROFILE` for each filled field the
@@ -211,7 +217,7 @@ commit: it writes the PDF, has Mustang validate the whole file, reads it back wi
 
 ## What is not supported
 
-- **Document types** other than invoice (380) and credit note (381): `write( )` raises; `read( )`
+- **Document types** other than the four above (380, 381, 384, 389): `write( )` raises; `read( )`
   and `validate( )` take them.
 - **The fields EXTENDED adds** beyond EN 16931 - listed below.
 - **The own rules of MINIMUM and BASIC WL**: they are no invoices in the sense of EN 16931; only
@@ -220,7 +226,7 @@ commit: it writes the PDF, has Mustang validate the whole file, reads it back wi
   other countries. The code lists are those of the validation artefacts of EN 16931, release
   1.3.16.
 - **Rules only an XML can break**: a few rules of XRechnung and Peppol are about the XML itself
-  (an empty element, a date in another format); the writers never write such XML, and these rules
+  (an empty element, an indicator that is neither true nor false); the writers never write such XML, and these rules
   have no check here.
 - **Filling the invoice from SAP documents** (billing documents, FI), **sending and receiving**
   (Peppol, mail, portals) and **archiving**: not in this repository.
@@ -304,6 +310,7 @@ The demo already has lines at 19 and 7 percent, a discount and freight. Check th
 | Case | Change before calling write | What to check |
 | --- | --- | --- |
 | Credit note | `ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.` | UBL CreditNote root and type code 381 |
+| Corrected invoice | `ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-corrected.` and the corrected one in `t_preceding` | UBL Invoice root and type code 384 |
 | Early payment | `ls_invoice-payment-terms = \|#SKONTO#TAGE=14#PROZENT=2.00#\n\|.` | Preserve the final line feed in the XRechnung terms |
 | Rounding | `ls_invoice-totals-rounding = '0.01'.` | Recalculate and compare the amount due with the unchanged gross amount less payments plus one cent |
 

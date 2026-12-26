@@ -81,7 +81,11 @@ CLASS zabapdoc_cl_adoc_einv_ubl DEFINITION
         VALUE(result) TYPE string_table.
 
     "! What the last read( ) found that the model cannot hold: an amount written with more
-    "! than 2 decimals, under its rule BR-DEC-n; the path is that of the element in the XML
+    "! than 2 decimals, or with white space behind it, under its rule BR-DEC-n; a number that is
+    "! missing (BR-12 to -15, -22, -24, -26, -31, -36, -41, -43, -45, -46, -48); a text that is no
+    "! number or no date (XML-SCHEMA); the document type of a credit
+    "! note in an Invoice, or the other way round (BR-CL-01). The path is that of the
+    "! element in the XML
     "! @parameter result | the findings, in the order of the document
     CLASS-METHODS findings
       RETURNING
@@ -90,6 +94,9 @@ CLASS zabapdoc_cl_adoc_einv_ubl DEFINITION
   PROTECTED SECTION.
 
   PRIVATE SECTION.
+
+    "! The document types of a credit note, as BR-CL-01 of UBL lists them (release 1.3.16)
+    CONSTANTS c_credit_codes TYPE string VALUE ` 81 83 261 262 296 308 381 396 420 458 502 503 532 `.
 
     "! The XML written so far
     DATA mv_xml      TYPE string.
@@ -235,6 +242,10 @@ CLASS zabapdoc_cl_adoc_einv_ubl DEFINITION
     DATA mv_root        TYPE string.
     "! The text of the element that is open, its path, the attributes opened last
     DATA mv_text        TYPE string.
+    "! The same text with the white space before and behind it
+    DATA mv_raw         TYPE string.
+    "! The paths of the numbers read, until the group they are missed in closes
+    DATA mt_number      TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
     DATA mv_path        TYPE string.
     DATA mt_attribute   TYPE zabapdoc_cl_adoc_einv_context=>ty_t_xml_attribute.
     DATA mr_line        TYPE REF TO zabapdoc_cl_adoc_einv=>ty_s_line.
@@ -306,6 +317,30 @@ CLASS zabapdoc_cl_adoc_einv_ubl DEFINITION
       RETURNING
         VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_amount.
 
+    "! A finding about the element that is read; name: about its child of that name
+    METHODS found
+      IMPORTING
+        rule     TYPE string
+        severity TYPE string DEFAULT zabapdoc_cl_adoc_einv=>severity-error
+        term     TYPE string OPTIONAL
+        name     TYPE string OPTIONAL
+        text     TYPE string.
+
+    "! Notes the number of the element as read; a finding when its text is no xs:decimal,
+    "! as the XML schemas ask for
+    METHODS number_read.
+
+    "! A finding when the group that closes has no number under the name (or path) given
+    METHODS need
+      IMPORTING
+        name TYPE string
+        rule TYPE string
+        term TYPE string
+        text TYPE string.
+
+    "! An element has closed: the numbers EN 16931 asks for in it
+    METHODS missing_numbers.
+
     "! The text as a quantity, a price or a rate
     METHODS to_decimal
       RETURNING
@@ -360,7 +395,9 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
       ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-invoice.
     ENDIF.
     IF     ls_invoice-type_code <> zabapdoc_cl_adoc_einv=>type_codes-invoice
-       AND ls_invoice-type_code <> zabapdoc_cl_adoc_einv=>type_codes-credit_note.
+       AND ls_invoice-type_code <> zabapdoc_cl_adoc_einv=>type_codes-credit_note
+       AND ls_invoice-type_code <> zabapdoc_cl_adoc_einv=>type_codes-corrected
+       AND ls_invoice-type_code <> zabapdoc_cl_adoc_einv=>type_codes-self_billed.
       RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
         EXPORTING
           val = |Document type { ls_invoice-type_code } is not supported|.
@@ -1249,9 +1286,11 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
                                                         sep   = `/` )
                               prefix = mv_root ).
             IF mv_path IS NOT INITIAL.
+              mv_raw = mv_text.
               mv_text = trim( name = lt_path[ lines( lt_path ) ]
                               text = mv_text ).
               element( path = mv_path closing = abap_true ).
+              missing_numbers( ).
             ENDIF.
           ELSEIF lv_skip = lines( lt_path ).
             lv_skip = 0.
@@ -1319,26 +1358,133 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
   METHOD to_amount.
 
     DATA(lv_text) = condense( mv_text ).
+    number_read( ).
     TRY.
         result = lv_text.
       CATCH cx_sy_conversion_error.
         INSERT |/{ mv_root }/{ mv_path } { mv_text }| INTO TABLE gt_skipped.
         RETURN.
     ENDTRY.
-    " the decimals as they are written
+    " the decimals as they are written - the rules count the characters behind the point,
+    " the white space behind the number too
     DATA(lv_dot) = find( val = lv_text sub = `.` ).
-    IF lv_dot >= 0 AND strlen( lv_text ) - lv_dot - 1 > 2.
-      INSERT VALUE #( rule     = rule
-                      severity = zabapdoc_cl_adoc_einv=>severity-error
-                      term     = term
-                      path     = |/{ mv_root }/{ mv_path }|
-                      text     = |The amount { lv_text } has more than 2 decimals.| ) INTO TABLE gt_finding.
+    IF lv_dot < 0.
+      RETURN.
     ENDIF.
+    IF strlen( lv_text ) - lv_dot - 1 > 2.
+      found( rule = rule
+             term = term
+             text = |The amount { lv_text } has more than 2 decimals.| ).
+    ELSEIF strlen( mv_raw ) - find( val = mv_raw sub = `.` ) - 1 > 2.
+      found( rule = rule
+             term = term
+             text = |The amount { lv_text } has white space behind it, which counts as decimals.| ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD found.
+
+    INSERT VALUE #( rule     = rule
+                    severity = severity
+                    term     = term
+                    path     = |/{ mv_root }/{ mv_path }|
+                            && COND string( WHEN name IS NOT INITIAL THEN |/{ name }| )
+                    text     = text ) INTO TABLE gt_finding.
+
+  ENDMETHOD.
+
+  METHOD number_read.
+
+    INSERT mv_path INTO TABLE mt_number.
+    IF NOT matches( val   = condense( mv_text )
+                    regex = `[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)` ).
+      found( rule = `XML-SCHEMA`
+             text = |The text "{ mv_text }" is no number.| ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD need.
+
+    DATA(lv_number) = |{ mv_path }/{ name }|.
+    DELETE mt_number WHERE table_line = lv_number.
+    IF sy-subrc <> 0.
+      found( rule = rule
+             term = term
+             name = name
+             text = text ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD missing_numbers.
+
+    " the model holds a number, never a missing one - so it is seen here
+    CASE mv_path.
+      WHEN `InvoiceLine` OR `CreditNoteLine`.
+        need( name = COND #( WHEN mv_root = `CreditNote` THEN `CreditedQuantity` ELSE `InvoicedQuantity` )
+              rule = `BR-22`
+              term = `BT-129`
+              text = |Line { mr_line->id } has no quantity.| ).
+        need( name = `LineExtensionAmount`
+              rule = `BR-24`
+              term = `BT-131`
+              text = |Line { mr_line->id } has no net amount.| ).
+        need( name = `Price/PriceAmount`
+              rule = `BR-26`
+              term = `BT-146`
+              text = |Line { mr_line->id } has no net price.| ).
+      WHEN `InvoiceLine/AllowanceCharge` OR `CreditNoteLine/AllowanceCharge`.
+        need( name = `Amount`
+              rule = COND #( WHEN mr_line_charge->charge = abap_true THEN `BR-43` ELSE `BR-41` )
+              term = COND #( WHEN mr_line_charge->charge = abap_true THEN `BT-141` ELSE `BT-136` )
+              text = |An allowance or a charge of line { mr_line->id } has no amount.| ).
+      WHEN `AllowanceCharge`.
+        need( name = `Amount`
+              rule = COND #( WHEN mr_charge->charge = abap_true THEN `BR-36` ELSE `BR-31` )
+              term = COND #( WHEN mr_charge->charge = abap_true THEN `BT-99` ELSE `BT-92` )
+              text = `An allowance or a charge of the document has no amount.` ).
+      WHEN `TaxTotal/TaxSubtotal`.
+        need( name = `TaxableAmount`
+              rule = `BR-45`
+              term = `BT-116`
+              text = `A row of the VAT breakdown has no taxable amount.` ).
+        need( name = `TaxAmount`
+              rule = `BR-46`
+              term = `BT-117`
+              text = `A row of the VAT breakdown has no tax amount.` ).
+        " not subject to VAT: no rate needed
+        IF mr_vat->category <> `O`.
+          need( name = `TaxCategory/Percent`
+                rule = `BR-48`
+                term = `BT-119`
+                text = `A row of the VAT breakdown has no rate.` ).
+        ENDIF.
+      WHEN `LegalMonetaryTotal`.
+        need( name = `LineExtensionAmount`
+              rule = `BR-12`
+              term = `BT-106`
+              text = `The sum of the line net amounts is missing.` ).
+        need( name = `TaxExclusiveAmount`
+              rule = `BR-13`
+              term = `BT-109`
+              text = `The total without VAT is missing.` ).
+        need( name = `TaxInclusiveAmount`
+              rule = `BR-14`
+              term = `BT-112`
+              text = `The total with VAT is missing.` ).
+        need( name = `PayableAmount`
+              rule = `BR-15`
+              term = `BT-115`
+              text = `The amount due is missing.` ).
+    ENDCASE.
 
   ENDMETHOD.
 
   METHOD to_decimal.
 
+    number_read( ).
     TRY.
         result = condense( mv_text ).
       CATCH cx_sy_conversion_error.
@@ -1354,12 +1500,14 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
     IF matches( val = lv_text regex = `.{10}(Z|[+-][0-9]{2}:[0-9]{2})` ).
       lv_text = substring( val = lv_text len = 10 ).
     ENDIF.
-    IF     strlen( lv_text ) = 10 AND substring( val = lv_text off = 4 len = 1 ) = `-`
-       AND substring( val = lv_text off = 7 len = 1 ) = `-`
-       AND replace( val = lv_text sub = `-` with = `` occ = 0 ) CO `0123456789`.
-      result = replace( val = lv_text sub = `-` with = `` occ = 0 ).
+    DATA(lv_day) = replace( val = lv_text sub = `-` with = `` occ = 0 ).
+    IF     matches( val = lv_text regex = `.{4}-.{2}-.{2}` )
+       AND zabapdoc_cl_adoc_einv_cii=>is_day( lv_day ) = abap_true.
+      result = lv_day.
     ELSE.
       INSERT |/{ mv_root }/{ mv_path } { mv_text }| INTO TABLE gt_skipped.
+      found( rule = `XML-SCHEMA`
+             text = |The text "{ mv_text }" is no date YYYY-MM-DD.| ).
     ENDIF.
 
   ENDMETHOD.
@@ -1492,6 +1640,16 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
         ENDIF.
       WHEN `InvoiceTypeCode` OR `CreditNoteTypeCode`.
         ms_invoice-type_code = lv_value.
+        " BR-CL-01 has a list for each root, 81 is in both; a code of neither list is a
+        " finding of the rules
+        IF     closing = abap_true AND lv_value <> `81`
+           AND zabapdoc_cl_adoc_einv_code=>exists( list = zabapdoc_cl_adoc_einv_code=>list-document_type
+                                                    code = lv_value ) = abap_true
+           AND xsdbool( path = `CreditNoteTypeCode` ) <> xsdbool( c_credit_codes CS | { lv_value } | ).
+          found( rule = `BR-CL-01`
+                 term = `BT-3`
+                 text = |The document type { lv_value } is not one of the element { path }.| ).
+        ENDIF.
       WHEN `Note`.
         " #code#text: the subject code in front of the text - a code of UNTDID 4451; any
         " other word between two hashes is part of the text
