@@ -792,6 +792,7 @@ CLASS ltcl_cii DEFINITION FINAL
     METHODS write_escapes_text       FOR TESTING.
     METHODS write_not_subject_rate   FOR TESTING.
     METHODS write_one_tax_point_date FOR TESTING.
+    METHODS write_role_fields_only FOR TESTING.
     METHODS write_unknown_profile    FOR TESTING.
     METHODS write_unknown_type_code  FOR TESTING.
     METHODS guideline_id             FOR TESTING.
@@ -802,6 +803,7 @@ CLASS ltcl_cii DEFINITION FINAL
     METHODS read_skips_unknown       FOR TESTING.
     METHODS read_department          FOR TESTING.
     METHODS read_not_a_number        FOR TESTING.
+    METHODS read_not_a_date FOR TESTING.
     METHODS read_values_on_own_lines FOR TESTING.
     METHODS read_blank_value         FOR TESTING.
     METHODS read_wrong_root          FOR TESTING.
@@ -838,7 +840,7 @@ CLASS ltcl_cii IMPLEMENTATION.
 
     result = zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring(
                  zabapdoc_cl_adoc_einv_cii=>write( invoice = invoice
-                                                    profile = profile ) ).
+                                                   profile = profile ) ).
 
   ENDMETHOD.
 
@@ -936,11 +938,57 @@ CLASS ltcl_cii IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD write_role_fields_only.
+
+    " a payee has identifiers, a name and a legal registration (BG-10), a tax representative
+    " a name, an address and a VAT identifier (BG-11), a buyer no additional legal
+    " information (BT-33) - what else is filled has no business term and is not written
+    DATA(ls_party) = VALUE zabapdoc_cl_adoc_einv=>ty_s_party(
+      name               = `Example Factoring GmbH`
+      trading_name       = `not in the role`
+      t_id               = VALUE #( ( id = `P-1` ) )
+      legal_id           = VALUE #( id = `HRB 1` )
+      vat_id             = `DE111111111`
+      tax_id             = `not in the role`
+      legal_info         = `not in the role`
+      electronic_address = VALUE #( id = `payee@acme.example` scheme = `EM` )
+      address            = VALUE #( city = `Berlin` country = `DE` )
+      contact            = VALUE #( name = `not in the role` ) ).
+    DATA(ls_invoice) = ltcl_samples=>minimal( ).
+    ls_invoice-payee = ls_party.
+    ls_invoice-tax_representative = ls_party.
+    ls_invoice-buyer-legal_info = `not in the role`.
+
+    DATA(lv_xml) = xml( ls_invoice ).
+
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_xml CS `not in the role` ) ).
+    DATA(ls_read) = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) ).
+    cl_abap_unit_assert=>assert_equals( exp = VALUE zabapdoc_cl_adoc_einv=>ty_s_party(
+                                                  name     = ls_party-name
+                                                  t_id     = ls_party-t_id
+                                                  legal_id = ls_party-legal_id )
+                                        act = ls_read-payee ).
+    cl_abap_unit_assert=>assert_equals( exp = VALUE zabapdoc_cl_adoc_einv=>ty_s_party(
+                                                  name    = ls_party-name
+                                                  vat_id  = ls_party-vat_id
+                                                  address = ls_party-address )
+                                        act = ls_read-tax_representative ).
+
+    " EXTENDED has a place for all of them
+    ls_read = zabapdoc_cl_adoc_einv_cii=>read( bytes( xml( invoice = ls_invoice
+                                                           profile = zabapdoc_cl_adoc_einv=>profiles-extended ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_party-address
+                                        act = ls_read-payee-address ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_party-contact
+                                        act = ls_read-tax_representative-contact ).
+
+  ENDMETHOD.
+
   METHOD write_unknown_profile.
 
     TRY.
         zabapdoc_cl_adoc_einv_cii=>write( invoice = ltcl_samples=>minimal( )
-                                           profile = `NO PROFILE` ).
+                                          profile = `NO PROFILE` ).
         cl_abap_unit_assert=>fail( `an unknown profile raises` ).
       CATCH zabapdoc_cx_adoc_einv_error ##NO_HANDLER.
     ENDTRY.
@@ -954,7 +1002,7 @@ CLASS ltcl_cii IMPLEMENTATION.
 
     TRY.
         zabapdoc_cl_adoc_einv_cii=>write( invoice = ls_invoice
-                                           profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
+                                          profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
         cl_abap_unit_assert=>fail( `a document type other than 380 and 381 raises` ).
       CATCH zabapdoc_cx_adoc_einv_error ##NO_HANDLER.
     ENDTRY.
@@ -1021,7 +1069,7 @@ CLASS ltcl_cii IMPLEMENTATION.
                                              invoice = ls_invoice
                                              profile = zabapdoc_cl_adoc_einv=>profiles-extended ) ).
     DATA(lt_path) = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = ls_invoice
-                                                          profile = zabapdoc_cl_adoc_einv=>profiles-minimum ).
+                                                         profile = zabapdoc_cl_adoc_einv=>profiles-minimum ).
     " each path once, an element with its content as one
     cl_abap_unit_assert=>assert_equals(
         exp = 1
@@ -1106,6 +1154,27 @@ CLASS ltcl_cii IMPLEMENTATION.
           ( `/CrossIndustryInvoice/SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/` &&
             `SpecifiedTradeSettlementHeaderMonetarySummation/GrandTotalAmount much` ) )
         act = zabapdoc_cl_adoc_einv_cii=>skipped( ) ).
+
+  ENDMETHOD.
+
+  METHOD read_not_a_date.
+
+    " eight digits that are no day of the calendar are no date
+    DATA(ls_invoice) = ltcl_samples=>minimal( ).
+    ls_invoice-issue_date = `20280229`.
+    DATA(lv_xml) = xml( ls_invoice ).
+    cl_abap_unit_assert=>assert_equals( exp = `20280229`
+                                        act = zabapdoc_cl_adoc_einv_cii=>read( bytes( lv_xml ) )-issue_date ).
+
+    DATA(lt_text) = VALUE string_table( ( `20270229` ) ( `21000229` ) ( `20270431` ) ( `20271301` ) ( `20270100` ) ( `00000000` ) ).
+    LOOP AT lt_text INTO DATA(lv_text).
+      ls_invoice = zabapdoc_cl_adoc_einv_cii=>read( bytes( replace( val = lv_xml sub = `20280229` with = lv_text ) ) ).
+      cl_abap_unit_assert=>assert_initial( act = ls_invoice-issue_date
+                                           msg = lv_text ).
+      cl_abap_unit_assert=>assert_equals(
+          exp = VALUE string_table( ( |/CrossIndustryInvoice/ExchangedDocument/IssueDateTime/DateTimeString { lv_text }| ) )
+          act = zabapdoc_cl_adoc_einv_cii=>skipped( ) ).
+    ENDLOOP.
 
   ENDMETHOD.
 
@@ -1208,9 +1277,9 @@ CLASS ltcl_cii IMPLEMENTATION.
     LOOP AT ltcl_samples=>samples( ) INTO DATA(ls_sample).
       cl_abap_unit_assert=>assert_equals(
           exp = zabapdoc_cl_adoc_einv_cii=>read( zabapdoc_cl_adoc_einv_cii=>write( invoice = ls_sample-invoice
-                                                                                     profile = ls_sample-profile ) )
+                                                                                   profile = ls_sample-profile ) )
           act = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_ubl=>write( invoice = ls_sample-invoice
-                                                                                     profile = ls_sample-profile ) )
+                                                                                   profile = ls_sample-profile ) )
           msg = ls_sample-name ).
     ENDLOOP.
 

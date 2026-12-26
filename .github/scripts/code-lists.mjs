@@ -77,8 +77,8 @@ L.push(
   `    "! The release of the EN 16931 validation artefacts the values were taken from`,
   `    CONSTANTS release TYPE string VALUE \`${RELEASE}\`.`,
   ``,
-  `    "! The code lists, the value for the parameter list of exists( )`,
   `    CONSTANTS:`,
+  `      "! The code lists, the value for the parameter list of exists( )`,
   `      BEGIN OF list,`,
 );
 const width = Math.max(...LISTS.map(([n]) => n.length));

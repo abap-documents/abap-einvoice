@@ -15,8 +15,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! The name of the package, for a caller that asks what is installed
     CONSTANTS product TYPE string VALUE `abap-einvoice`.
 
-    "! The syntaxes of write( )
     CONSTANTS:
+      "! The syntaxes of write( )
       BEGIN OF syntaxes,
         "! UN/CEFACT Cross Industry Invoice
         cii TYPE string VALUE `CII`,
@@ -24,8 +24,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         ubl TYPE string VALUE `UBL`,
       END OF syntaxes.
 
-    "! The profiles of write( )
     CONSTANTS:
+      "! The profiles of write( )
       BEGIN OF profiles,
         "! EN 16931 - the core invoice of the European standard
         en16931   TYPE string VALUE `EN 16931`,
@@ -42,8 +42,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         extended  TYPE string VALUE `EXTENDED`,
       END OF profiles.
 
-    "! The document types of BT-3 the writers support
     CONSTANTS:
+      "! The document types of BT-3 the writers support
       BEGIN OF type_codes,
         "! Commercial invoice
         invoice     TYPE string VALUE `380`,
@@ -64,8 +64,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! A percentage - a VAT rate, the percentage of an allowance or a charge
     TYPES ty_percent  TYPE p LENGTH 8 DECIMALS 2.
 
-    "! An identifier with the identifier of its scheme
     TYPES:
+      "! An identifier with the identifier of its scheme
       BEGIN OF ty_s_id,
         "! The identifier
         id     TYPE string,
@@ -75,9 +75,9 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! Identifiers with their schemes
     TYPES ty_t_id TYPE STANDARD TABLE OF ty_s_id WITH EMPTY KEY.
 
-    "! A postal address - BG-5 (seller), BG-8 (buyer), BG-12 (tax representative),
-    "! BG-15 (deliver to)
     TYPES:
+      "! A postal address - BG-5 (seller), BG-8 (buyer), BG-12 (tax representative),
+      "! BG-15 (deliver to)
       BEGIN OF ty_s_address,
         "! Address line 1 - BT-35, BT-50, BT-64, BT-75
         line1       TYPE string,
@@ -95,8 +95,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         country     TYPE string,
       END OF ty_s_address.
 
-    "! A contact - BG-6 (seller), BG-9 (buyer)
     TYPES:
+      "! A contact - BG-6 (seller), BG-9 (buyer)
       BEGIN OF ty_s_contact,
         "! Contact point - BT-41, BT-56
         name  TYPE string,
@@ -106,8 +106,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         email TYPE string,
       END OF ty_s_contact.
 
-    "! A party - BG-4 seller, BG-7 buyer, BG-10 payee, BG-11 seller tax representative
     TYPES:
+      "! A party - BG-4 seller, BG-7 buyer, BG-10 payee, BG-11 seller tax representative
       BEGIN OF ty_s_party,
         "! Name - BT-27, BT-44, BT-59, BT-62
         name               TYPE string,
@@ -133,8 +133,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         contact            TYPE ty_s_contact,
       END OF ty_s_party.
 
-    "! An invoice note - BG-1
     TYPES:
+      "! An invoice note - BG-1
       BEGIN OF ty_s_note,
         "! Invoice note subject code - BT-21
         subject_code TYPE string,
@@ -144,8 +144,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! The invoice notes - BG-1
     TYPES ty_t_note TYPE STANDARD TABLE OF ty_s_note WITH EMPTY KEY.
 
-    "! A preceding invoice reference - BG-3
     TYPES:
+      "! A preceding invoice reference - BG-3
       BEGIN OF ty_s_preceding,
         "! Preceding invoice reference - BT-25
         number     TYPE string,
@@ -155,8 +155,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! The preceding invoice references - BG-3
     TYPES ty_t_preceding TYPE STANDARD TABLE OF ty_s_preceding WITH EMPTY KEY.
 
-    "! Delivery information - BG-13
     TYPES:
+      "! Delivery information - BG-13
       BEGIN OF ty_s_delivery,
         "! Deliver to party name - BT-70
         party_name  TYPE string,
@@ -168,8 +168,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         address     TYPE ty_s_address,
       END OF ty_s_delivery.
 
-    "! A credit transfer - BG-17
     TYPES:
+      "! A credit transfer - BG-17
       BEGIN OF ty_s_account,
         "! Payment account identifier (IBAN) - BT-84
         id          TYPE string,
@@ -181,8 +181,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! The credit transfers - BG-17
     TYPES ty_t_account TYPE STANDARD TABLE OF ty_s_account WITH EMPTY KEY.
 
-    "! Payment card information - BG-18
     TYPES:
+      "! Payment card information - BG-18
       BEGIN OF ty_s_card,
         "! Payment card primary account number - BT-87
         number TYPE string,
@@ -190,8 +190,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         holder TYPE string,
       END OF ty_s_card.
 
-    "! Direct debit - BG-19
     TYPES:
+      "! Direct debit - BG-19
       BEGIN OF ty_s_mandate,
         "! Mandate reference identifier - BT-89
         id              TYPE string,
@@ -201,27 +201,27 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         debited_account TYPE string,
       END OF ty_s_mandate.
 
-    "! Payment instructions - BG-16, and the payment terms
     TYPES:
+      "! Payment instructions - BG-16, and the payment terms
       BEGIN OF ty_s_payment,
         "! Payment means type code - BT-81
-        means_code   TYPE string,
+        means_code TYPE string,
         "! Payment means text - BT-82
-        means_text   TYPE string,
+        means_text TYPE string,
         "! Remittance information - BT-83
-        remittance   TYPE string,
+        remittance TYPE string,
         "! Credit transfers - BG-17
-        t_account    TYPE ty_t_account,
+        t_account  TYPE ty_t_account,
         "! Payment card information - BG-18
-        card         TYPE ty_s_card,
+        card       TYPE ty_s_card,
         "! Direct debit - BG-19
-        mandate      TYPE ty_s_mandate,
+        mandate    TYPE ty_s_mandate,
         "! Payment terms - BT-20
-        terms        TYPE string,
+        terms      TYPE string,
       END OF ty_s_payment.
 
-    "! An allowance or a charge on document level - BG-20 (allowance), BG-21 (charge)
     TYPES:
+      "! An allowance or a charge on document level - BG-20 (allowance), BG-21 (charge)
       BEGIN OF ty_s_allowance_charge,
         "! abap_true: a charge (BG-21), abap_false: an allowance (BG-20)
         charge       TYPE abap_bool,
@@ -243,8 +243,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! The allowances and charges on document level - BG-20, BG-21
     TYPES ty_t_allowance_charge TYPE STANDARD TABLE OF ty_s_allowance_charge WITH EMPTY KEY.
 
-    "! An allowance or a charge of a line - BG-27 (allowance), BG-28 (charge)
     TYPES:
+      "! An allowance or a charge of a line - BG-27 (allowance), BG-28 (charge)
       BEGIN OF ty_s_line_allowance_charge,
         "! abap_true: a charge (BG-28), abap_false: an allowance (BG-27)
         charge      TYPE abap_bool,
@@ -262,33 +262,33 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! The allowances and charges of a line - BG-27, BG-28
     TYPES ty_t_line_allowance_charge TYPE STANDARD TABLE OF ty_s_line_allowance_charge WITH EMPTY KEY.
 
-    "! The document totals - BG-22
     TYPES:
+      "! The document totals - BG-22
       BEGIN OF ty_s_totals,
         "! Sum of invoice line net amounts - BT-106
-        line_total       TYPE ty_amount,
+        line_total             TYPE ty_amount,
         "! Sum of allowances on document level - BT-107
-        allowance_total  TYPE ty_amount,
+        allowance_total        TYPE ty_amount,
         "! Sum of charges on document level - BT-108
-        charge_total     TYPE ty_amount,
+        charge_total           TYPE ty_amount,
         "! Invoice total amount without VAT - BT-109
-        net_total        TYPE ty_amount,
+        net_total              TYPE ty_amount,
         "! Invoice total VAT amount - BT-110
-        vat_total        TYPE ty_amount,
+        vat_total              TYPE ty_amount,
         "! Invoice total VAT amount in the VAT accounting currency - BT-111
         vat_total_tax_currency TYPE ty_amount,
         "! Invoice total amount with VAT - BT-112
-        gross_total      TYPE ty_amount,
+        gross_total            TYPE ty_amount,
         "! Paid amount - BT-113
-        paid             TYPE ty_amount,
+        paid                   TYPE ty_amount,
         "! Rounding amount - BT-114
-        rounding         TYPE ty_amount,
+        rounding               TYPE ty_amount,
         "! Amount due for payment - BT-115
-        due              TYPE ty_amount,
+        due                    TYPE ty_amount,
       END OF ty_s_totals.
 
-    "! A VAT breakdown - BG-23
     TYPES:
+      "! A VAT breakdown - BG-23
       BEGIN OF ty_s_vat,
         "! VAT category taxable amount - BT-116
         taxable_amount   TYPE ty_amount,
@@ -306,8 +306,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! The VAT breakdown - BG-23
     TYPES ty_t_vat TYPE STANDARD TABLE OF ty_s_vat WITH EMPTY KEY.
 
-    "! An additional supporting document - BG-24
     TYPES:
+      "! An additional supporting document - BG-24
       BEGIN OF ty_s_attachment,
         "! Supporting document reference - BT-122
         id          TYPE string,
@@ -325,8 +325,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! The additional supporting documents - BG-24
     TYPES ty_t_attachment TYPE STANDARD TABLE OF ty_s_attachment WITH EMPTY KEY.
 
-    "! An item classification identifier - BT-158
     TYPES:
+      "! An item classification identifier - BT-158
       BEGIN OF ty_s_classification,
         "! Item classification identifier - BT-158
         id      TYPE string,
@@ -338,8 +338,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! The item classification identifiers - BT-158
     TYPES ty_t_classification TYPE STANDARD TABLE OF ty_s_classification WITH EMPTY KEY.
 
-    "! An item attribute - BG-32
     TYPES:
+      "! An item attribute - BG-32
       BEGIN OF ty_s_attribute,
         "! Item attribute name - BT-160
         name  TYPE string,
@@ -349,10 +349,10 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! The item attributes - BG-32
     TYPES ty_t_attribute TYPE STANDARD TABLE OF ty_s_attribute WITH EMPTY KEY.
 
-    "! An invoice line - BG-25, with its period (BG-26), allowances and charges
-    "! (BG-27, BG-28), price details (BG-29), VAT information (BG-30) and item
-    "! information (BG-31, BG-32)
     TYPES:
+      "! An invoice line - BG-25, with its period (BG-26), allowances and charges
+      "! (BG-27, BG-28), price details (BG-29), VAT information (BG-30) and item
+      "! information (BG-31, BG-32)
       BEGIN OF ty_s_line,
         "! Invoice line identifier - BT-126
         id                  TYPE string,
@@ -410,8 +410,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! The invoice lines - BG-25
     TYPES ty_t_line TYPE STANDARD TABLE OF ty_s_line WITH EMPTY KEY.
 
-    "! The invoice - the core model of EN 16931
     TYPES:
+      "! The invoice - the core model of EN 16931
       BEGIN OF ty_s_invoice,
         "! Invoice number - BT-1
         number               TYPE string,
@@ -485,8 +485,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         t_line               TYPE ty_t_line,
       END OF ty_s_invoice.
 
-    "! The severities of a finding
     CONSTANTS:
+      "! The severities of a finding
       BEGIN OF severity,
         "! The invoice breaks the rule: it is not valid
         error   TYPE string VALUE `ERROR`,
@@ -494,8 +494,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         warning TYPE string VALUE `WARNING`,
       END OF severity.
 
-    "! A finding of validate( ): a rule the invoice breaks
     TYPES:
+      "! A finding of validate( ): a rule the invoice breaks
       BEGIN OF ty_s_finding,
         "! The identifier of the rule (BR-01, BR-CO-10, BR-DE-1)
         rule     TYPE string,
@@ -515,8 +515,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
     "! The texts of the findings are English.
     CLASS-METHODS compare
       IMPORTING
-        expected TYPE ty_s_invoice
-        actual TYPE ty_s_invoice
+        expected              TYPE ty_s_invoice
+        actual                TYPE ty_s_invoice
       RETURNING VALUE(result) TYPE ty_t_finding.
 
     "! The invoice as XML
@@ -565,7 +565,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         VALUE(result) TYPE ty_s_invoice.
 
     "! What is wrong with an e-invoice: the XML is read (CII or UBL), then the rules the
-    "! profile asks for are checked - see validate_invoice( ). With the findings of
+    "! profile asks for are checked - see validate_invoice( ), but nothing is filled: a
+    "! document without a specification identifier (BT-24) breaks BR-01. With the findings of
     "! reading: an amount with more than 2 decimals (BR-DEC), a number that is missing (BR-12
     "! to BR-48), a value that is no number or no date (XML-SCHEMA, CII-DT-097), a document
     "! type under the wrong root of UBL (BR-CL-01). Without a profile it is the
@@ -604,6 +605,18 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
 
   PRIVATE SECTION.
 
+    "! The rules the profile asks for, on the invoice as it is - nothing is filled
+    "! @parameter invoice | the invoice
+    "! @parameter profile | a constant of profiles, in upper case
+    "! @parameter result  | the findings, errors and warnings
+    "! @raising zabapdoc_cx_adoc_einv_error | the profile is not supported
+    CLASS-METHODS check
+      IMPORTING
+        invoice       TYPE ty_s_invoice
+        profile       TYPE string
+      RETURNING
+        VALUE(result) TYPE ty_t_finding.
+
     "! The local name of the root element of a document
     CLASS-METHODS root
       IMPORTING
@@ -626,7 +639,6 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
   METHOD calculate.
 
     TYPES ty_exact TYPE p LENGTH 16 DECIMALS 10.
-    DATA lv_net TYPE ty_amount.
 
     result = invoice.
 
@@ -639,7 +651,7 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
                                                  THEN 1
                                                  ELSE lr_line->price_base_quantity ).
       " rounded once, to the amount: the product has up to 12 decimals
-      lv_net = lr_line->quantity * lr_line->net_price / lv_base_quantity.
+      DATA(lv_net) = CONV ty_amount( lr_line->quantity * lr_line->net_price / lv_base_quantity ).
       LOOP AT lr_line->t_allowance_charge REFERENCE INTO DATA(lr_line_charge).
         IF     lr_line_charge->amount IS INITIAL
            AND lr_line_charge->base_amount IS NOT INITIAL
@@ -757,8 +769,16 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
        AND ls_invoice-tax_currency = ls_invoice-currency.
       ls_invoice-totals-vat_total_tax_currency = ls_invoice-totals-vat_total.
     ENDIF.
-    INSERT LINES OF validate_invoice( invoice = ls_invoice
-                                      profile = lv_profile ) INTO TABLE result.
+    " not validate_invoice( ): it fills an empty BT-24, which this file does not have (BR-01)
+    DATA(lt_finding) = check( invoice = ls_invoice
+                              profile = to_upper( lv_profile ) ).
+    " the reference rejects a payment card number that is too long in CII and warns in UBL
+    IF lv_root = `CrossIndustryInvoice`.
+      LOOP AT lt_finding REFERENCE INTO DATA(lr_finding) WHERE rule = `BR-51`.
+        lr_finding->severity = severity-error.
+      ENDLOOP.
+    ENDIF.
+    INSERT LINES OF lt_finding INTO TABLE result.
 
   ENDMETHOD.
 
@@ -774,17 +794,24 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
       ENDIF.
     ENDIF.
 
-    CASE lv_profile.
+    result = check( invoice = ls_invoice
+                    profile = lv_profile ).
+
+  ENDMETHOD.
+
+  METHOD check.
+
+    CASE profile.
       WHEN profiles-en16931.
-        result = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
+        result = zabapdoc_cl_adoc_einv_rule=>check( invoice ).
       WHEN profiles-xrechnung.
-        result = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
+        result = zabapdoc_cl_adoc_einv_rule=>check( invoice ).
         LOOP AT result REFERENCE INTO DATA(lr_finding) WHERE rule = `BR-CL-21` OR rule = `BR-CL-23`.
           lr_finding->severity = severity-warning.
         ENDLOOP.
-        INSERT LINES OF zabapdoc_cl_adoc_einv_rule_de=>check( ls_invoice ) INTO TABLE result.
+        INSERT LINES OF zabapdoc_cl_adoc_einv_rule_de=>check( invoice ) INTO TABLE result.
       WHEN profiles-basic OR profiles-extended.
-        result = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
+        result = zabapdoc_cl_adoc_einv_rule=>check( invoice ).
       WHEN profiles-minimum OR profiles-basic_wl.
         " no invoice in the sense of EN 16931 - only what the profile leaves out
       WHEN OTHERS.
@@ -795,15 +822,15 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
 
     " a document type write( ) does not write: BR-CL-01 or the type code say it already
     TRY.
-        DATA(lt_left_out) = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = ls_invoice
-                                                                 profile = lv_profile ).
+        DATA(lt_left_out) = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = invoice
+                                                                 profile = profile ).
       CATCH zabapdoc_cx_adoc_einv_error.
         CLEAR lt_left_out.
     ENDTRY.
     LOOP AT lt_left_out INTO DATA(lv_path).
       INSERT VALUE #( rule     = `NOT-IN-PROFILE`
                       severity = severity-warning
-                      text     = |{ lv_path } has no place in the profile { lv_profile }, it is left out| )
+                      text     = |{ lv_path } has no place in the profile { profile }, it is left out| )
              INTO TABLE result.
     ENDLOOP.
 
@@ -816,8 +843,8 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
     DATA(lo_reader) = zabapdoc_cl_adoc_einv_context=>xml_reader_create( xml ).
     DO.
       zabapdoc_cl_adoc_einv_context=>xml_reader_next( EXPORTING reader = lo_reader
-                                                       IMPORTING kind   = lv_kind
-                                                                 name   = result ).
+                                                       IMPORTING kind  = lv_kind
+                                                                 name  = result ).
       IF    lv_kind = zabapdoc_cl_adoc_einv_context=>cs_xml_node-open
          OR lv_kind = zabapdoc_cl_adoc_einv_context=>cs_xml_node-end.
         RETURN.
@@ -848,10 +875,10 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
     CASE to_upper( syntax ).
       WHEN syntaxes-cii.
         result = zabapdoc_cl_adoc_einv_cii=>write( invoice = invoice
-                                                    profile = lv_profile ).
+                                                   profile = lv_profile ).
       WHEN syntaxes-ubl.
         result = zabapdoc_cl_adoc_einv_ubl=>write( invoice = invoice
-                                                    profile = lv_profile ).
+                                                   profile = lv_profile ).
       WHEN OTHERS.
         RAISE EXCEPTION TYPE zabapdoc_cx_adoc_einv_error
           EXPORTING
@@ -862,6 +889,10 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
 
 
   METHOD compare.
+
+    DATA lt_seen TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
+    DATA lt_indexed TYPE SORTED TABLE OF ty_s_line WITH UNIQUE KEY id.
+
     IF expected-currency <> actual-currency.
       INSERT VALUE #( rule = `CURRENCY` severity = severity-error path = `CURRENCY`
         text = `Invoice currency differs` ) INTO TABLE result.
@@ -870,44 +901,42 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
       INSERT VALUE #( rule = `DUE` severity = severity-error path = `TOTALS-DUE`
         text = `Amount due differs` ) INTO TABLE result.
     ENDIF.
-    DATA seen TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
-    DATA indexed TYPE SORTED TABLE OF ty_s_line WITH UNIQUE KEY id.
-    LOOP AT actual-t_line INTO DATA(item).
-      INSERT item INTO TABLE indexed.
-      IF sy-subrc <> 0 OR item-id IS INITIAL.
-        INSERT VALUE #( rule = `ID` severity = severity-error path = item-id
+    LOOP AT actual-t_line INTO DATA(ls_item).
+      INSERT ls_item INTO TABLE lt_indexed.
+      IF sy-subrc <> 0 OR ls_item-id IS INITIAL.
+        INSERT VALUE #( rule = `ID` severity = severity-error path = ls_item-id
           text = `Missing or repeated line ID` ) INTO TABLE result.
       ENDIF.
     ENDLOOP.
-    LOOP AT expected-t_line INTO DATA(source).
-      INSERT source-id INTO TABLE seen.
-      IF sy-subrc <> 0 OR source-id IS INITIAL.
-        INSERT VALUE #( rule = `ID` severity = severity-error path = source-id
+    LOOP AT expected-t_line INTO DATA(ls_source).
+      INSERT ls_source-id INTO TABLE lt_seen.
+      IF sy-subrc <> 0 OR ls_source-id IS INITIAL.
+        INSERT VALUE #( rule = `ID` severity = severity-error path = ls_source-id
           text = `Invalid reference line ID` ) INTO TABLE result.
         CONTINUE.
       ENDIF.
-      IF NOT line_exists( indexed[ id = source-id ] ).
-        INSERT VALUE #( rule = `MISSING` severity = severity-error path = source-id
+      IF NOT line_exists( lt_indexed[ id = ls_source-id ] ).
+        INSERT VALUE #( rule = `MISSING` severity = severity-error path = ls_source-id
           text = `Missing line` ) INTO TABLE result.
         CONTINUE.
       ENDIF.
-      item = indexed[ id = source-id ].
-      IF source-quantity <> item-quantity OR source-unit <> item-unit.
-        INSERT VALUE #( rule = `QTY` severity = severity-error path = source-id
+      ls_item = lt_indexed[ id = ls_source-id ].
+      IF ls_source-quantity <> ls_item-quantity OR ls_source-unit <> ls_item-unit.
+        INSERT VALUE #( rule = `QTY` severity = severity-error path = ls_source-id
           text = `Quantity or unit differs` ) INTO TABLE result.
       ENDIF.
-      IF source-net_amount <> item-net_amount OR source-net_price <> item-net_price.
-        INSERT VALUE #( rule = `NET` severity = severity-error path = source-id
+      IF ls_source-net_amount <> ls_item-net_amount OR ls_source-net_price <> ls_item-net_price.
+        INSERT VALUE #( rule = `NET` severity = severity-error path = ls_source-id
           text = `Price or net amount differs` ) INTO TABLE result.
       ENDIF.
-      IF source-vat_category <> item-vat_category OR source-vat_rate <> item-vat_rate.
-        INSERT VALUE #( rule = `VAT` severity = severity-error path = source-id
+      IF ls_source-vat_category <> ls_item-vat_category OR ls_source-vat_rate <> ls_item-vat_rate.
+        INSERT VALUE #( rule = `VAT` severity = severity-error path = ls_source-id
           text = `Tax category or rate differs` ) INTO TABLE result.
       ENDIF.
     ENDLOOP.
-    LOOP AT indexed INTO item.
-      IF NOT line_exists( seen[ table_line = item-id ] ).
-        INSERT VALUE #( rule = `EXTRA` severity = severity-error path = item-id
+    LOOP AT lt_indexed INTO ls_item.
+      IF NOT line_exists( lt_seen[ table_line = ls_item-id ] ).
+        INSERT VALUE #( rule = `EXTRA` severity = severity-error path = ls_item-id
           text = `Unexpected line` ) INTO TABLE result.
       ENDIF.
     ENDLOOP.

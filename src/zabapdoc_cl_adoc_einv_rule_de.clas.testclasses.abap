@@ -11,7 +11,7 @@ CLASS ltcl_rule_de DEFINITION FINAL
     METHODS payment_means     FOR TESTING.
     METHODS direct_debit      FOR TESTING.
     METHODS allowances        FOR TESTING.
-    METHODS lines             FOR TESTING.
+    METHODS line_rules        FOR TESTING.
     METHODS severities        FOR TESTING.
 
     "! An invoice XRechnung accepts
@@ -266,7 +266,7 @@ CLASS ltcl_rule_de IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD lines.
+  METHOD line_rules.
 
     DATA(ls_invoice) = valid( ).
     ls_invoice-t_line[ 1 ]-gross_price = `110.00`.

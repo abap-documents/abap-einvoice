@@ -14,11 +14,23 @@ Fix the VAT breakdown of an invoice that is not subject to VAT. For the category
 
 Fix a tax point date (BT-7) with several VAT rates in CII, and a payment means text (BT-82) with several credit transfer accounts in UBL. Both were written once per breakdown or account; the reference validators allow them once (CII-SR-461, UBL-SR-46). They stand in the first one only.
 
+Fix `validate( )` for a file without a specification identifier (BT-24). The empty identifier was filled from the profile before the rules ran, so BR-01 was never reported. Only `validate_invoice( )`, for data not written yet, fills it.
+
+Fix two rows of the VAT breakdown for one category without a rate. BR-Z-01, BR-E-01, BR-AE-01, BR-IC-01, BR-G-01 and BR-O-01 ask for exactly one row; two of them passed, although the reference validators reject the file.
+
+Fix a payment card number given in full. BR-51 allows 10 characters at the most; `validate( )` now reports a longer one, as an error in CII and as a warning in UBL, like the reference validators.
+
+Fix the parties in CII. For EN 16931 and XRechnung the writer wrote fields a payee, a tax representative or a buyer does not have in EN 16931, such as an address of the payee. They are left out now, as in UBL; EXTENDED, which has them, still writes them. The UBL writer no longer writes additional legal information (BT-33) for the buyer, nor an empty `cac:PartyIdentification` for an identifier row without an identifier.
+
+Fix reading a date that is no day of the calendar. `20270230` or `2027-13-01` came through as a date; it is listed in `skipped( )` now, like any other text that is no date.
+
+Fix reading a UBL tax scheme `vat` or a creditor identifier with the scheme `sepa` in lower case. The VAT identifier (BT-31, BT-48) was read as the tax registration identifier, the creditor identifier (BT-90) as an identifier of the party.
+
 `write( )` takes the document types 384 (corrected invoice, `type_codes-corrected`) and 389 (self-billed invoice, `type_codes-self_billed`) in CII and in UBL. Both raised before.
 
 Fix line amounts just below half a cent in `calculate( )`. The product was rounded to 10 decimals and then to 2, so 0.000001 x 4999.999999 gave 0.01 instead of 0.00.
 
-`validate( )` finds what was lost in reading an XML and what the reference validators reject: a missing amount, quantity, price or rate (BR-12 to -15, -22, -24, -26, -31, -36, -41, -43, -45, -46, -48), which was taken as 0; a date that is none, such as one in month 13 (`CII-DT-097` in CII, `XML-SCHEMA` in UBL), and a text that is no number (`XML-SCHEMA`); a document type that does not fit the root of UBL, such as 381 in an `Invoice` (BR-CL-01); white space behind an amount with 2 decimals (BR-DEC). `read( )` leaves out a date that is not in the calendar and lists it in `skipped( )`. Migration: an XML with such an error had no finding about it and has one now.
+`validate( )` finds what was lost in reading an XML and what the reference validators reject: a missing amount, quantity, price or rate (BR-12 to -15, -22, -24, -26, -31, -36, -41, -43, -45, -46, -48), which was taken as 0; a date that is none, such as one in month 13 (`CII-DT-097` in CII, `XML-SCHEMA` in UBL), and a text that is no number (`XML-SCHEMA`); a document type that does not fit the root of UBL, such as 381 in an `Invoice` (BR-CL-01); white space behind an amount with 2 decimals (BR-DEC). Migration: an XML with such an error had no finding about it and has one now.
 
 `validate( )` no longer reports two things the reference validators accept: an exemption reason code in lower case (BR-CL-22), and a UBL invoice whose VAT accounting currency is the invoice currency (BR-53; for XRechnung PEPPOL-EN16931-R005 still reports it).
 

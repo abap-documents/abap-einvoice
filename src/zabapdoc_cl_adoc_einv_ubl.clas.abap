@@ -9,8 +9,8 @@ CLASS zabapdoc_cl_adoc_einv_ubl DEFINITION
 
   PUBLIC SECTION.
 
-    "! The namespaces of a UBL document
     CONSTANTS:
+      "! The namespaces of a UBL document
       BEGIN OF namespace,
         "! The root of an invoice, the default namespace
         invoice     TYPE string VALUE `urn:oasis:names:specification:ubl:schema:xsd:Invoice-2`,
@@ -350,6 +350,13 @@ CLASS zabapdoc_cl_adoc_einv_ubl DEFINITION
     METHODS to_date
       RETURNING
         VALUE(result) TYPE d.
+
+    "! True when eight digits, YYYYMMDD, are a day of the calendar
+    CLASS-METHODS is_date
+      IMPORTING
+        digits        TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
 
     "! The value of an element: without the white space of XML (blank, tab, line break)
     "! before and behind it - a text or a name keeps it, white space only is no value
@@ -778,7 +785,7 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
           attributes = attribute( name = `schemeID`
                                   val  = party-legal_id-scheme ) ).
     leaf( name = `cbc:CompanyLegalForm`
-          val  = party-legal_info ).
+          val  = COND #( WHEN seller = abap_true THEN party-legal_info ) ).
     close( `cac:PartyLegalEntity` ).
     IF party-contact IS NOT INITIAL.
       open( `cac:Contact` ).
@@ -797,7 +804,8 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
 
   METHOD identifications.
 
-    LOOP AT t_id INTO DATA(ls_id).
+    " a row without an identifier would be an empty element, which UBL does not allow
+    LOOP AT t_id INTO DATA(ls_id) WHERE id IS NOT INITIAL.
       open( `cac:PartyIdentification` ).
       leaf( name       = `cbc:ID`
             val        = ls_id-id
@@ -1249,10 +1257,10 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
     DATA(lo_xml) = zabapdoc_cl_adoc_einv_context=>xml_reader_create( xml ).
     DO.
       zabapdoc_cl_adoc_einv_context=>xml_reader_next( EXPORTING reader      = lo_xml
-                                                       IMPORTING kind        = lv_kind
-                                                                 name        = lv_name
-                                                                 value       = lv_value
-                                                                 t_attribute = lt_attribute ).
+                                                      IMPORTING kind        = lv_kind
+                                                                name        = lv_name
+                                                                value       = lv_value
+                                                                t_attribute = lt_attribute ).
       CASE lv_kind.
         WHEN zabapdoc_cl_adoc_einv_context=>cs_xml_node-open.
           IF lt_path IS INITIAL.
@@ -1281,21 +1289,23 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
           mv_text = mv_text && lv_value.
 
         WHEN zabapdoc_cl_adoc_einv_context=>cs_xml_node-close.
-          IF lv_skip = 0.
-            mv_path = behind( path   = concat_lines_of( table = lt_path
-                                                        sep   = `/` )
-                              prefix = mv_root ).
-            IF mv_path IS NOT INITIAL.
-              mv_raw = mv_text.
-              mv_text = trim( name = lt_path[ lines( lt_path ) ]
-                              text = mv_text ).
-              element( path = mv_path closing = abap_true ).
-              missing_numbers( ).
-            ENDIF.
-          ELSEIF lv_skip = lines( lt_path ).
-            lv_skip = 0.
-          ENDIF.
-          DELETE lt_path INDEX lines( lt_path ).
+          DATA(lv_depth) = lines( lt_path ).
+          CASE lv_skip.
+            WHEN 0.
+              mv_path = behind( path   = concat_lines_of( table = lt_path
+                                                          sep   = `/` )
+                                prefix = mv_root ).
+              IF mv_path IS NOT INITIAL.
+                mv_raw = mv_text.
+                mv_text = trim( name = lt_path[ lv_depth ]
+                                text = mv_text ).
+                element( path = mv_path closing = abap_true ).
+                missing_numbers( ).
+              ENDIF.
+            WHEN lv_depth.
+              lv_skip = 0.
+          ENDCASE.
+          DELETE lt_path INDEX lv_depth.
           CLEAR mv_text.
 
         WHEN OTHERS.
@@ -1484,9 +1494,11 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
 
   METHOD to_decimal.
 
+    " a variable in between: a failed conversion of the result of a call may not be catchable
+    DATA(lv_text) = condense( mv_text ).
     number_read( ).
     TRY.
-        result = condense( mv_text ).
+        result = lv_text.
       CATCH cx_sy_conversion_error.
         INSERT |/{ mv_root }/{ mv_path } { mv_text }| INTO TABLE gt_skipped.
     ENDTRY.
@@ -1500,15 +1512,34 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
     IF matches( val = lv_text regex = `.{10}(Z|[+-][0-9]{2}:[0-9]{2})` ).
       lv_text = substring( val = lv_text len = 10 ).
     ENDIF.
-    DATA(lv_day) = replace( val = lv_text sub = `-` with = `` occ = 0 ).
-    IF     matches( val = lv_text regex = `.{4}-.{2}-.{2}` )
-       AND zabapdoc_cl_adoc_einv_cii=>is_day( lv_day ) = abap_true.
-      result = lv_day.
+    DATA(lv_digits) = replace( val  = lv_text
+                               sub  = `-`
+                               with = ``
+                               occ  = 0 ).
+    IF     strlen( lv_text ) = 10 AND substring( val = lv_text off = 4 len = 1 ) = `-`
+       AND substring( val = lv_text off = 7 len = 1 ) = `-`
+       AND strlen( lv_digits ) = 8 AND lv_digits CO `0123456789` AND is_date( lv_digits ) = abap_true.
+      result = lv_digits.
     ELSE.
       INSERT |/{ mv_root }/{ mv_path } { mv_text }| INTO TABLE gt_skipped.
       found( rule = `XML-SCHEMA`
              text = |The text "{ mv_text }" is no date YYYY-MM-DD.| ).
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD is_date.
+
+    DATA(lv_year) = CONV i( substring( val = digits off = 0 len = 4 ) ).
+    DATA(lv_month) = CONV i( substring( val = digits off = 4 len = 2 ) ).
+    DATA(lv_day) = CONV i( substring( val = digits off = 6 len = 2 ) ).
+    DATA(lv_leap) = xsdbool( lv_year MOD 400 = 0 OR ( lv_year MOD 4 = 0 AND lv_year MOD 100 <> 0 ) ).
+    DATA(lv_last) = SWITCH i( lv_month
+                              WHEN 2 THEN COND #( WHEN lv_leap = abap_true THEN 29 ELSE 28 )
+                              WHEN 4 OR 6 OR 9 OR 11 THEN 30
+                              ELSE 31 ).
+
+    result = xsdbool( lv_year > 0 AND lv_month BETWEEN 1 AND 12 AND lv_day BETWEEN 1 AND lv_last ).
 
   ENDMETHOD.
 
@@ -1644,7 +1675,7 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
         " finding of the rules
         IF     closing = abap_true AND lv_value <> `81`
            AND zabapdoc_cl_adoc_einv_code=>exists( list = zabapdoc_cl_adoc_einv_code=>list-document_type
-                                                    code = lv_value ) = abap_true
+                                                   code = lv_value ) = abap_true
            AND xsdbool( path = `CreditNoteTypeCode` ) <> xsdbool( c_credit_codes CS | { lv_value } | ).
           found( rule = `BR-CL-01`
                  term = `BT-3`
@@ -1948,7 +1979,7 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
       WHEN `PartyIdentification/ID`.
         " the bank assigned creditor identifier (BT-90) is an identification of the scheme SEPA
         IF closing = abap_true.
-          IF attr( `schemeID` ) = `SEPA`.
+          IF to_upper( attr( `schemeID` ) ) = `SEPA`.
             ms_invoice-payment-mandate-creditor_id = lv_value.
           ELSE.
             INSERT VALUE #( id = lv_value scheme = attr( `schemeID` ) ) INTO TABLE mr_party->t_id.
@@ -1973,7 +2004,7 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
       WHEN `PartyTaxScheme/CompanyID`.
         mv_company_id = COND #( WHEN closing = abap_true THEN lv_value ELSE mv_company_id ).
       WHEN `PartyTaxScheme/TaxScheme/ID`.
-        mv_tax_scheme = COND #( WHEN closing = abap_true THEN condense( lv_value ) ELSE mv_tax_scheme ).
+        mv_tax_scheme = COND #( WHEN closing = abap_true THEN to_upper( condense( lv_value ) ) ELSE mv_tax_scheme ).
       WHEN `PartyLegalEntity/RegistrationName`.
         mr_party->name = COND #( WHEN closing = abap_true THEN lv_value ELSE mr_party->name ).
       WHEN `PartyLegalEntity/CompanyID`.
