@@ -1,6 +1,5 @@
 {
   "name": "abap-einvoice",
-  "version": "0.5.0",
   "description": "E-invoices in plain ABAP: XRechnung, ZUGFeRD and Factur-X - create, read, validate",
   "repository": {
     "type": "git",
