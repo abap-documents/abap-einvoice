@@ -135,20 +135,35 @@ CLASS zabapdoc_cl_adoc_einv_code IMPLEMENTATION.
 
   METHOD exists.
 
-    DATA(lv_list) = to_upper( list ).
-    DATA(lv_code) = CONV string( code ).
+    DATA lv_list TYPE string.
+    DATA temp3 TYPE string.
+    DATA lv_code LIKE temp3.
+    DATA temp4 LIKE sy-subrc.
+    DATA temp5 LIKE sy-subrc.
+    DATA temp1 TYPE xsdboolean.
+    lv_list = to_upper( list ).
+    temp3 = code.
+    lv_code = temp3.
 
-    IF NOT line_exists( gt_loaded[ table_line = lv_list ] ).
+    READ TABLE gt_loaded WITH KEY table_line = lv_list TRANSPORTING NO FIELDS.
+    temp4 = sy-subrc.
+    IF NOT temp4 = 0.
       load( lv_list ).
     ENDIF.
 
-    result = xsdbool( line_exists( gt_code[ list = lv_list code = lv_code ] ) ).
+    READ TABLE gt_code WITH KEY list = lv_list code = lv_code TRANSPORTING NO FIELDS.
+    temp5 = sy-subrc.
+    temp1 = boolc( temp5 = 0 ).
+    result = temp1.
 
   ENDMETHOD.
 
   METHOD load.
 
     DATA lv_codes TYPE string.
+    DATA lt_code TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+    DATA lv_code LIKE LINE OF lt_code.
+      DATA temp6 TYPE zabapdoc_cl_adoc_einv_code=>ty_s_code.
 
     CASE list_name.
       WHEN list-currency.
@@ -189,9 +204,12 @@ CLASS zabapdoc_cl_adoc_einv_code IMPLEMENTATION.
             val = |Unknown code list { list_name }|.
     ENDCASE.
 
-    SPLIT lv_codes AT ` ` INTO TABLE DATA(lt_code).
-    LOOP AT lt_code INTO DATA(lv_code) WHERE table_line IS NOT INITIAL.
-      INSERT VALUE #( list = list_name code = lv_code ) INTO TABLE gt_code.
+    SPLIT lv_codes AT ` ` INTO TABLE lt_code.
+    LOOP AT lt_code INTO lv_code WHERE table_line IS NOT INITIAL.
+      CLEAR temp6.
+      temp6-list = list_name.
+      temp6-code = lv_code.
+      INSERT temp6 INTO TABLE gt_code.
     ENDLOOP.
     INSERT list_name INTO TABLE gt_loaded.
 

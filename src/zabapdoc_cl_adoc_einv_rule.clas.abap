@@ -597,7 +597,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD check.
 
-    DATA(lo_rule) = NEW zabapdoc_cl_adoc_einv_rule( ).
+    DATA lo_rule TYPE REF TO zabapdoc_cl_adoc_einv_rule.
+    CREATE OBJECT lo_rule TYPE zabapdoc_cl_adoc_einv_rule.
     lo_rule->ms_invoice = invoice.
 
     lo_rule->br_01( ).
@@ -789,12 +790,20 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD add.
 
-    INSERT VALUE #( rule     = rule
-                    severity = COND #( WHEN warning = abap_true THEN zabapdoc_cl_adoc_einv=>severity-warning
-                                       ELSE zabapdoc_cl_adoc_einv=>severity-error )
-                    term     = term
-                    path     = path
-                    text     = text ) INTO TABLE mt_finding.
+    DATA temp229 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding.
+    DATA temp76 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding-severity.
+    CLEAR temp229.
+    temp229-rule = rule.
+    IF warning = abap_true.
+      temp76 = zabapdoc_cl_adoc_einv=>severity-warning.
+    ELSE.
+      temp76 = zabapdoc_cl_adoc_einv=>severity-error.
+    ENDIF.
+    temp229-severity = temp76.
+    temp229-term = term.
+    temp229-path = path.
+    temp229-text = text.
+    INSERT temp229 INTO TABLE mt_finding.
 
   ENDMETHOD.
 
@@ -949,7 +958,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_23.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE unit IS INITIAL.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+    LOOP AT ms_invoice-t_line INTO ls_line WHERE unit IS INITIAL.
       add( rule = `BR-23` term = `BT-130` path = |{ line_path( sy-tabix ) }-UNIT|
            text = |Line { ls_line-id } has no unit of measure.| ).
     ENDLOOP.
@@ -958,7 +968,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_25.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE name IS INITIAL.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+    LOOP AT ms_invoice-t_line INTO ls_line WHERE name IS INITIAL.
       add( rule = `BR-25` term = `BT-153` path = |{ line_path( sy-tabix ) }-NAME|
            text = |Line { ls_line-id } does not name its item.| ).
     ENDLOOP.
@@ -967,7 +978,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_27.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE net_price < 0.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+    LOOP AT ms_invoice-t_line INTO ls_line WHERE net_price < 0.
       add( rule = `BR-27` term = `BT-146` path = |{ line_path( sy-tabix ) }-NET_PRICE|
            text = |The net price of line { ls_line-id } is negative.| ).
     ENDLOOP.
@@ -976,7 +988,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_28.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE gross_price < 0.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+    LOOP AT ms_invoice-t_line INTO ls_line WHERE gross_price < 0.
       add( rule = `BR-28` term = `BT-148` path = |{ line_path( sy-tabix ) }-GROSS_PRICE|
            text = |The gross price of line { ls_line-id } is negative.| ).
     ENDLOOP.
@@ -994,7 +1007,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_30.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line)
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+    LOOP AT ms_invoice-t_line INTO ls_line
          WHERE period_start IS NOT INITIAL AND period_end IS NOT INITIAL.
       IF ls_line-period_end < ls_line-period_start.
         add( rule = `BR-30` term = `BT-135` path = |{ line_path( sy-tabix ) }-PERIOD_END|
@@ -1044,8 +1058,10 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_42.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_line) = sy-tabix.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+      DATA lv_line LIKE sy-tabix.
+    LOOP AT ms_invoice-t_line INTO ls_line.
+      lv_line = sy-tabix.
       LOOP AT ls_line-t_allowance_charge TRANSPORTING NO FIELDS
            WHERE charge = abap_false AND reason IS INITIAL AND reason_code IS INITIAL.
         add( rule = `BR-42` term = `BT-139` path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON|
@@ -1057,8 +1073,10 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_44.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_line) = sy-tabix.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+      DATA lv_line LIKE sy-tabix.
+    LOOP AT ms_invoice-t_line INTO ls_line.
+      lv_line = sy-tabix.
       LOOP AT ls_line-t_allowance_charge TRANSPORTING NO FIELDS
            WHERE charge = abap_true AND reason IS INITIAL AND reason_code IS INITIAL.
         add( rule = `BR-44` term = `BT-144` path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON|
@@ -1080,7 +1098,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
   METHOD br_49.
 
     " BT-20, BT-83 and BT-90 stand outside the payment means in CII
-    DATA(ls_payment) = ms_invoice-payment.
+    DATA ls_payment LIKE ms_invoice-payment.
+    ls_payment = ms_invoice-payment.
     CLEAR: ls_payment-terms, ls_payment-remittance, ls_payment-mandate-creditor_id.
     IF ls_payment IS NOT INITIAL AND ls_payment-means_code IS INITIAL.
       add( rule = `BR-49` term = `BT-81` path = `PAYMENT-MEANS_CODE`
@@ -1135,8 +1154,10 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_54.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_line) = sy-tabix.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+      DATA lv_line LIKE sy-tabix.
+    LOOP AT ms_invoice-t_line INTO ls_line.
+      lv_line = sy-tabix.
       LOOP AT ls_line-t_attribute TRANSPORTING NO FIELDS WHERE name IS INITIAL OR value IS INITIAL.
         add( rule = `BR-54` term = `BG-32` path = |{ line_path( lv_line ) }-T_ATTRIBUTE[{ sy-tabix }]|
              text = |An attribute of the item of line { ls_line-id } lacks its name or its value.| ).
@@ -1205,7 +1226,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_64.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE standard_id-id IS NOT INITIAL AND standard_id-scheme IS INITIAL.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+    LOOP AT ms_invoice-t_line INTO ls_line WHERE standard_id-id IS NOT INITIAL AND standard_id-scheme IS INITIAL.
       add( rule = `BR-64` term = `BT-157-1` path = |{ line_path( sy-tabix ) }-STANDARD_ID-SCHEME|
            text = |The standard identifier of the item of line { ls_line-id } has no scheme.| ).
     ENDLOOP.
@@ -1214,8 +1236,10 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_65.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_line) = sy-tabix.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+      DATA lv_line LIKE sy-tabix.
+    LOOP AT ms_invoice-t_line INTO ls_line.
+      lv_line = sy-tabix.
       LOOP AT ls_line-t_classification TRANSPORTING NO FIELDS WHERE id IS NOT INITIAL AND scheme IS INITIAL.
         add( rule = `BR-65` term = `BT-158-1` path = |{ line_path( lv_line ) }-T_CLASSIFICATION[{ sy-tabix }]-SCHEME|
              text = |A classification of the item of line { ls_line-id } has no scheme.| ).
@@ -1234,14 +1258,17 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD has_country_prefix.
+    DATA lv_prefix TYPE string.
+    DATA temp5 TYPE xsdboolean.
 
     IF strlen( vat_id ) < 3.
       RETURN.
     ENDIF.
-    DATA(lv_prefix) = substring( val = vat_id len = 2 ).
-    result = xsdbool( lv_prefix = `EL`
-                      OR zabapdoc_cl_adoc_einv_code=>exists( list = zabapdoc_cl_adoc_einv_code=>list-country
-                                                             code = lv_prefix ) = abap_true ).
+    lv_prefix = substring( val = vat_id len = 2 ).
+    temp5 = boolc( lv_prefix = `EL`
+OR zabapdoc_cl_adoc_einv_code=>exists( list = zabapdoc_cl_adoc_einv_code=>list-country
+code = lv_prefix ) = abap_true ).
+    result = temp5.
 
   ENDMETHOD.
 
@@ -1256,7 +1283,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_co_04.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE vat_category IS INITIAL.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+    LOOP AT ms_invoice-t_line INTO ls_line WHERE vat_category IS INITIAL.
       add( rule = `BR-CO-04` term = `BT-151` path = |{ line_path( sy-tabix ) }-VAT_CATEGORY|
            text = |Line { ls_line-id } has no VAT category.| ).
     ENDLOOP.
@@ -1265,15 +1293,49 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_co_09.
 
-    DATA(lt_vat_id) = VALUE string_table( ( ms_invoice-seller-vat_id )
-                                          ( ms_invoice-buyer-vat_id )
-                                          ( ms_invoice-tax_representative-vat_id ) ).
-    DATA(lt_path) = VALUE string_table( ( `SELLER-VAT_ID` ) ( `BUYER-VAT_ID` ) ( `TAX_REPRESENTATIVE-VAT_ID` ) ).
-    DATA(lt_term) = VALUE string_table( ( `BT-31` ) ( `BT-48` ) ( `BT-63` ) ).
-    LOOP AT lt_vat_id INTO DATA(lv_vat_id) WHERE table_line IS NOT INITIAL.
-      DATA(lv_index) = sy-tabix.
+    DATA temp230 TYPE string_table.
+    DATA lt_vat_id LIKE temp230.
+    DATA temp232 TYPE string_table.
+    DATA lt_path LIKE temp232.
+    DATA temp234 TYPE string_table.
+    DATA lt_term LIKE temp234.
+    DATA lv_vat_id LIKE LINE OF lt_vat_id.
+      DATA lv_index LIKE sy-tabix.
+        FIELD-SYMBOLS <temp236> LIKE LINE OF lt_term.
+        DATA temp237 LIKE sy-tabix.
+        FIELD-SYMBOLS <temp77> LIKE LINE OF lt_path.
+        DATA temp78 LIKE sy-tabix.
+    CLEAR temp230.
+    INSERT ms_invoice-seller-vat_id INTO TABLE temp230.
+    INSERT ms_invoice-buyer-vat_id INTO TABLE temp230.
+    INSERT ms_invoice-tax_representative-vat_id INTO TABLE temp230.
+    lt_vat_id = temp230.
+    CLEAR temp232.
+    INSERT `SELLER-VAT_ID` INTO TABLE temp232.
+    INSERT `BUYER-VAT_ID` INTO TABLE temp232.
+    INSERT `TAX_REPRESENTATIVE-VAT_ID` INTO TABLE temp232.
+    lt_path = temp232.
+    CLEAR temp234.
+    INSERT `BT-31` INTO TABLE temp234.
+    INSERT `BT-48` INTO TABLE temp234.
+    INSERT `BT-63` INTO TABLE temp234.
+    lt_term = temp234.
+    LOOP AT lt_vat_id INTO lv_vat_id WHERE table_line IS NOT INITIAL.
+      lv_index = sy-tabix.
       IF has_country_prefix( lv_vat_id ) = abap_false.
-        add( rule = `BR-CO-09` term = lt_term[ lv_index ] path = lt_path[ lv_index ]
+        temp237 = sy-tabix.
+        READ TABLE lt_term INDEX lv_index ASSIGNING <temp236>.
+        sy-tabix = temp237.
+        IF sy-subrc <> 0.
+          ASSERT 1 = 0.
+        ENDIF.
+        temp78 = sy-tabix.
+        READ TABLE lt_path INDEX lv_index ASSIGNING <temp77>.
+        sy-tabix = temp78.
+        IF sy-subrc <> 0.
+          ASSERT 1 = 0.
+        ENDIF.
+        add( rule = `BR-CO-09` term = <temp236> path = <temp77>
              text = |The VAT identifier { lv_vat_id } does not start with the code of a country.| ).
       ENDIF.
     ENDLOOP.
@@ -1282,9 +1344,18 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_co_10.
 
+    DATA temp238 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+    DATA temp79 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+    DATA sum LIKE temp79.
+    DATA line LIKE LINE OF ms_invoice-t_line.
+    temp79 = 0.
+    sum = temp79.
+    LOOP AT ms_invoice-t_line INTO line.
+      sum = sum + line-net_amount.
+    ENDLOOP.
+    temp238 = sum.
     sum_differs( rule = `BR-CO-10` term = `BT-106` path = `TOTALS-LINE_TOTAL`
-                 expected = REDUCE #( INIT sum = CONV zabapdoc_cl_adoc_einv=>ty_amount( 0 )
-                                      FOR line IN ms_invoice-t_line NEXT sum = sum + line-net_amount )
+                 expected = temp238
                  actual   = ms_invoice-totals-line_total
                  what     = `The sum of the line net amounts` ).
 
@@ -1292,10 +1363,18 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_co_11.
 
+    DATA temp239 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+    DATA temp80 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+    DATA sum LIKE temp80.
+    DATA charge LIKE LINE OF ms_invoice-t_allowance_charge.
+    temp80 = 0.
+    sum = temp80.
+    LOOP AT ms_invoice-t_allowance_charge INTO charge WHERE charge = abap_false.
+      sum = sum + charge-amount.
+    ENDLOOP.
+    temp239 = sum.
     sum_differs( rule = `BR-CO-11` term = `BT-107` path = `TOTALS-ALLOWANCE_TOTAL`
-                 expected = REDUCE #( INIT sum = CONV zabapdoc_cl_adoc_einv=>ty_amount( 0 )
-                                      FOR charge IN ms_invoice-t_allowance_charge WHERE ( charge = abap_false )
-                                      NEXT sum = sum + charge-amount )
+                 expected = temp239
                  actual   = ms_invoice-totals-allowance_total
                  what     = `The sum of the allowances` ).
 
@@ -1303,10 +1382,18 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_co_12.
 
+    DATA temp240 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+    DATA temp81 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+    DATA sum LIKE temp81.
+    DATA charge LIKE LINE OF ms_invoice-t_allowance_charge.
+    temp81 = 0.
+    sum = temp81.
+    LOOP AT ms_invoice-t_allowance_charge INTO charge WHERE charge = abap_true.
+      sum = sum + charge-amount.
+    ENDLOOP.
+    temp240 = sum.
     sum_differs( rule = `BR-CO-12` term = `BT-108` path = `TOTALS-CHARGE_TOTAL`
-                 expected = REDUCE #( INIT sum = CONV zabapdoc_cl_adoc_einv=>ty_amount( 0 )
-                                      FOR charge IN ms_invoice-t_allowance_charge WHERE ( charge = abap_true )
-                                      NEXT sum = sum + charge-amount )
+                 expected = temp240
                  actual   = ms_invoice-totals-charge_total
                  what     = `The sum of the charges` ).
 
@@ -1314,7 +1401,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_co_13.
 
-    DATA(ls_totals) = ms_invoice-totals.
+    DATA ls_totals LIKE ms_invoice-totals.
+    ls_totals = ms_invoice-totals.
     sum_differs( rule = `BR-CO-13` term = `BT-109` path = `TOTALS-NET_TOTAL`
                  expected = ls_totals-line_total - ls_totals-allowance_total + ls_totals-charge_total
                  actual   = ls_totals-net_total
@@ -1324,9 +1412,18 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_co_14.
 
+    DATA temp241 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+    DATA temp82 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+    DATA sum LIKE temp82.
+    DATA vat LIKE LINE OF ms_invoice-t_vat.
+    temp82 = 0.
+    sum = temp82.
+    LOOP AT ms_invoice-t_vat INTO vat.
+      sum = sum + vat-tax_amount.
+    ENDLOOP.
+    temp241 = sum.
     sum_differs( rule = `BR-CO-14` term = `BT-110` path = `TOTALS-VAT_TOTAL`
-                 expected = REDUCE #( INIT sum = CONV zabapdoc_cl_adoc_einv=>ty_amount( 0 )
-                                      FOR vat IN ms_invoice-t_vat NEXT sum = sum + vat-tax_amount )
+                 expected = temp241
                  actual   = ms_invoice-totals-vat_total
                  what     = `The VAT total` ).
 
@@ -1334,7 +1431,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_co_15.
 
-    DATA(ls_totals) = ms_invoice-totals.
+    DATA ls_totals LIKE ms_invoice-totals.
+    ls_totals = ms_invoice-totals.
     sum_differs( rule = `BR-CO-15` term = `BT-112` path = `TOTALS-GROSS_TOTAL`
                  expected = ls_totals-net_total + ls_totals-vat_total
                  actual   = ls_totals-gross_total
@@ -1344,7 +1442,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_co_16.
 
-    DATA(ls_totals) = ms_invoice-totals.
+    DATA ls_totals LIKE ms_invoice-totals.
+    ls_totals = ms_invoice-totals.
     sum_differs( rule = `BR-CO-16` term = `BT-115` path = `TOTALS-DUE`
                  expected = ls_totals-gross_total - ls_totals-paid + ls_totals-rounding
                  actual   = ls_totals-due
@@ -1354,7 +1453,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_co_17.
 
-    LOOP AT ms_invoice-t_vat INTO DATA(ls_vat).
+    DATA ls_vat LIKE LINE OF ms_invoice-t_vat.
+    LOOP AT ms_invoice-t_vat INTO ls_vat.
       tax_amount( rule = `BR-CO-17` path = |T_VAT[{ sy-tabix }]-TAX_AMOUNT| vat = ls_vat ).
     ENDLOOP.
 
@@ -1364,8 +1464,14 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
     TYPES ty_exact TYPE p LENGTH 16 DECIMALS 10.
 
-    DATA(lv_exact) = CONV ty_exact( vat-taxable_amount * vat-rate / 100 ).
-    DATA(lv_rounded) = CONV zabapdoc_cl_adoc_einv=>ty_amount( lv_exact ).
+    DATA temp242 TYPE ty_exact.
+    DATA lv_exact LIKE temp242.
+    DATA temp243 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+    DATA lv_rounded LIKE temp243.
+    temp242 = vat-taxable_amount * vat-rate / 100.
+    lv_exact = temp242.
+    temp243 = lv_exact.
+    lv_rounded = temp243.
     IF abs( vat-tax_amount - lv_rounded ) >= 1.
       add( rule = rule term = `BT-117` path = path
            text = |The tax amount of the VAT category { vat-category } at { vat-rate } % is { vat-tax_amount }, | &&
@@ -1408,8 +1514,10 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_co_23.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_line) = sy-tabix.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+      DATA lv_line LIKE sy-tabix.
+    LOOP AT ms_invoice-t_line INTO ls_line.
+      lv_line = sy-tabix.
       LOOP AT ls_line-t_allowance_charge TRANSPORTING NO FIELDS
            WHERE charge = abap_false AND reason IS INITIAL AND reason_code IS INITIAL.
         add( rule = `BR-CO-23` term = `BG-27` path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]|
@@ -1421,8 +1529,10 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_co_24.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_line) = sy-tabix.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+      DATA lv_line LIKE sy-tabix.
+    LOOP AT ms_invoice-t_line INTO ls_line.
+      lv_line = sy-tabix.
       LOOP AT ls_line-t_allowance_charge TRANSPORTING NO FIELDS
            WHERE charge = abap_true AND reason IS INITIAL AND reason_code IS INITIAL.
         add( rule = `BR-CO-24` term = `BG-28` path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]|
@@ -1486,10 +1596,11 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD br_cl_07.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
 
     code( list = zabapdoc_cl_adoc_einv_code=>list-object_scheme code = ms_invoice-object_id-scheme
           rule = `BR-CL-07` term = `BT-18-1` path = `OBJECT_ID-SCHEME` ).
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
+    LOOP AT ms_invoice-t_line INTO ls_line.
       code( list = zabapdoc_cl_adoc_einv_code=>list-object_scheme code = ls_line-object_id-scheme
             rule = `BR-CL-07` term = `BT-128-1` path = |{ line_path( sy-tabix ) }-OBJECT_ID-SCHEME| ).
     ENDLOOP.
@@ -1498,7 +1609,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_08.
 
-    LOOP AT ms_invoice-t_note INTO DATA(ls_note).
+    DATA ls_note LIKE LINE OF ms_invoice-t_note.
+    LOOP AT ms_invoice-t_note INTO ls_note.
       code( list = zabapdoc_cl_adoc_einv_code=>list-note_subject code = ls_note-subject_code
             rule = `BR-CL-08` term = `BT-21` path = |T_NOTE[{ sy-tabix }]-SUBJECT_CODE| ).
     ENDLOOP.
@@ -1507,17 +1619,47 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_10.
 
-    DATA(lt_party) = VALUE string_table( ( `SELLER` ) ( `BUYER` ) ( `PAYEE` ) ).
-    DATA(lt_term) = VALUE string_table( ( `BT-29-1` ) ( `BT-46-1` ) ( `BT-60-1` ) ).
-    LOOP AT lt_party INTO DATA(lv_party).
-      DATA(lv_index) = sy-tabix.
-      DATA(lt_id) = SWITCH zabapdoc_cl_adoc_einv=>ty_t_id( lv_index
-                      WHEN 1 THEN ms_invoice-seller-t_id
-                      WHEN 2 THEN ms_invoice-buyer-t_id
-                      ELSE ms_invoice-payee-t_id ).
-      LOOP AT lt_id INTO DATA(ls_id).
+    DATA temp244 TYPE string_table.
+    DATA lt_party LIKE temp244.
+    DATA temp246 TYPE string_table.
+    DATA lt_term LIKE temp246.
+    DATA lv_party LIKE LINE OF lt_party.
+      DATA lv_index LIKE sy-tabix.
+      DATA temp248 TYPE zabapdoc_cl_adoc_einv=>ty_t_id.
+      DATA lt_id LIKE temp248.
+      DATA ls_id LIKE LINE OF lt_id.
+        FIELD-SYMBOLS <temp249> LIKE LINE OF lt_term.
+        DATA temp250 LIKE sy-tabix.
+    CLEAR temp244.
+    INSERT `SELLER` INTO TABLE temp244.
+    INSERT `BUYER` INTO TABLE temp244.
+    INSERT `PAYEE` INTO TABLE temp244.
+    lt_party = temp244.
+    CLEAR temp246.
+    INSERT `BT-29-1` INTO TABLE temp246.
+    INSERT `BT-46-1` INTO TABLE temp246.
+    INSERT `BT-60-1` INTO TABLE temp246.
+    lt_term = temp246.
+    LOOP AT lt_party INTO lv_party.
+      lv_index = sy-tabix.
+      CASE lv_index.
+        WHEN 1.
+          temp248 = ms_invoice-seller-t_id.
+        WHEN 2.
+          temp248 = ms_invoice-buyer-t_id.
+        WHEN OTHERS.
+          temp248 = ms_invoice-payee-t_id.
+      ENDCASE.
+      lt_id = temp248.
+      LOOP AT lt_id INTO ls_id.
+        temp250 = sy-tabix.
+        READ TABLE lt_term INDEX lv_index ASSIGNING <temp249>.
+        sy-tabix = temp250.
+        IF sy-subrc <> 0.
+          ASSERT 1 = 0.
+        ENDIF.
         code( list = zabapdoc_cl_adoc_einv_code=>list-identifier_scheme code = ls_id-scheme
-              rule = `BR-CL-10` term = lt_term[ lv_index ] path = |{ lv_party }-T_ID[{ sy-tabix }]-SCHEME| ).
+              rule = `BR-CL-10` term = <temp249> path = |{ lv_party }-T_ID[{ sy-tabix }]-SCHEME| ).
       ENDLOOP.
     ENDLOOP.
 
@@ -1536,9 +1678,12 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_13.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_line) = sy-tabix.
-      LOOP AT ls_line-t_classification INTO DATA(ls_class).
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+      DATA lv_line LIKE sy-tabix.
+      DATA ls_class LIKE LINE OF ls_line-t_classification.
+    LOOP AT ms_invoice-t_line INTO ls_line.
+      lv_line = sy-tabix.
+      LOOP AT ls_line-t_classification INTO ls_class.
         code( list = zabapdoc_cl_adoc_einv_code=>list-classification code = ls_class-scheme rule = `BR-CL-13` term = `BT-158-1`
               path = |{ line_path( lv_line ) }-T_CLASSIFICATION[{ sy-tabix }]-SCHEME| ).
       ENDLOOP.
@@ -1561,7 +1706,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_15.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+    LOOP AT ms_invoice-t_line INTO ls_line.
       code( list = zabapdoc_cl_adoc_einv_code=>list-country code = ls_line-origin_country
             rule = `BR-CL-15` term = `BT-159` path = |{ line_path( sy-tabix ) }-ORIGIN_COUNTRY| ).
     ENDLOOP.
@@ -1577,9 +1723,16 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_17.
 
-    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge).
+    DATA ls_charge LIKE LINE OF ms_invoice-t_allowance_charge.
+      DATA temp251 TYPE string.
+    LOOP AT ms_invoice-t_allowance_charge INTO ls_charge.
+      IF ls_charge-charge = abap_true.
+        temp251 = `BT-102`.
+      ELSE.
+        temp251 = `BT-95`.
+      ENDIF.
       code( list = zabapdoc_cl_adoc_einv_code=>list-vat_category code = ls_charge-vat_category rule = `BR-CL-17`
-            term = COND #( WHEN ls_charge-charge = abap_true THEN `BT-102` ELSE `BT-95` )
+            term = temp251
             path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-VAT_CATEGORY| ).
     ENDLOOP.
 
@@ -1587,11 +1740,13 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_18.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+    DATA ls_vat LIKE LINE OF ms_invoice-t_vat.
+    LOOP AT ms_invoice-t_line INTO ls_line.
       code( list = zabapdoc_cl_adoc_einv_code=>list-vat_category code = ls_line-vat_category
             rule = `BR-CL-18` term = `BT-151` path = |{ line_path( sy-tabix ) }-VAT_CATEGORY| ).
     ENDLOOP.
-    LOOP AT ms_invoice-t_vat INTO DATA(ls_vat).
+    LOOP AT ms_invoice-t_vat INTO ls_vat.
       code( list = zabapdoc_cl_adoc_einv_code=>list-vat_category code = ls_vat-category
             rule = `BR-CL-18` term = `BT-118` path = |T_VAT[{ sy-tabix }]-CATEGORY| ).
     ENDLOOP.
@@ -1600,13 +1755,17 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_19.
 
-    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge) WHERE charge = abap_false.
+    DATA ls_charge LIKE LINE OF ms_invoice-t_allowance_charge.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+      DATA lv_line LIKE sy-tabix.
+      DATA ls_line_charge LIKE LINE OF ls_line-t_allowance_charge.
+    LOOP AT ms_invoice-t_allowance_charge INTO ls_charge WHERE charge = abap_false.
       code( list = zabapdoc_cl_adoc_einv_code=>list-allowance_reason code = ls_charge-reason_code
             rule = `BR-CL-19` term = `BT-98` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON_CODE| ).
     ENDLOOP.
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_line) = sy-tabix.
-      LOOP AT ls_line-t_allowance_charge INTO DATA(ls_line_charge) WHERE charge = abap_false.
+    LOOP AT ms_invoice-t_line INTO ls_line.
+      lv_line = sy-tabix.
+      LOOP AT ls_line-t_allowance_charge INTO ls_line_charge WHERE charge = abap_false.
         code( list = zabapdoc_cl_adoc_einv_code=>list-allowance_reason code = ls_line_charge-reason_code rule = `BR-CL-19` term = `BT-140`
               path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON_CODE| ).
       ENDLOOP.
@@ -1616,13 +1775,17 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_20.
 
-    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge) WHERE charge = abap_true.
+    DATA ls_charge LIKE LINE OF ms_invoice-t_allowance_charge.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+      DATA lv_line LIKE sy-tabix.
+      DATA ls_line_charge LIKE LINE OF ls_line-t_allowance_charge.
+    LOOP AT ms_invoice-t_allowance_charge INTO ls_charge WHERE charge = abap_true.
       code( list = zabapdoc_cl_adoc_einv_code=>list-charge_reason code = ls_charge-reason_code
             rule = `BR-CL-20` term = `BT-105` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON_CODE| ).
     ENDLOOP.
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_line) = sy-tabix.
-      LOOP AT ls_line-t_allowance_charge INTO DATA(ls_line_charge) WHERE charge = abap_true.
+    LOOP AT ms_invoice-t_line INTO ls_line.
+      lv_line = sy-tabix.
+      LOOP AT ls_line-t_allowance_charge INTO ls_line_charge WHERE charge = abap_true.
         code( list = zabapdoc_cl_adoc_einv_code=>list-charge_reason code = ls_line_charge-reason_code rule = `BR-CL-20` term = `BT-145`
               path = |{ line_path( lv_line ) }-T_ALLOWANCE_CHARGE[{ sy-tabix }]-REASON_CODE| ).
       ENDLOOP.
@@ -1632,7 +1795,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_21.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+    LOOP AT ms_invoice-t_line INTO ls_line.
       code( list = zabapdoc_cl_adoc_einv_code=>list-identifier_scheme code = ls_line-standard_id-scheme
             rule = `BR-CL-21` term = `BT-157-1` path = |{ line_path( sy-tabix ) }-STANDARD_ID-SCHEME| ).
     ENDLOOP.
@@ -1641,7 +1805,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_22.
 
-    LOOP AT ms_invoice-t_vat INTO DATA(ls_vat).
+    DATA ls_vat LIKE LINE OF ms_invoice-t_vat.
+    LOOP AT ms_invoice-t_vat INTO ls_vat.
       code( list = zabapdoc_cl_adoc_einv_code=>list-exemption_reason code = to_upper( ls_vat-exemption_code )
             rule = `BR-CL-22` term = `BT-121` path = |T_VAT[{ sy-tabix }]-EXEMPTION_CODE| ).
     ENDLOOP.
@@ -1650,8 +1815,10 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_23.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_line) = sy-tabix.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+      DATA lv_line LIKE sy-tabix.
+    LOOP AT ms_invoice-t_line INTO ls_line.
+      lv_line = sy-tabix.
       code( list = zabapdoc_cl_adoc_einv_code=>list-unit code = ls_line-unit
             rule = `BR-CL-23` term = `BT-130` path = |{ line_path( lv_line ) }-UNIT| ).
       code( list = zabapdoc_cl_adoc_einv_code=>list-unit code = ls_line-price_base_unit
@@ -1662,7 +1829,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_cl_24.
 
-    LOOP AT ms_invoice-t_attachment INTO DATA(ls_attachment).
+    DATA ls_attachment LIKE LINE OF ms_invoice-t_attachment.
+    LOOP AT ms_invoice-t_attachment INTO ls_attachment.
       code( list = zabapdoc_cl_adoc_einv_code=>list-mime_code code = ls_attachment-mime_code
             rule = `BR-CL-24` term = `BT-125-1` path = |T_ATTACHMENT[{ sy-tabix }]-MIME_CODE| ).
     ENDLOOP.
@@ -1687,19 +1855,31 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD uses.
 
-    result = xsdbool( line_exists( ms_invoice-t_line[ vat_category = category ] )
-                   OR line_exists( ms_invoice-t_allowance_charge[ vat_category = category ] ) ).
+    DATA temp252 LIKE sy-subrc.
+    DATA temp83 LIKE sy-subrc.
+    DATA temp6 TYPE xsdboolean.
+    READ TABLE ms_invoice-t_line WITH KEY vat_category = category TRANSPORTING NO FIELDS.
+    temp252 = sy-subrc.
+    READ TABLE ms_invoice-t_allowance_charge WITH KEY vat_category = category TRANSPORTING NO FIELDS.
+    temp83 = sy-subrc.
+    temp6 = boolc( temp252 = 0
+OR temp83 = 0 ).
+    result = temp6.
 
   ENDMETHOD.
 
   METHOD cat_breakdown.
 
-    IF uses( category ) = abap_true AND NOT line_exists( ms_invoice-t_vat[ category = category ] ).
+    DATA temp253 LIKE sy-subrc.
+    DATA lv_rows TYPE i.
+    READ TABLE ms_invoice-t_vat WITH KEY category = category TRANSPORTING NO FIELDS.
+    temp253 = sy-subrc.
+    IF uses( category ) = abap_true AND NOT temp253 = 0.
       add( rule = rule term = `BG-23` path = `T_VAT`
            text = |The VAT category { category } is used, but the VAT breakdown has no row for it.| ).
     ENDIF.
 
-    DATA(lv_rows) = 0.
+    lv_rows = 0.
     LOOP AT ms_invoice-t_vat TRANSPORTING NO FIELDS WHERE category = category.
       lv_rows = lv_rows + 1.
     ENDLOOP.
@@ -1712,30 +1892,73 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD cat_identifiers.
 
-    DATA(lv_used) = SWITCH abap_bool( what
-      WHEN `LINE` THEN xsdbool( line_exists( ms_invoice-t_line[ vat_category = category ] ) )
-      WHEN `ALLOWANCE` THEN xsdbool( line_exists( ms_invoice-t_allowance_charge[ charge       = abap_false
-                                                                                  vat_category = category ] ) )
-      ELSE xsdbool( line_exists( ms_invoice-t_allowance_charge[ charge = abap_true vat_category = category ] ) ) ).
+    DATA temp254 TYPE abap_bool.
+        DATA temp84 LIKE sy-subrc.
+        DATA temp7 TYPE xsdboolean.
+        DATA temp85 LIKE sy-subrc.
+        DATA temp8 TYPE xsdboolean.
+        DATA temp86 LIKE sy-subrc.
+        DATA temp9 TYPE xsdboolean.
+    DATA lv_used LIKE temp254.
+    DATA lv_seller TYPE abap_bool.
+    DATA temp10 TYPE xsdboolean.
+    DATA temp255 TYPE abap_bool.
+        DATA temp11 TYPE xsdboolean.
+        DATA temp12 TYPE xsdboolean.
+        DATA temp13 TYPE xsdboolean.
+        DATA temp14 TYPE xsdboolean.
+    DATA lv_ok LIKE temp255.
+      DATA temp256 TYPE string.
+    CASE what.
+      WHEN `LINE`.
+        READ TABLE ms_invoice-t_line WITH KEY vat_category = category TRANSPORTING NO FIELDS.
+        temp84 = sy-subrc.
+        temp7 = boolc( temp84 = 0 ).
+        temp254 = temp7.
+      WHEN `ALLOWANCE`.
+        READ TABLE ms_invoice-t_allowance_charge WITH KEY charge = abap_false vat_category = category TRANSPORTING NO FIELDS.
+        temp85 = sy-subrc.
+        temp8 = boolc( temp85 = 0 ).
+        temp254 = temp8.
+      WHEN OTHERS.
+        READ TABLE ms_invoice-t_allowance_charge WITH KEY charge = abap_true vat_category = category TRANSPORTING NO FIELDS.
+        temp86 = sy-subrc.
+        temp9 = boolc( temp86 = 0 ).
+        temp254 = temp9.
+    ENDCASE.
+    lv_used = temp254.
     IF lv_used = abap_false.
       RETURN.
     ENDIF.
 
-    DATA(lv_seller) = xsdbool( ms_invoice-seller-vat_id IS NOT INITIAL
-                            OR ms_invoice-tax_representative-vat_id IS NOT INITIAL ).
-    DATA(lv_ok) = SWITCH abap_bool( ids
-      WHEN `VAT_TAX_REP` THEN xsdbool( lv_seller = abap_true OR ms_invoice-seller-tax_id IS NOT INITIAL )
-      WHEN `VAT_REP` THEN lv_seller
-      WHEN `VAT_REP_BUYER` THEN xsdbool( lv_seller = abap_true AND ms_invoice-buyer-vat_id IS NOT INITIAL )
-      WHEN `VAT_REP_BUYER_LEGAL` THEN xsdbool( lv_seller = abap_true
-                                               AND (    ms_invoice-buyer-vat_id IS NOT INITIAL
-                                                     OR ms_invoice-buyer-legal_id-id IS NOT INITIAL ) )
-      ELSE xsdbool(     lv_seller = abap_false AND ms_invoice-buyer-vat_id IS INITIAL ) ).
+    temp10 = boolc( ms_invoice-seller-vat_id IS NOT INITIAL
+OR ms_invoice-tax_representative-vat_id IS NOT INITIAL ).
+    lv_seller = temp10.
+    CASE ids.
+      WHEN `VAT_TAX_REP`.
+        temp11 = boolc( lv_seller = abap_true OR ms_invoice-seller-tax_id IS NOT INITIAL ).
+        temp255 = temp11.
+      WHEN `VAT_REP`.
+        temp255 = lv_seller.
+      WHEN `VAT_REP_BUYER`.
+        temp12 = boolc( lv_seller = abap_true AND ms_invoice-buyer-vat_id IS NOT INITIAL ).
+        temp255 = temp12.
+      WHEN `VAT_REP_BUYER_LEGAL`.
+        temp13 = boolc( lv_seller = abap_true AND ( ms_invoice-buyer-vat_id IS NOT INITIAL OR ms_invoice-buyer-legal_id-id IS NOT INITIAL ) ).
+        temp255 = temp13.
+      WHEN OTHERS.
+        temp14 = boolc( lv_seller = abap_false AND ms_invoice-buyer-vat_id IS INITIAL ).
+        temp255 = temp14.
+    ENDCASE.
+    lv_ok = temp255.
     IF lv_ok = abap_false.
+      IF ids = `NONE`.
+        temp256 = |With the VAT category { category } no VAT identifier may be given.|.
+      ELSE.
+        temp256 = |The VAT category { category } asks for VAT identifiers the invoice does not have.|.
+      ENDIF.
       add( rule = rule term = `BT-31` path = `SELLER-VAT_ID`
-           text = COND #( WHEN ids = `NONE`
-                          THEN |With the VAT category { category } no VAT identifier may be given.|
-                          ELSE |The VAT category { category } asks for VAT identifiers the invoice does not have.| ) ).
+           text = temp256 ).
     ENDIF.
 
   ENDMETHOD.
@@ -1747,25 +1970,52 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
         path TYPE string,
         rate TYPE zabapdoc_cl_adoc_einv=>ty_percent,
       END OF ty_s_item.
-    DATA lt_item TYPE STANDARD TABLE OF ty_s_item WITH EMPTY KEY.
+    TYPES temp1 TYPE STANDARD TABLE OF ty_s_item WITH DEFAULT KEY.
+DATA lt_item TYPE temp1.
+      DATA ls_line LIKE LINE OF ms_invoice-t_line.
+        DATA temp257 TYPE ty_s_item.
+      DATA ls_charge LIKE LINE OF ms_invoice-t_allowance_charge.
+        DATA temp15 TYPE xsdboolean.
+          DATA temp258 TYPE ty_s_item.
+    DATA ls_item LIKE LINE OF lt_item.
+      DATA temp259 TYPE abap_bool.
+          DATA temp16 TYPE xsdboolean.
+          DATA temp17 TYPE xsdboolean.
+          DATA temp18 TYPE xsdboolean.
+      DATA lv_ok LIKE temp259.
 
     IF what = `LINE`.
-      LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE vat_category = category.
-        INSERT VALUE #( path = |{ line_path( sy-tabix ) }-VAT_RATE| rate = ls_line-vat_rate ) INTO TABLE lt_item.
+      LOOP AT ms_invoice-t_line INTO ls_line WHERE vat_category = category.
+        CLEAR temp257.
+        temp257-path = |{ line_path( sy-tabix ) }-VAT_RATE|.
+        temp257-rate = ls_line-vat_rate.
+        INSERT temp257 INTO TABLE lt_item.
       ENDLOOP.
     ELSE.
-      LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge) WHERE vat_category = category.
-        IF xsdbool( what = `CHARGE` ) = ls_charge-charge.
-          INSERT VALUE #( path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-VAT_RATE| rate = ls_charge-vat_rate ) INTO TABLE lt_item.
+      LOOP AT ms_invoice-t_allowance_charge INTO ls_charge WHERE vat_category = category.
+        temp15 = boolc( what = `CHARGE` ).
+        IF temp15 = ls_charge-charge.
+          CLEAR temp258.
+          temp258-path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-VAT_RATE|.
+          temp258-rate = ls_charge-vat_rate.
+          INSERT temp258 INTO TABLE lt_item.
         ENDIF.
       ENDLOOP.
     ENDIF.
 
-    LOOP AT lt_item INTO DATA(ls_item).
-      DATA(lv_ok) = SWITCH abap_bool( mode
-        WHEN `POSITIVE` THEN xsdbool( ls_item-rate > 0 )
-        WHEN `NOT_NEGATIVE` THEN xsdbool( ls_item-rate >= 0 )
-        ELSE xsdbool( ls_item-rate = 0 ) ).
+    LOOP AT lt_item INTO ls_item.
+      CASE mode.
+        WHEN `POSITIVE`.
+          temp16 = boolc( ls_item-rate > 0 ).
+          temp259 = temp16.
+        WHEN `NOT_NEGATIVE`.
+          temp17 = boolc( ls_item-rate >= 0 ).
+          temp259 = temp17.
+        WHEN OTHERS.
+          temp18 = boolc( ls_item-rate = 0 ).
+          temp259 = temp18.
+      ENDCASE.
+      lv_ok = temp259.
       IF lv_ok = abap_false.
         add( rule = rule term = term path = ls_item-path
              text = |The VAT rate { ls_item-rate } does not fit the VAT category { category }.| ).
@@ -1776,16 +2026,32 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD cat_taxable.
 
-    LOOP AT ms_invoice-t_vat INTO DATA(ls_vat) WHERE category = category.
-      DATA(lv_row) = sy-tabix.
-      DATA(lv_expected) = REDUCE zabapdoc_cl_adoc_einv=>ty_amount(
-                            INIT sum = CONV zabapdoc_cl_adoc_einv=>ty_amount( 0 )
-                            FOR line IN ms_invoice-t_line WHERE ( vat_category = category AND vat_rate = ls_vat-rate )
-                            NEXT sum = sum + line-net_amount ).
-      LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge)
+    DATA ls_vat LIKE LINE OF ms_invoice-t_vat.
+      DATA lv_row LIKE sy-tabix.
+      DATA temp260 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+      DATA temp87 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+      DATA sum LIKE temp87.
+      DATA line LIKE LINE OF ms_invoice-t_line.
+      DATA lv_expected LIKE temp260.
+      DATA ls_charge LIKE LINE OF ms_invoice-t_allowance_charge.
+        DATA temp261 TYPE zabapdoc_cl_adoc_einv=>ty_amount.
+    LOOP AT ms_invoice-t_vat INTO ls_vat WHERE category = category.
+      lv_row = sy-tabix.
+      temp87 = 0.
+      sum = temp87.
+      LOOP AT ms_invoice-t_line INTO line WHERE vat_category = category AND vat_rate = ls_vat-rate.
+        sum = sum + line-net_amount.
+      ENDLOOP.
+      temp260 = sum.
+      lv_expected = temp260.
+      LOOP AT ms_invoice-t_allowance_charge INTO ls_charge
            WHERE vat_category = category AND vat_rate = ls_vat-rate.
-        lv_expected = COND #( WHEN ls_charge-charge = abap_true THEN lv_expected + ls_charge-amount
-                              ELSE lv_expected - ls_charge-amount ).
+        IF ls_charge-charge = abap_true.
+          temp261 = lv_expected + ls_charge-amount.
+        ELSE.
+          temp261 = lv_expected - ls_charge-amount.
+        ENDIF.
+        lv_expected = temp261.
       ENDLOOP.
       sum_differs( rule = rule term = `BT-116` path = |T_VAT[{ lv_row }]-TAXABLE_AMOUNT|
                    expected = lv_expected
@@ -1797,7 +2063,8 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD cat_tax.
 
-    LOOP AT ms_invoice-t_vat INTO DATA(ls_vat) WHERE category = category.
+    DATA ls_vat LIKE LINE OF ms_invoice-t_vat.
+    LOOP AT ms_invoice-t_vat INTO ls_vat WHERE category = category.
       IF zero = abap_false.
         tax_amount( rule = rule path = |T_VAT[{ sy-tabix }]-TAX_AMOUNT| vat = ls_vat ).
       ELSE.
@@ -1812,8 +2079,12 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD cat_exemption.
 
-    LOOP AT ms_invoice-t_vat INTO DATA(ls_vat) WHERE category = category.
-      DATA(lv_given) = xsdbool( ls_vat-exemption_reason IS NOT INITIAL OR ls_vat-exemption_code IS NOT INITIAL ).
+    DATA ls_vat LIKE LINE OF ms_invoice-t_vat.
+      DATA lv_given TYPE abap_bool.
+      DATA temp19 TYPE xsdboolean.
+    LOOP AT ms_invoice-t_vat INTO ls_vat WHERE category = category.
+      temp19 = boolc( ls_vat-exemption_reason IS NOT INITIAL OR ls_vat-exemption_code IS NOT INITIAL ).
+      lv_given = temp19.
       IF required = abap_true AND lv_given = abap_false.
         add( rule = rule term = `BT-120` path = |T_VAT[{ sy-tabix }]-EXEMPTION_REASON|
              text = |The VAT category { category } asks for an exemption reason or its code.| ).
@@ -1846,10 +2117,15 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD o_only.
 
-    IF NOT line_exists( ms_invoice-t_vat[ category = `O` ] ).
+    DATA temp262 LIKE sy-subrc.
+    DATA lv_other LIKE abap_false.
+      DATA temp263 TYPE string.
+    READ TABLE ms_invoice-t_vat WITH KEY category = `O` TRANSPORTING NO FIELDS.
+    temp262 = sy-subrc.
+    IF NOT temp262 = 0.
       RETURN.
     ENDIF.
-    DATA(lv_other) = abap_false.
+    lv_other = abap_false.
     CASE what.
       WHEN `VAT`.
         LOOP AT ms_invoice-t_vat TRANSPORTING NO FIELDS WHERE category <> `O`.
@@ -1869,8 +2145,15 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
         ENDLOOP.
     ENDCASE.
     IF lv_other = abap_true.
-      add( rule = rule term = `BG-23` path = SWITCH #( what WHEN `VAT` THEN `T_VAT` WHEN `LINE` THEN `T_LINE`
-                                                        ELSE `T_ALLOWANCE_CHARGE` )
+      CASE what.
+        WHEN `VAT`.
+          temp263 = `T_VAT`.
+        WHEN `LINE`.
+          temp263 = `T_LINE`.
+        WHEN OTHERS.
+          temp263 = `T_ALLOWANCE_CHARGE`.
+      ENDCASE.
+      add( rule = rule term = `BG-23` path = temp263
            text = `Not subject to VAT (O) does not go together with another VAT category.` ).
     ENDIF.
 
