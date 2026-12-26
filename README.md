@@ -104,7 +104,9 @@ DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
 `write( )` returns the XML as UTF-8 bytes. It raises `zabapdoc_cx_adoc_einv_error` for a
 profile, a syntax or a document type it does not support. It does not check the invoice - that is
 `validate( )`. For `MINIMUM`, `BASIC WL` and `BASIC` it leaves out what the profile has no place
-for; `zabapdoc_cl_adoc_einv_cii=>left_out( )` lists it.
+for; `zabapdoc_cl_adoc_einv_cii=>left_out( )` lists it. In CII, `EN 16931` and `XRECHNUNG` hold one
+preceding invoice (`t_preceding`): the first one is written and `left_out( )` lists the others. Use UBL
+for a document that refers to several invoices.
 
 To try the classes without filling a structure first, `zabapdoc_cl_adoc_einv_demo=>invoice( )`
 returns a complete invoice - three lines at 19 % and 7 %, a discount, a freight charge, a SEPA

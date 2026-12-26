@@ -488,7 +488,9 @@ Choices TODO.md left open, and what was taken.
   VAT breakdown. The category `O` writes no rate. One payment means per credit transfer
   account (BG-17), the first carries the card (BG-18) and the debited account (BT-91); BT-84
   is written as `IBANID`. An identifier without scheme is a `ram:ID`, one with scheme a
-  `ram:GlobalID`. CII holds one preceding invoice (BG-3): the first one is written.
+  `ram:GlobalID`. The CII D16B of EN 16931 and XRechnung holds one preceding invoice (BG-3):
+  the first one is written, `left_out( )` lists the others; BASIC WL, BASIC and EXTENDED
+  write all of them.
   BT-149/BT-150 go into the net price and, when there is one, the gross price. BT-11 gets
   the name `Project reference` (the schema asks for a name).
 - **Writing UBL (5.1)**: built like the CII writer (text, indented, UTF-8 through the
