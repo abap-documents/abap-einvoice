@@ -1476,10 +1476,9 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
       ENDIF.
       leaf( name = `ram:DueDateTypeCode`
             val  = invoice-tax_point_code ).
-      IF ls_vat-category <> `O`.
-        leaf( name = `ram:RateApplicablePercent`
-              val  = decimal( ls_vat-rate ) ).
-      ENDIF.
+      " the rate of the breakdown (BT-119) is always there, 0 for not subject to VAT - BR-DE-14
+      leaf( name = `ram:RateApplicablePercent`
+            val  = decimal( ls_vat-rate ) ).
       close( `ram:ApplicableTradeTax` ).
     ENDLOOP.
 
@@ -1719,7 +1718,7 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
           val  = `VAT` ).
     leaf( name = `ram:CategoryCode`
           val  = category ).
-    " not subject to VAT: no rate
+    " not subject to VAT: no rate at a line, an allowance or a charge - BR-O-05, -06, -07
     IF category <> `O`.
       leaf( name = `ram:RateApplicablePercent`
             val  = decimal( rate ) ).

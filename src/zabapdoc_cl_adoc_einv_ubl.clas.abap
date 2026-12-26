@@ -188,12 +188,13 @@ CLASS zabapdoc_cl_adoc_einv_ubl DEFINITION
         company_id TYPE string
         scheme     TYPE string.
 
-    "! A tax category: ID, percent (not for O), exemption, scheme VAT
+    "! A tax category: ID, percent (not for O, unless that of the breakdown), exemption, scheme VAT
     METHODS tax_category
       IMPORTING
         name             TYPE string
         category         TYPE string
         rate             TYPE zabapdoc_cl_adoc_einv=>ty_percent
+        breakdown        TYPE abap_bool DEFAULT abap_false
         exemption_code   TYPE string OPTIONAL
         exemption_reason TYPE string OPTIONAL.
 
@@ -833,8 +834,9 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
     open( name ).
     leaf( name = `cbc:ID`
           val  = category ).
-    " not subject to VAT: no rate
-    IF category <> `O`.
+    " not subject to VAT: no rate at a line, an allowance or a charge - BR-O-05, -06, -07;
+    " the rate of the breakdown (BT-119) is always there, 0 then - BR-DE-14
+    IF category <> `O` OR breakdown = abap_true.
       leaf( name = `cbc:Percent`
             val  = decimal( rate ) ).
     ENDIF.
@@ -972,6 +974,7 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
       tax_category( name             = `cac:TaxCategory`
                     category         = ls_vat-category
                     rate             = ls_vat-rate
+                    breakdown        = abap_true
                     exemption_code   = ls_vat-exemption_code
                     exemption_reason = ls_vat-exemption_reason ).
       close( `cac:TaxSubtotal` ).

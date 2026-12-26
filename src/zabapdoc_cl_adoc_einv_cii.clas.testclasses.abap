@@ -42,6 +42,11 @@ CLASS ltcl_samples DEFINITION FINAL
       RETURNING
         VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
+    "! An invoice not subject to VAT (category O)
+    CLASS-METHODS not_subject
+      RETURNING
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+
     "! The expected XML of a sample - generated from the file test/cii/&lt;name&gt;.xml
     CLASS-METHODS expected
       IMPORTING
@@ -97,6 +102,11 @@ CLASS ltcl_samples IMPLEMENTATION.
     INSERT VALUE #( name    = `xrechnung-calculated`
                     profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung
                     invoice = zabapdoc_cl_adoc_einv=>calculate( ls_invoice ) ) INTO TABLE result.
+
+    " not subject to VAT: the category O, its rate in the breakdown only
+    INSERT VALUE #( name    = `xrechnung-not-subject`
+                    profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung
+                    invoice = not_subject( ) ) INTO TABLE result.
 
     " the invoice of zabapdoc_cl_adoc_einv_demo, so the reference validators check it
     INSERT VALUE #( name    = `demo`
@@ -199,6 +209,21 @@ CLASS ltcl_samples IMPLEMENTATION.
         exemption_reason = `Exempt training service` ) ).
     result-totals = VALUE #( line_total = `210.00` net_total = `210.00` vat_total = `23.20`
                              gross_total = `233.20` paid = `50.00` due = `183.20` ).
+
+  ENDMETHOD.
+
+  METHOD not_subject.
+
+    result = minimal( ).
+    result-number = `RE-2027-0006`.
+    " no VAT identifier (BR-O-02), so the seller is identified by its registration (BR-CO-26)
+    CLEAR result-seller-vat_id.
+    result-seller-tax_id = `123/456/789`.
+    result-seller-legal_id = VALUE #( id = `HRB 12345` ).
+    result-t_line[ 1 ]-vat_category = `O`.
+    result-t_line[ 1 ]-vat_rate = 0.
+    result-t_vat = VALUE #( ( taxable_amount = `1200.00` category = `O` exemption_reason = `Not subject to VAT` ) ).
+    result-totals = VALUE #( line_total = `1200.00` net_total = `1200.00` gross_total = `1200.00` due = `1200.00` ).
 
   ENDMETHOD.
 
@@ -749,6 +774,7 @@ CLASS ltcl_cii DEFINITION FINAL
     METHODS write_credit_note        FOR TESTING.
     METHODS write_en16931            FOR TESTING.
     METHODS write_escapes_text       FOR TESTING.
+    METHODS write_not_subject_rate   FOR TESTING.
     METHODS write_unknown_profile    FOR TESTING.
     METHODS write_unknown_type_code  FOR TESTING.
     METHODS guideline_id             FOR TESTING.
@@ -855,6 +881,21 @@ CLASS ltcl_cii IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_char_cp( exp = `*<ram:Name>Smith &amp; Sons &lt;Ltd&gt;</ram:Name>*`
                                          act = xml( ls_invoice ) ).
+
+  ENDMETHOD.
+
+  METHOD write_not_subject_rate.
+
+    " BR-DE-14: the VAT category rate (BT-119) of a VAT breakdown must be there, also for
+    " the category O (not subject to VAT) - the XRechnung test suite writes 0
+    " (01.04a-INVOICE_uncefact.xml). BR-O-05: the line (BT-152) has no rate
+    DATA(lv_xml) = xml( ltcl_samples=>not_subject( ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = count( val = lv_xml sub = `<ram:RateApplicablePercent>0</ram:RateApplicablePercent>` ) ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*<ram:BasisAmount>1200.00</ram:BasisAmount>*<ram:CategoryCode>O</ram:CategoryCode>*<ram:RateApplicablePercent>*`
+        act = lv_xml ).
 
   ENDMETHOD.
 
