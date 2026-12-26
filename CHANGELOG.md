@@ -10,6 +10,8 @@ Fix reading a UBL date with a time zone. `2027-01-15Z` or `2027-01-15+01:00` is 
 
 Fix reading a UBL note that starts with a word between two hashes. Every such word was taken for the subject code (BT-21), so `#1 of 2# partial delivery` lost its beginning and `validate( )` reported BR-CL-08 for a file the reference validators accept. Only a code of UNTDID 4451 is split off; any other note keeps its whole text.
 
+Fix the VAT breakdown of an invoice that is not subject to VAT. For the category O both writers left out the rate (BT-119) of the breakdown, so an XRechnung with it broke BR-DE-14 in the reference validators. The breakdown now carries the rate 0, as the XRechnung test suite writes it; a line, an allowance and a charge of the category stay without a rate (BR-O-05 to BR-O-07).
+
 ## 0.6.0
 
 Compare invoice positions by ID, including unit, price, net, tax, currency and payment differences.
@@ -26,4 +28,4 @@ Start with zabapdoc_cl_adoc_einv. Public methods and types documented for these 
 
 Versions follow Semantic Versioning. During 0.x, incompatible API changes require a minor version bump and migration notes. Patches retain the documented API. From 1.0, incompatible changes require a major version bump. Pin a tag when installing with abapGit.
 
-Use v0.5.0 for main and v0.5.0-702 for the matching generated 7.02 source. The build checks syntax and runs transpiled ABAP Unit tests. SAP system activation and runtime behavior are unverified.
+Install a release by its tag `vX.Y.Z`, or by `vX.Y.Z-702` for the matching generated 7.02 source. The build checks syntax and runs transpiled ABAP Unit tests. SAP system activation and runtime behavior are unverified.

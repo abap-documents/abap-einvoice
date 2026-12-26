@@ -15,6 +15,8 @@
  *                          one more per profile and document type
  *   xrechnung-calculated.xml
  *                          an invoice whose amounts calculate( ) filled
+ *   xrechnung-not-subject.xml
+ *                          an invoice not subject to VAT (category O)
  *   demo.xml               the invoice of zabapdoc_cl_adoc_einv_demo=>invoice( )
  *
  * The samples are those of ltcl_samples=>samples( ), the local test class of

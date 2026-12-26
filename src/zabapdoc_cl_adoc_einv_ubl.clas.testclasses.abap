@@ -6,6 +6,7 @@ CLASS ltcl_ubl DEFINITION FINAL
     METHODS write_credit_note       FOR TESTING.
     METHODS write_note_subject      FOR TESTING.
     METHODS write_creditor_id       FOR TESTING.
+    METHODS write_not_subject_rate  FOR TESTING.
     METHODS write_zugferd_profile   FOR TESTING.
     METHODS write_unknown_type_code FOR TESTING.
     METHODS tax_point_codes         FOR TESTING.
@@ -178,6 +179,29 @@ CLASS ltcl_ubl IMPLEMENTATION.
     cl_abap_unit_assert=>assert_char_cp(
         exp = `*<cac:PayeeParty>*<cbc:ID schemeID="SEPA">DE98ZZZ09999999999<*</cac:PayeeParty>*`
         act = xml( ls_invoice ) ).
+
+  ENDMETHOD.
+
+  METHOD write_not_subject_rate.
+
+    " BR-DE-14: the VAT category rate (BT-119) of a VAT breakdown must be there, also for
+    " the category O (not subject to VAT) - the XRechnung test suite writes 0
+    " (01.04a-INVOICE_ubl.xml). BR-O-05: the line (BT-152) has no rate
+    DATA(ls_invoice) = minimal( ).
+    CLEAR: ls_invoice-seller-vat_id, ls_invoice-t_vat.
+    ls_invoice-seller-tax_id = `123/456/789`.
+    ls_invoice-t_line[ 1 ]-vat_category = `O`.
+    ls_invoice-t_line[ 1 ]-vat_rate = 0.
+    ls_invoice-t_vat = VALUE #( ( taxable_amount = `1200.00` category = `O` exemption_reason = `Not subject to VAT` ) ).
+    ls_invoice-totals = VALUE #( line_total = `1200.00` net_total = `1200.00` gross_total = `1200.00` due = `1200.00` ).
+
+    DATA(lv_xml) = xml( ls_invoice ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = count( val = lv_xml sub = `<cbc:Percent>0</cbc:Percent>` ) ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*<cac:TaxCategory>*<cbc:ID>O</cbc:ID>*<cbc:Percent>0</cbc:Percent>*</cac:TaxCategory>*`
+        act = lv_xml ).
 
   ENDMETHOD.
 
