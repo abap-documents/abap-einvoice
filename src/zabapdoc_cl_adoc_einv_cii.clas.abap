@@ -223,6 +223,16 @@ CLASS zabapdoc_cl_adoc_einv_cii DEFINITION
       IMPORTING
         invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
 
+    "! The invoice without the party fields EN 16931 has no business term for: the additional
+    "! legal information of the buyer, all but identifiers, name and legal registration of
+    "! the payee (BG-10), all but name, VAT identifier and address of the tax representative
+    "! (BG-11). EXTENDED has terms of its own for them; the subsets filter by path
+    CLASS-METHODS only_role_fields
+      IMPORTING
+        invoice       TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice
+      RETURNING
+        VALUE(result) TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
+
     "! A trade party: the identifiers, name, legal organization, contact, address,
     "! electronic address and tax registrations
     METHODS party
@@ -335,6 +345,13 @@ CLASS zabapdoc_cl_adoc_einv_cii DEFINITION
       RETURNING
         VALUE(result) TYPE d.
 
+    "! True when eight digits, YYYYMMDD, are a day of the calendar
+    CLASS-METHODS is_date
+      IMPORTING
+        digits        TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
     "! The text as an indicator: true or 1
     METHODS to_bool
       RETURNING
@@ -405,12 +422,28 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
     IF ls_invoice-business_process IS INITIAL AND lv_profile = guideline-xrechnung.
       ls_invoice-business_process = business_process_xrechnung.
     ENDIF.
+    IF lv_profile = guideline-en16931 OR lv_profile = guideline-xrechnung.
+      ls_invoice = only_role_fields( ls_invoice ).
+    ENDIF.
     DATA(lt_allowed) = allowed_paths( lv_profile ).
     LOOP AT lt_allowed INTO DATA(lv_path).
       INSERT lv_path INTO TABLE result->mt_allowed.
     ENDLOOP.
     result->document( invoice = ls_invoice
                       profile = lv_profile ).
+
+  ENDMETHOD.
+
+  METHOD only_role_fields.
+
+    result = invoice.
+    CLEAR result-buyer-legal_info.
+    result-payee = VALUE #( t_id     = invoice-payee-t_id
+                            name     = invoice-payee-name
+                            legal_id = invoice-payee-legal_id ).
+    result-tax_representative = VALUE #( name    = invoice-tax_representative-name
+                                         vat_id  = invoice-tax_representative-vat_id
+                                         address = invoice-tax_representative-address ).
 
   ENDMETHOD.
 
@@ -1904,11 +1937,26 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
   METHOD to_date.
 
     DATA(lv_text) = condense( mv_text ).
-    IF strlen( lv_text ) = 8 AND lv_text CO `0123456789`.
+    IF strlen( lv_text ) = 8 AND lv_text CO `0123456789` AND is_date( lv_text ) = abap_true.
       result = lv_text.
     ELSE.
       INSERT |/CrossIndustryInvoice/{ mv_path } { mv_text }| INTO TABLE gt_skipped.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD is_date.
+
+    DATA(lv_year) = CONV i( substring( val = digits off = 0 len = 4 ) ).
+    DATA(lv_month) = CONV i( substring( val = digits off = 4 len = 2 ) ).
+    DATA(lv_day) = CONV i( substring( val = digits off = 6 len = 2 ) ).
+    DATA(lv_leap) = xsdbool( lv_year MOD 400 = 0 OR ( lv_year MOD 4 = 0 AND lv_year MOD 100 <> 0 ) ).
+    DATA(lv_last) = SWITCH i( lv_month
+                              WHEN 2 THEN COND #( WHEN lv_leap = abap_true THEN 29 ELSE 28 )
+                              WHEN 4 OR 6 OR 9 OR 11 THEN 30
+                              ELSE 31 ).
+
+    result = xsdbool( lv_year > 0 AND lv_month BETWEEN 1 AND 12 AND lv_day BETWEEN 1 AND lv_last ).
 
   ENDMETHOD.
 

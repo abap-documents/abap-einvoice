@@ -27,6 +27,8 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS validate_decimals          FOR TESTING.
     METHODS validate_values_on_own_lines FOR TESTING.
     METHODS validate_blank_name        FOR TESTING.
+    METHODS validate_no_specification FOR TESTING.
+    METHODS validate_card_number FOR TESTING.
     METHODS validate_invoice_profiles  FOR TESTING.
     METHODS validate_zugferd_subsets   FOR TESTING.
     METHODS validate_extended          FOR TESTING.
@@ -702,6 +704,52 @@ CLASS ltcl_einv IMPLEMENTATION.
     DATA(lt_finding) = zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
 
     cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-06` ] ) ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_no_specification.
+
+    " BR-01: a file without BT-24 breaks it - validate_invoice( ) fills an empty one, for
+    " data not written yet, validate( ) must not
+    DO 2 TIMES.
+      DATA(lv_xml) = zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring(
+                         zabapdoc_cl_adoc_einv=>write( invoice = xrechnung_invoice( )
+                                                        syntax  = COND #( WHEN sy-index = 1 THEN `CII` ELSE `UBL` )
+                                                        profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ) ).
+      lv_xml = replace( val  = lv_xml
+                        sub  = zabapdoc_cl_adoc_einv_cii=>guideline_id( zabapdoc_cl_adoc_einv=>profiles-xrechnung )
+                        with = `` ).
+
+      DATA(lt_finding) = zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
+
+      cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-01` ] ) ) ).
+    ENDDO.
+
+  ENDMETHOD.
+
+  METHOD validate_card_number.
+
+    " BR-51: a card number of more than 10 characters - the reference validators reject it
+    " in CII (error) and warn in UBL. 6 + 4 digits are fine in both
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    ls_invoice-payment = VALUE #( means_code = `54` terms = `Paid`
+                                  card       = VALUE #( number = `4111111111111111` ) ).
+    DATA(lt_finding) = zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv=>write(
+                                                             invoice = ls_invoice
+                                                             profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv=>severity-error
+                                        act = lt_finding[ rule = `BR-51` ]-severity ).
+    lt_finding = zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv=>write(
+                                                       invoice = ls_invoice
+                                                       syntax  = zabapdoc_cl_adoc_einv=>syntaxes-ubl
+                                                       profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv=>severity-warning
+                                        act = lt_finding[ rule = `BR-51` ]-severity ).
+
+    ls_invoice-payment-card-number = `4111111111`.
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv=>write(
+                                                                               invoice = ls_invoice
+                                                                               profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ) ).
 
   ENDMETHOD.
 

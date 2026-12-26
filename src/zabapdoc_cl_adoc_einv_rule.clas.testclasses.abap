@@ -22,6 +22,7 @@ CLASS ltcl_rule DEFINITION FINAL
     METHODS calculations       FOR TESTING.
     METHODS code_lists         FOR TESTING.
     METHODS graded             FOR TESTING.
+    METHODS single_breakdown_row FOR TESTING.
     METHODS vat_s FOR TESTING.
     METHODS vat_z FOR TESTING.
     METHODS vat_e FOR TESTING.
@@ -934,6 +935,28 @@ CLASS ltcl_rule IMPLEMENTATION.
     ls_invoice-payment = VALUE #( remittance = `RE-2027-0001` terms = `30 days net` ).
     lt_finding = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
     cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_finding[ rule = `BR-49` ] ) ) ).
+
+  ENDMETHOD.
+
+  METHOD single_breakdown_row.
+
+    " a category with one rate only has exactly one row in the VAT breakdown
+    DATA(lt_category) = VALUE string_table( ( `Z` ) ( `E` ) ( `AE` ) ( `K` ) ( `G` ) ( `O` ) ).
+    LOOP AT lt_category INTO DATA(lv_category).
+      DATA(ls_invoice) = of_category( category = lv_category
+                                      rate     = 0 ).
+      DATA(ls_vat) = ls_invoice-t_vat[ 1 ].
+      INSERT ls_vat INTO TABLE ls_invoice-t_vat.
+      assert_breaks( invoice = ls_invoice
+                     rule    = |BR-{ COND #( WHEN lv_category = `K` THEN `IC` ELSE lv_category ) }-01| ).
+    ENDLOOP.
+
+    " S has one row per rate
+    ls_invoice = valid( ).
+    ls_vat = VALUE #( category = `S` rate = 7 ).
+    INSERT ls_vat INTO TABLE ls_invoice-t_vat.
+    DATA(lt_finding) = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
+    cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_finding[ rule = `BR-S-01` ] ) ) ).
 
   ENDMETHOD.
 

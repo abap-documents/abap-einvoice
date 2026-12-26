@@ -561,7 +561,8 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         VALUE(result) TYPE ty_s_invoice.
 
     "! What is wrong with an e-invoice: the XML is read (CII or UBL), then the rules the
-    "! profile asks for are checked - see validate_invoice( ). With the findings of
+    "! profile asks for are checked - see validate_invoice( ), but nothing is filled: a
+    "! document without a specification identifier (BT-24) breaks BR-01. With the findings of
     "! reading: an amount with more than 2 decimals (BR-DEC). Without a profile it is the
     "! one the specification identifier (BT-24) of the document names; EN 16931 for any
     "! identifier this repository does not write.
@@ -597,6 +598,18 @@ CLASS zabapdoc_cl_adoc_einv DEFINITION
         VALUE(result) TYPE ty_t_finding.
 
   PRIVATE SECTION.
+
+    "! The rules the profile asks for, on the invoice as it is - nothing is filled
+    "! @parameter invoice | the invoice
+    "! @parameter profile | a constant of profiles, in upper case
+    "! @parameter result  | the findings, errors and warnings
+    "! @raising zabapdoc_cx_adoc_einv_error | the profile is not supported
+    CLASS-METHODS check
+      IMPORTING
+        invoice       TYPE ty_s_invoice
+        profile       TYPE string
+      RETURNING
+        VALUE(result) TYPE ty_t_finding.
 
     "! The local name of the root element of a document
     CLASS-METHODS root
@@ -740,8 +753,16 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
                                           THEN profiles-xrechnung
                                           ELSE profiles-en16931 ) ).
     ENDIF.
-    INSERT LINES OF validate_invoice( invoice = ls_invoice
-                                      profile = lv_profile ) INTO TABLE result.
+    " not validate_invoice( ): it fills an empty BT-24, which this file does not have (BR-01)
+    DATA(lt_finding) = check( invoice = ls_invoice
+                              profile = to_upper( lv_profile ) ).
+    " the reference rejects a payment card number that is too long in CII and warns in UBL
+    IF lv_root = `CrossIndustryInvoice`.
+      LOOP AT lt_finding REFERENCE INTO DATA(lr_finding) WHERE rule = `BR-51`.
+        lr_finding->severity = severity-error.
+      ENDLOOP.
+    ENDIF.
+    INSERT LINES OF lt_finding INTO TABLE result.
 
   ENDMETHOD.
 
@@ -757,17 +778,24 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
       ENDIF.
     ENDIF.
 
-    CASE lv_profile.
+    result = check( invoice = ls_invoice
+                    profile = lv_profile ).
+
+  ENDMETHOD.
+
+  METHOD check.
+
+    CASE profile.
       WHEN profiles-en16931.
-        result = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
+        result = zabapdoc_cl_adoc_einv_rule=>check( invoice ).
       WHEN profiles-xrechnung.
-        result = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
+        result = zabapdoc_cl_adoc_einv_rule=>check( invoice ).
         LOOP AT result REFERENCE INTO DATA(lr_finding) WHERE rule = `BR-CL-21` OR rule = `BR-CL-23`.
           lr_finding->severity = severity-warning.
         ENDLOOP.
-        INSERT LINES OF zabapdoc_cl_adoc_einv_rule_de=>check( ls_invoice ) INTO TABLE result.
+        INSERT LINES OF zabapdoc_cl_adoc_einv_rule_de=>check( invoice ) INTO TABLE result.
       WHEN profiles-basic OR profiles-extended.
-        result = zabapdoc_cl_adoc_einv_rule=>check( ls_invoice ).
+        result = zabapdoc_cl_adoc_einv_rule=>check( invoice ).
       WHEN profiles-minimum OR profiles-basic_wl.
         " no invoice in the sense of EN 16931 - only what the profile leaves out
       WHEN OTHERS.
@@ -778,15 +806,15 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
 
     " a document type write( ) does not write: BR-CL-01 or the type code say it already
     TRY.
-        DATA(lt_left_out) = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = ls_invoice
-                                                                 profile = lv_profile ).
+        DATA(lt_left_out) = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = invoice
+                                                                 profile = profile ).
       CATCH zabapdoc_cx_adoc_einv_error.
         CLEAR lt_left_out.
     ENDTRY.
     LOOP AT lt_left_out INTO DATA(lv_path).
       INSERT VALUE #( rule     = `NOT-IN-PROFILE`
                       severity = severity-warning
-                      text     = |{ lv_path } has no place in the profile { lv_profile }, it is left out| )
+                      text     = |{ lv_path } has no place in the profile { profile }, it is left out| )
              INTO TABLE result.
     ENDLOOP.
 

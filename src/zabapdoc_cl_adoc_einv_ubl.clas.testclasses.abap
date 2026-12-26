@@ -10,6 +10,7 @@ CLASS ltcl_ubl DEFINITION FINAL
     METHODS write_one_means_text    FOR TESTING.
     METHODS write_zugferd_profile   FOR TESTING.
     METHODS write_unknown_type_code FOR TESTING.
+    METHODS write_party_details FOR TESTING.
     METHODS tax_point_codes         FOR TESTING.
     METHODS round_trip_invoice      FOR TESTING.
     METHODS round_trip_credit_note  FOR TESTING.
@@ -18,6 +19,8 @@ CLASS ltcl_ubl DEFINITION FINAL
     METHODS read_values_on_own_lines FOR TESTING.
     METHODS read_blank_value        FOR TESTING.
     METHODS read_date_time_zone     FOR TESTING.
+    METHODS read_not_a_date FOR TESTING.
+    METHODS read_scheme_case FOR TESTING.
     METHODS read_note_hash          FOR TESTING.
     METHODS read_wrong_root         FOR TESTING.
     METHODS read_not_well_formed    FOR TESTING.
@@ -245,6 +248,24 @@ CLASS ltcl_ubl IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_true( raises( invoice = ls_invoice
                                               profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
+
+  ENDMETHOD.
+
+  METHOD write_party_details.
+
+    " an identifier row without an identifier would be an empty element, which UBL does not
+    " allow; the additional legal information (BT-33) is the seller's only
+    DATA(ls_invoice) = minimal( ).
+    ls_invoice-buyer-t_id = VALUE #( ( scheme = `0088` ) ).
+    ls_invoice-seller-legal_info = `Registered in Berlin`.
+    ls_invoice-buyer-legal_info = `not in the role`.
+
+    DATA(lv_xml) = xml( ls_invoice ).
+
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_xml CS `PartyIdentification` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = count( val = lv_xml sub = `<cbc:CompanyLegalForm>` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_xml CS `not in the role` ) ).
 
   ENDMETHOD.
 
@@ -533,6 +554,47 @@ CLASS ltcl_ubl IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial( ls_invoice-issue_date ).
     cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( `/Invoice/IssueDate 2027-01-15T10:00` ) )
                                         act = zabapdoc_cl_adoc_einv_ubl=>skipped( ) ).
+
+  ENDMETHOD.
+
+  METHOD read_not_a_date.
+
+    " a date that is no day of the calendar is no date
+    DATA(lv_xml) = xml( minimal( ) ).
+    DATA(lt_text) = VALUE string_table( ( `2027-02-29` ) ( `2027-04-31` ) ( `2027-13-01` ) ( `2027-00-10` ) ( `2-27-01-15` ) ).
+    LOOP AT lt_text INTO DATA(lv_text).
+      DATA(ls_invoice) = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string(
+          replace( val  = lv_xml
+                   sub  = `<cbc:IssueDate>2027-01-15<`
+                   with = |<cbc:IssueDate>{ lv_text }<| ) ) ).
+      cl_abap_unit_assert=>assert_initial( act = ls_invoice-issue_date
+                                           msg = lv_text ).
+      cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( |/Invoice/IssueDate { lv_text }| ) )
+                                          act = zabapdoc_cl_adoc_einv_ubl=>skipped( ) ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD read_scheme_case.
+
+    " the reference validators compare the tax scheme VAT and the scheme SEPA of the
+    " creditor identifier (BT-90) in upper case: `vat` and `sepa` are the same
+    DATA(ls_invoice) = minimal( ).
+    ls_invoice-payment-mandate = VALUE #( id = `M-1` creditor_id = `DE98ZZZ09999999999` ).
+    DATA(lv_xml) = replace( val  = xml( ls_invoice )
+                            sub  = `<cbc:ID>VAT</cbc:ID>`
+                            with = `<cbc:ID>vat</cbc:ID>`
+                            occ  = 0 ).
+    lv_xml = replace( val  = lv_xml
+                      sub  = `schemeID="SEPA"`
+                      with = `schemeID="sepa"` ).
+
+    DATA(ls_read) = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = ls_invoice-seller
+                                        act = ls_read-seller ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_invoice-payment-mandate
+                                        act = ls_read-payment-mandate ).
 
   ENDMETHOD.
 

@@ -119,7 +119,8 @@ CLASS zabapdoc_cl_adoc_einv_rule DEFINITION
     METHODS br_49.
     "! A credit transfer (BG-17) has an account identifier (BT-84)
     METHODS br_50.
-    "! Payment card information (BG-18) has the card's account number (BT-87)
+    "! Payment card information (BG-18) has the card's account number (BT-87), and not the
+    "! whole one: more than 10 characters are a warning
     METHODS br_51.
     "! An additional supporting document (BG-24) has a reference (BT-122)
     METHODS br_52.
@@ -510,10 +511,13 @@ CLASS zabapdoc_cl_adoc_einv_rule DEFINITION
         VALUE(result) TYPE abap_bool.
 
     "! BR-x-01: a VAT breakdown row of the category when it is used
+    "! @parameter single | the category has one rate only, so exactly one row - a category
+    "!                     with several rates (S, L, M) has one row per rate
     METHODS cat_breakdown
       IMPORTING
         category TYPE string
-        rule     TYPE string.
+        rule     TYPE string
+        single   TYPE abap_bool DEFAULT abap_false.
 
     "! BR-x-02 to -04: the VAT identifiers a line (LINE), an allowance (ALLOWANCE) or a
     "! charge (CHARGE) of the category asks for: VAT_TAX_REP, VAT_REP, VAT_REP_BUYER,
@@ -1099,6 +1103,11 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
     IF ms_invoice-payment-card IS NOT INITIAL AND ms_invoice-payment-card-number IS INITIAL.
       add( rule = `BR-51` term = `BT-87` path = `PAYMENT-CARD-NUMBER`
            text = `The payment card has no account number.` ).
+    ENDIF.
+    " the first 6 and the last 4 digits at the most, never the whole number
+    IF strlen( ms_invoice-payment-card-number ) > 10.
+      add( rule = `BR-51` term = `BT-87` path = `PAYMENT-CARD-NUMBER` warning = abap_true
+           text = `The account number of the payment card has more than 10 characters, it must not be given in full.` ).
     ENDIF.
 
   ENDMETHOD.
@@ -1690,6 +1699,15 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
            text = |The VAT category { category } is used, but the VAT breakdown has no row for it.| ).
     ENDIF.
 
+    DATA(lv_rows) = 0.
+    LOOP AT ms_invoice-t_vat TRANSPORTING NO FIELDS WHERE category = category.
+      lv_rows = lv_rows + 1.
+    ENDLOOP.
+    IF single = abap_true AND lv_rows > 1.
+      add( rule = rule term = `BG-23` path = `T_VAT`
+           text = |The VAT breakdown has { lv_rows } rows for the VAT category { category }, it takes exactly one.| ).
+    ENDIF.
+
   ENDMETHOD.
 
   METHOD cat_identifiers.
@@ -1939,7 +1957,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_z_01.
 
-    cat_breakdown( category = `Z` rule = `BR-Z-01` ).
+    cat_breakdown( category = `Z` rule = `BR-Z-01` single = abap_true ).
 
   ENDMETHOD.
 
@@ -1999,7 +2017,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_e_01.
 
-    cat_breakdown( category = `E` rule = `BR-E-01` ).
+    cat_breakdown( category = `E` rule = `BR-E-01` single = abap_true ).
 
   ENDMETHOD.
 
@@ -2059,7 +2077,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_ae_01.
 
-    cat_breakdown( category = `AE` rule = `BR-AE-01` ).
+    cat_breakdown( category = `AE` rule = `BR-AE-01` single = abap_true ).
 
   ENDMETHOD.
 
@@ -2119,7 +2137,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_ic_01.
 
-    cat_breakdown( category = `K` rule = `BR-IC-01` ).
+    cat_breakdown( category = `K` rule = `BR-IC-01` single = abap_true ).
 
   ENDMETHOD.
 
@@ -2179,7 +2197,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_g_01.
 
-    cat_breakdown( category = `G` rule = `BR-G-01` ).
+    cat_breakdown( category = `G` rule = `BR-G-01` single = abap_true ).
 
   ENDMETHOD.
 
@@ -2239,7 +2257,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
 
   METHOD br_o_01.
 
-    cat_breakdown( category = `O` rule = `BR-O-01` ).
+    cat_breakdown( category = `O` rule = `BR-O-01` single = abap_true ).
 
   ENDMETHOD.
 
