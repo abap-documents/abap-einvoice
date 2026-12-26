@@ -97,7 +97,7 @@ CLASS ltcl_ubl IMPLEMENTATION.
 
     result = zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring(
                  zabapdoc_cl_adoc_einv_ubl=>write( invoice = invoice
-                                                    profile = profile ) ).
+                                                   profile = profile ) ).
 
   ENDMETHOD.
 
@@ -105,7 +105,7 @@ CLASS ltcl_ubl IMPLEMENTATION.
 
     TRY.
         zabapdoc_cl_adoc_einv_ubl=>write( invoice = invoice
-                                           profile = profile ).
+                                          profile = profile ).
       CATCH zabapdoc_cx_adoc_einv_error.
         result = abap_true.
     ENDTRY.
@@ -333,29 +333,29 @@ CLASS ltcl_ubl IMPLEMENTATION.
         address            = VALUE #( line1 = `Sample Road 2` city = `Hamburg` post_code = `20095` country = `DE` )
         contact            = VALUE #( name = `Purchasing` phone = `+49 40 7654321` email = `buy@example.example` ) )
       payee                = VALUE #(
-        name               = `Example Factoring GmbH`
-        t_id               = VALUE #( ( id = `P-1` ) )
-        legal_id           = VALUE #( id = `HRB 999` ) )
+        name     = `Example Factoring GmbH`
+        t_id     = VALUE #( ( id = `P-1` ) )
+        legal_id = VALUE #( id = `HRB 999` ) )
       tax_representative   = VALUE #(
-        name               = `Example Tax Representative`
-        vat_id             = `DE111111111`
-        address            = VALUE #( line1 = `Tax Lane 3` city = `Munich` post_code = `80331` country = `DE` ) )
+        name    = `Example Tax Representative`
+        vat_id  = `DE111111111`
+        address = VALUE #( line1 = `Tax Lane 3` city = `Munich` post_code = `80331` country = `DE` ) )
       delivery             = VALUE #(
-        party_name         = `Example AG, warehouse`
-        location_id        = VALUE #( id = `4000001987658` scheme = `0088` )
-        date               = `20270110`
-        address            = VALUE #( line1 = `Dock 4` city = `Hamburg` post_code = `20097` country = `DE` ) )
+        party_name  = `Example AG, warehouse`
+        location_id = VALUE #( id = `4000001987658` scheme = `0088` )
+        date        = `20270110`
+        address     = VALUE #( line1 = `Dock 4` city = `Hamburg` post_code = `20097` country = `DE` ) )
       period_start         = `20270101`
       period_end           = `20270131`
       payment              = VALUE #(
-        means_code         = `58`
-        means_text         = `SEPA credit transfer`
-        remittance         = `RE-2027-0001`
-        t_account          = VALUE #( ( id = `DE02120300000000202051` name = `ACME GmbH` provider_id = `BYLADEM1001` ) )
-        card               = VALUE #( number = `1234` holder = `Example Person` )
-        mandate            = VALUE #( id = `MANDATE-1` creditor_id = `DE98ZZZ09999999999`
+        means_code = `58`
+        means_text = `SEPA credit transfer`
+        remittance = `RE-2027-0001`
+        t_account  = VALUE #( ( id = `DE02120300000000202051` name = `ACME GmbH` provider_id = `BYLADEM1001` ) )
+        card       = VALUE #( number = `1234` holder = `Example Person` )
+        mandate    = VALUE #( id = `MANDATE-1` creditor_id = `DE98ZZZ09999999999`
                                       debited_account = `DE02500105170137075030` )
-        terms              = `30 days net` )
+        terms      = `30 days net` )
       t_allowance_charge   = VALUE #( ( charge = abap_false amount = `10.00` base_amount = `1200.00` percent = 1
                                         vat_category = `S` vat_rate = 19 reason = `Discount` reason_code = `95` )
                                       ( charge = abap_true amount = `20.00` vat_category = `S` vat_rate = 19

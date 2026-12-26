@@ -824,7 +824,7 @@ CLASS ltcl_cii IMPLEMENTATION.
 
     result = zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring(
                  zabapdoc_cl_adoc_einv_cii=>write( invoice = invoice
-                                                    profile = profile ) ).
+                                                   profile = profile ) ).
 
   ENDMETHOD.
 
@@ -972,7 +972,7 @@ CLASS ltcl_cii IMPLEMENTATION.
 
     TRY.
         zabapdoc_cl_adoc_einv_cii=>write( invoice = ltcl_samples=>minimal( )
-                                           profile = `NO PROFILE` ).
+                                          profile = `NO PROFILE` ).
         cl_abap_unit_assert=>fail( `an unknown profile raises` ).
       CATCH zabapdoc_cx_adoc_einv_error ##NO_HANDLER.
     ENDTRY.
@@ -986,7 +986,7 @@ CLASS ltcl_cii IMPLEMENTATION.
 
     TRY.
         zabapdoc_cl_adoc_einv_cii=>write( invoice = ls_invoice
-                                           profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
+                                          profile = zabapdoc_cl_adoc_einv=>profiles-xrechnung ).
         cl_abap_unit_assert=>fail( `a document type other than 380 and 381 raises` ).
       CATCH zabapdoc_cx_adoc_einv_error ##NO_HANDLER.
     ENDTRY.
@@ -1053,7 +1053,7 @@ CLASS ltcl_cii IMPLEMENTATION.
                                              invoice = ls_invoice
                                              profile = zabapdoc_cl_adoc_einv=>profiles-extended ) ).
     DATA(lt_path) = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = ls_invoice
-                                                          profile = zabapdoc_cl_adoc_einv=>profiles-minimum ).
+                                                         profile = zabapdoc_cl_adoc_einv=>profiles-minimum ).
     " each path once, an element with its content as one
     cl_abap_unit_assert=>assert_equals(
         exp = 1
@@ -1261,9 +1261,9 @@ CLASS ltcl_cii IMPLEMENTATION.
     LOOP AT ltcl_samples=>samples( ) INTO DATA(ls_sample).
       cl_abap_unit_assert=>assert_equals(
           exp = zabapdoc_cl_adoc_einv_cii=>read( zabapdoc_cl_adoc_einv_cii=>write( invoice = ls_sample-invoice
-                                                                                     profile = ls_sample-profile ) )
+                                                                                   profile = ls_sample-profile ) )
           act = zabapdoc_cl_adoc_einv_ubl=>read( zabapdoc_cl_adoc_einv_ubl=>write( invoice = ls_sample-invoice
-                                                                                     profile = ls_sample-profile ) )
+                                                                                   profile = ls_sample-profile ) )
           msg = ls_sample-name ).
     ENDLOOP.
 

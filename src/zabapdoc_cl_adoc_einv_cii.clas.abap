@@ -9,8 +9,8 @@ CLASS zabapdoc_cl_adoc_einv_cii DEFINITION
 
   PUBLIC SECTION.
 
-    "! The namespaces of a CII document
     CONSTANTS:
+      "! The namespaces of a CII document
       BEGIN OF namespace,
         "! The root, prefix rsm
         rsm TYPE string VALUE `urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100`,
@@ -22,8 +22,8 @@ CLASS zabapdoc_cl_adoc_einv_cii DEFINITION
         udt TYPE string VALUE `urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100`,
       END OF namespace.
 
-    "! The specification identifiers (BT-24) of the profiles
     CONSTANTS:
+      "! The specification identifiers (BT-24) of the profiles
       BEGIN OF guideline,
         "! EN 16931
         en16931   TYPE string VALUE `urn:cen.eu:en16931:2017`,
@@ -391,7 +391,7 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
   METHOD write.
 
     result = zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( writer( invoice = invoice
-                                                                                 profile = profile )->mv_xml ).
+                                                                                profile = profile )->mv_xml ).
 
   ENDMETHOD.
 
@@ -967,13 +967,14 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
 
   METHOD allowed.
 
+    DATA lv_path TYPE string.
+
     result = abap_true.
     " the root, and what the profile carries as a whole
     IF mt_open IS INITIAL OR mt_allowed IS INITIAL.
       RETURN.
     ENDIF.
     " the path below the root
-    DATA lv_path TYPE string.
     LOOP AT mt_open INTO DATA(lv_open) FROM 2.
       lv_path = |{ lv_path }{ lv_open }/|.
     ENDLOOP.
@@ -1791,17 +1792,16 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
     DATA lv_value TYPE string.
     DATA lt_attribute TYPE zabapdoc_cl_adoc_einv_context=>ty_t_xml_attribute.
     DATA lt_path  TYPE string_table.
-    DATA lv_path  TYPE string.
     " the depth up to which a left out element reaches; 0: nothing left out
     DATA lv_skip  TYPE i.
 
     DATA(lo_xml) = zabapdoc_cl_adoc_einv_context=>xml_reader_create( xml ).
     DO.
       zabapdoc_cl_adoc_einv_context=>xml_reader_next( EXPORTING reader      = lo_xml
-                                                       IMPORTING kind        = lv_kind
-                                                                 name        = lv_name
-                                                                 value       = lv_value
-                                                                 t_attribute = lt_attribute ).
+                                                      IMPORTING kind        = lv_kind
+                                                                name        = lv_name
+                                                                value       = lv_value
+                                                                t_attribute = lt_attribute ).
       CASE lv_kind.
         WHEN zabapdoc_cl_adoc_einv_context=>cs_xml_node-open.
           IF lt_path IS INITIAL AND lv_name <> `CrossIndustryInvoice`.
@@ -1814,10 +1814,9 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
             CONTINUE.
           ENDIF.
           " the path below the root
-          lv_path = concat_lines_of( table = lt_path
-                                     sep   = `/` ).
-          lv_path = behind( path   = lv_path
-                            prefix = `CrossIndustryInvoice` ).
+          DATA(lv_path) = behind( path   = concat_lines_of( table = lt_path
+                                                            sep   = `/` )
+                                  prefix = `CrossIndustryInvoice` ).
           mt_attribute = lt_attribute.
           mv_path = lv_path.
           CLEAR mv_text.
@@ -1830,20 +1829,22 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
           mv_text = mv_text && lv_value.
 
         WHEN zabapdoc_cl_adoc_einv_context=>cs_xml_node-close.
-          IF lv_skip = 0.
-            lv_path = behind( path   = concat_lines_of( table = lt_path
-                                                        sep   = `/` )
-                              prefix = `CrossIndustryInvoice` ).
-            IF lv_path IS NOT INITIAL.
-              mv_path = lv_path.
-              mv_text = trim( name = lt_path[ lines( lt_path ) ]
-                              text = mv_text ).
-              element( path = lv_path closing = abap_true ).
-            ENDIF.
-          ELSEIF lv_skip = lines( lt_path ).
-            lv_skip = 0.
-          ENDIF.
-          DELETE lt_path INDEX lines( lt_path ).
+          DATA(lv_depth) = lines( lt_path ).
+          CASE lv_skip.
+            WHEN 0.
+              lv_path = behind( path   = concat_lines_of( table = lt_path
+                                                          sep   = `/` )
+                                prefix = `CrossIndustryInvoice` ).
+              IF lv_path IS NOT INITIAL.
+                mv_path = lv_path.
+                mv_text = trim( name = lt_path[ lv_depth ]
+                                text = mv_text ).
+                element( path = lv_path closing = abap_true ).
+              ENDIF.
+            WHEN lv_depth.
+              lv_skip = 0.
+          ENDCASE.
+          DELETE lt_path INDEX lv_depth.
           CLEAR mv_text.
 
         WHEN OTHERS.

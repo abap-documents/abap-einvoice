@@ -9,8 +9,8 @@ CLASS zabapdoc_cl_adoc_einv_ubl DEFINITION
 
   PUBLIC SECTION.
 
-    "! The namespaces of a UBL document
     CONSTANTS:
+      "! The namespaces of a UBL document
       BEGIN OF namespace,
         "! The root of an invoice, the default namespace
         invoice     TYPE string VALUE `urn:oasis:names:specification:ubl:schema:xsd:Invoice-2`,
@@ -1220,10 +1220,10 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
     DATA(lo_xml) = zabapdoc_cl_adoc_einv_context=>xml_reader_create( xml ).
     DO.
       zabapdoc_cl_adoc_einv_context=>xml_reader_next( EXPORTING reader      = lo_xml
-                                                       IMPORTING kind        = lv_kind
-                                                                 name        = lv_name
-                                                                 value       = lv_value
-                                                                 t_attribute = lt_attribute ).
+                                                      IMPORTING kind        = lv_kind
+                                                                name        = lv_name
+                                                                value       = lv_value
+                                                                t_attribute = lt_attribute ).
       CASE lv_kind.
         WHEN zabapdoc_cl_adoc_einv_context=>cs_xml_node-open.
           IF lt_path IS INITIAL.
@@ -1252,19 +1252,21 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
           mv_text = mv_text && lv_value.
 
         WHEN zabapdoc_cl_adoc_einv_context=>cs_xml_node-close.
-          IF lv_skip = 0.
-            mv_path = behind( path   = concat_lines_of( table = lt_path
-                                                        sep   = `/` )
-                              prefix = mv_root ).
-            IF mv_path IS NOT INITIAL.
-              mv_text = trim( name = lt_path[ lines( lt_path ) ]
-                              text = mv_text ).
-              element( path = mv_path closing = abap_true ).
-            ENDIF.
-          ELSEIF lv_skip = lines( lt_path ).
-            lv_skip = 0.
-          ENDIF.
-          DELETE lt_path INDEX lines( lt_path ).
+          DATA(lv_depth) = lines( lt_path ).
+          CASE lv_skip.
+            WHEN 0.
+              mv_path = behind( path   = concat_lines_of( table = lt_path
+                                                          sep   = `/` )
+                                prefix = mv_root ).
+              IF mv_path IS NOT INITIAL.
+                mv_text = trim( name = lt_path[ lv_depth ]
+                                text = mv_text ).
+                element( path = mv_path closing = abap_true ).
+              ENDIF.
+            WHEN lv_depth.
+              lv_skip = 0.
+          ENDCASE.
+          DELETE lt_path INDEX lv_depth.
           CLEAR mv_text.
 
         WHEN OTHERS.

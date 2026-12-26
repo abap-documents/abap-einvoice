@@ -723,7 +723,7 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
     TYPES ty_exact TYPE p LENGTH 16 DECIMALS 10.
 
     LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge) WHERE base_amount IS NOT INITIAL AND percent IS NOT INITIAL.
-      IF beyond_slack( val = ls_charge-amount
+      IF beyond_slack( val      = ls_charge-amount
                        expected = CONV ty_exact( ls_charge-base_amount * ls_charge-percent / 100 ) ) = abap_true.
         add( rule = `PEPPOL-EN16931-R040` term = `BT-92` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-AMOUNT|
              text = |The amount { ls_charge-amount } is not the base amount times the percentage.| ).
@@ -733,7 +733,7 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
       DATA(lv_line) = sy-tabix.
       LOOP AT ls_line-t_allowance_charge INTO DATA(ls_line_charge)
            WHERE base_amount IS NOT INITIAL AND percent IS NOT INITIAL.
-        IF beyond_slack( val = ls_line_charge-amount
+        IF beyond_slack( val      = ls_line_charge-amount
                          expected = CONV ty_exact( ls_line_charge-base_amount * ls_line_charge-percent / 100 ) ) = abap_true.
           add( rule = `PEPPOL-EN16931-R040` term = `BT-136`
                path = |T_LINE[{ lv_line }]-T_ALLOWANCE_CHARGE[{ sy-tabix }]-AMOUNT|
@@ -781,7 +781,7 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
   METHOD peppol_en16931_r046.
 
     LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE gross_price IS NOT INITIAL.
-      IF ls_line-net_price <> ls_line-gross_price - ls_line-price_discount.
+      IF ls_line-gross_price - ls_line-price_discount <> ls_line-net_price.
         add( rule = `PEPPOL-EN16931-R046` term = `BT-146` path = |T_LINE[{ sy-tabix }]-NET_PRICE|
              text = |The net price of line { ls_line-id } is not the gross price less the discount.| ).
       ENDIF.

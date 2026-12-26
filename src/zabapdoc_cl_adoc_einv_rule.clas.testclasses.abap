@@ -380,9 +380,7 @@ CLASS ltcl_rule IMPLEMENTATION.
 
   METHOD code_lists.
 
-    DATA ls_invoice TYPE zabapdoc_cl_adoc_einv=>ty_s_invoice.
-
-    ls_invoice = valid( ).
+    DATA(ls_invoice) = valid( ).
     ls_invoice-type_code = `999`.
     assert_breaks( invoice = ls_invoice rule = `BR-CL-01` ).
 

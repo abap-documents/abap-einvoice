@@ -1241,7 +1241,7 @@ CLASS zabapdoc_cl_adoc_einv_rule IMPLEMENTATION.
     DATA(lv_prefix) = substring( val = vat_id len = 2 ).
     result = xsdbool( lv_prefix = `EL`
                       OR zabapdoc_cl_adoc_einv_code=>exists( list = zabapdoc_cl_adoc_einv_code=>list-country
-                                                              code = lv_prefix ) = abap_true ).
+                                                             code = lv_prefix ) = abap_true ).
 
   ENDMETHOD.
 
