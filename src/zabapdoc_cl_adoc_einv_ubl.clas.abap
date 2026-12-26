@@ -887,8 +887,9 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
 
     DATA(ls_payment) = invoice-payment.
 
-    " one payment means per credit transfer account, the first one carries the due
-    " date of a credit note, the card and the mandate
+    " one payment means per credit transfer account, the first one carries the text
+    " (BT-82, once in an invoice - UBL-SR-46), the due date of a credit note, the
+    " card and the mandate
     DATA(lt_account) = ls_payment-t_account.
     IF lt_account IS INITIAL.
       INSERT INITIAL LINE INTO TABLE lt_account.
@@ -946,6 +947,7 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
         ENDIF.
         close( `cac:PaymentMeans` ).
         lv_first = abap_false.
+        CLEAR ls_payment-means_text.
       ENDLOOP.
     ENDIF.
 

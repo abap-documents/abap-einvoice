@@ -12,6 +12,8 @@ Fix reading a UBL note that starts with a word between two hashes. Every such wo
 
 Fix the VAT breakdown of an invoice that is not subject to VAT. For the category O both writers left out the rate (BT-119) of the breakdown, so an XRechnung with it broke BR-DE-14 in the reference validators. The breakdown now carries the rate 0, as the XRechnung test suite writes it; a line, an allowance and a charge of the category stay without a rate (BR-O-05 to BR-O-07).
 
+Fix a tax point date (BT-7) with several VAT rates in CII, and a payment means text (BT-82) with several credit transfer accounts in UBL. Both were written once per breakdown or account; the reference validators allow them once (CII-SR-461, UBL-SR-46). They stand in the first one only.
+
 ## 0.6.0
 
 Compare invoice positions by ID, including unit, price, net, tax, currency and payment differences.
