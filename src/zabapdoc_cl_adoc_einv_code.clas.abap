@@ -12,8 +12,8 @@ CLASS zabapdoc_cl_adoc_einv_code DEFINITION
     "! The release of the EN 16931 validation artefacts the values were taken from
     CONSTANTS release TYPE string VALUE `validation-1.3.16`.
 
-    "! The code lists, the value for the parameter list of exists( )
     CONSTANTS:
+      "! The code lists, the value for the parameter list of exists( )
       BEGIN OF list,
         "! Currency codes - ISO 4217
         currency                  TYPE string VALUE `CURRENCY`,

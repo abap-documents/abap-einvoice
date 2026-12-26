@@ -5,7 +5,8 @@
  * For every valid CII instance of the public test instances (npm run
  * instances) the transpiled classes (npm run auto_transpile first) read the
  * file, write it again in the profile its specification identifier names
- * (XRECHNUNG when it names XRechnung, EN 16931 otherwise) and read what they
+ * (XRECHNUNG when it names XRechnung, EXTENDED when it names the EXTENDED of
+ * ZUGFeRD, EN 16931 otherwise) and read what they
  * wrote. The two invoices are compared field by field; the specification
  * identifier (BT-24) is not compared - the writer writes that of its profile -
  * nor a business process (BT-23) the first file had none of, which the
@@ -114,7 +115,8 @@ for (const file of list) {
     continue;
   }
   const one = plain(first) ?? {};
-  const profile = /xrechnung/i.test(one.specification_id ?? '') ? 'XRECHNUNG' : 'EN 16931';
+  const profile = /xrechnung/i.test(one.specification_id ?? '') ? 'XRECHNUNG'
+    : /:extended$/i.test(one.specification_id ?? '') ? 'EXTENDED' : 'EN 16931';
   let two;
   try {
     const xml = await cii.write({ invoice: first, profile: str(profile) });

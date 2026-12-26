@@ -36,7 +36,7 @@ CLASS ltcl_code IMPLEMENTATION.
     LOOP AT lt_case INTO DATA(lv_case).
       SPLIT lv_case AT ` ` INTO DATA(lv_list) DATA(lv_code).
       cl_abap_unit_assert=>assert_true( act = zabapdoc_cl_adoc_einv_code=>exists( list = lv_list
-                                                                                    code = lv_code )
+                                                                                  code = lv_code )
                                         msg = lv_case ).
     ENDLOOP.
 
@@ -73,7 +73,7 @@ CLASS ltcl_code IMPLEMENTATION.
                                          code = `eur` ) ).
     " the name of the list is not case-sensitive
     cl_abap_unit_assert=>assert_true( zabapdoc_cl_adoc_einv_code=>exists( list = `currency`
-                                                                           code = `EUR` ) ).
+                                                                          code = `EUR` ) ).
 
   ENDMETHOD.
 
@@ -81,7 +81,7 @@ CLASS ltcl_code IMPLEMENTATION.
 
     TRY.
         zabapdoc_cl_adoc_einv_code=>exists( list = `NO_SUCH_LIST`
-                                             code = `X` ).
+                                            code = `X` ).
         cl_abap_unit_assert=>fail( `an unknown list raises` ).
       CATCH zabapdoc_cx_adoc_einv_error INTO DATA(lx_error).
         cl_abap_unit_assert=>assert_char_cp( exp = `*NO_SUCH_LIST*`

@@ -53,7 +53,7 @@ CLASS ltcl_demo IMPLEMENTATION.
                                            ( zabapdoc_cl_adoc_einv=>profiles-extended ) ).
     LOOP AT lt_profile INTO DATA(lv_profile).
       DATA(lt_finding) = zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
-                                                                                          profile = lv_profile ) ).
+                                                                                        profile = lv_profile ) ).
       cl_abap_unit_assert=>assert_false( act = xsdbool( line_exists( lt_finding[ severity = zabapdoc_cl_adoc_einv=>severity-error ] ) )
                                          msg = lv_profile ).
     ENDLOOP.

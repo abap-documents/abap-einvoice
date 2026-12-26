@@ -95,7 +95,8 @@ findings of reading (BR-DEC) and runs `validate_invoice( )`; without a profile i
 one BT-24 names - a profile of ZUGFeRD by its identifier, XRECHNUNG when BT-24 names
 XRechnung, else EN 16931. `validate_invoice( invoice profile )` fills an empty BT-24 from the
 profile (as `write( )` would; then, for XRECHNUNG, an empty BT-23 too - an invoice read from
-an XML has the BT-24 of the file, so this is for data not written yet) and runs the rules of EN 16931, for XRECHNUNG also those of
+an XML has the BT-24 of the file, so this is for data not written yet; `validate( )` fills
+nothing, a file without BT-24 breaks BR-01) and runs the rules of EN 16931, for XRECHNUNG also those of
 XRechnung - and grades BR-CL-21 and BR-CL-23 as warnings there, as the custom levels of the
 XRechnung configuration do. For the profiles of ZUGFeRD see "The subsets of ZUGFeRD (7.1)"
 below. The example of README.md is the unit test `readme_example` of the facade: change
@@ -106,7 +107,12 @@ both together.
 currency or more off the rounded product - the validation artefacts of CEN accept less -
 and a warning when it is off by less but not the rounded product. BR-CO-25 is a warning:
 the artefacts of release 1.3.16 do not check it. BR-49 does not count BT-83 and BT-90 as
-payment instructions - in CII they stand outside the payment means.
+payment instructions - in CII they stand outside the payment means. BR-51 on a card number
+of more than 10 characters is a warning, as in UBL; the artefacts for CII have it as an
+error, so `validate( )` raises it for a CII file.
+
+**One row or one per rate.** BR-Z-01, BR-E-01, BR-AE-01, BR-IC-01, BR-G-01 and BR-O-01 ask for
+exactly one row of the VAT breakdown, BR-S-01, BR-AF-01 and BR-AG-01 for at least one.
 
 **The measure.** `.github/scripts/einvoice-measure.mjs` (in the workflow `einvoice_validate`)
 validates every XML instance of 3.3 below 2 MB with `validate( )` and with the KoSIT
@@ -214,7 +220,9 @@ is relative to `ty_s_invoice`; `id` / `scheme` are the components of `ty_s_id`.
 | BG-32: BT-160, BT-161 | `t_line-t_attribute`: `name`, `value` |
 
 There is no BT-4 in the model of the standard. Fields of `ty_s_party` that a role does not
-have (a trading name of the payee, an address of the payee) are not written.
+have (a trading name of the payee, an address of the payee) are not written - except in the
+profile EXTENDED, which has fields of its own for them, and the CII of a buyer's `tax_id`,
+which files in the field have.
 
 ## The code lists
 
