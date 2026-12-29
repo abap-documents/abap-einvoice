@@ -182,7 +182,8 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD check.
 
-    DATA(lo_rule) = NEW zabapdoc_cl_adoc_einv_rule_de( ).
+    DATA lo_rule TYPE REF TO zabapdoc_cl_adoc_einv_rule_de.
+    CREATE OBJECT lo_rule TYPE zabapdoc_cl_adoc_einv_rule_de.
     lo_rule->ms_invoice = invoice.
 
     lo_rule->br_de_1( ).
@@ -239,12 +240,20 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD add.
 
-    INSERT VALUE #( rule     = rule
-                    severity = COND #( WHEN warning = abap_true THEN zabapdoc_cl_adoc_einv=>severity-warning
-                                       ELSE zabapdoc_cl_adoc_einv=>severity-error )
-                    term     = term
-                    path     = path
-                    text     = text ) INTO TABLE mt_finding.
+    DATA temp43 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding.
+    DATA temp9 TYPE zabapdoc_cl_adoc_einv=>ty_s_finding-severity.
+    CLEAR temp43.
+    temp43-rule = rule.
+    IF warning = abap_true.
+      temp9 = zabapdoc_cl_adoc_einv=>severity-warning.
+    ELSE.
+      temp9 = zabapdoc_cl_adoc_einv=>severity-error.
+    ENDIF.
+    temp43-severity = temp9.
+    temp43-term = term.
+    temp43-path = path.
+    temp43-text = text.
+    INSERT temp43 INTO TABLE mt_finding.
 
   ENDMETHOD.
 
@@ -252,51 +261,114 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
     TYPES ty_exact TYPE p LENGTH 16 DECIMALS 10.
 
-    DATA(lv_slack) = COND ty_exact( WHEN ms_invoice-currency = `HUF` THEN `0.5` ELSE `0.02` ).
-    DATA(lv_difference) = CONV ty_exact( val - expected ).
-    result = xsdbool( abs( lv_difference ) > lv_slack ).
+    DATA temp44 TYPE ty_exact.
+    DATA lv_slack LIKE temp44.
+    DATA temp45 TYPE ty_exact.
+    DATA lv_difference LIKE temp45.
+    DATA temp2 TYPE xsdboolean.
+    IF ms_invoice-currency = `HUF`.
+      temp44 = `0.5`.
+    ELSE.
+      temp44 = `0.02`.
+    ENDIF.
+    lv_slack = temp44.
+    temp45 = val - expected.
+    lv_difference = temp45.
+    temp2 = boolc( abs( lv_difference ) > lv_slack ).
+    result = temp2.
 
   ENDMETHOD.
 
   METHOD is_amount.
 
-    DATA(lv_val) = val.
+    DATA lv_val LIKE val.
+    DATA lv_length TYPE i.
+    DATA temp3 TYPE xsdboolean.
+    lv_val = val.
     IF signed = abap_true AND strlen( lv_val ) > 1 AND lv_val(1) = `-`.
       lv_val = substring( val = lv_val off = 1 ).
     ENDIF.
-    DATA(lv_length) = strlen( lv_val ).
-    result = xsdbool(     lv_length >= 4
-                      AND substring( val = lv_val off = lv_length - 3 len = 1 ) = `.`
-                      AND substring( val = lv_val len = lv_length - 3 ) CO `0123456789`
-                      AND substring( val = lv_val off = lv_length - 2 ) CO `0123456789` ).
+    lv_length = strlen( lv_val ).
+    temp3 = boolc( lv_length >= 4
+AND substring( val = lv_val off = lv_length - 3 len = 1 ) = `.`
+AND substring( val = lv_val len = lv_length - 3 ) CO `0123456789`
+AND substring( val = lv_val off = lv_length - 2 ) CO `0123456789` ).
+    result = temp3.
 
   ENDMETHOD.
 
   METHOD is_skonto.
 
-    SPLIT condense( line ) AT `#` INTO TABLE DATA(lt_part).
+    TYPES temp7 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lt_part TYPE temp7.
+    FIELD-SYMBOLS <temp46> LIKE LINE OF lt_part.
+    DATA temp47 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp10> LIKE LINE OF lt_part.
+    DATA temp11 LIKE sy-tabix.
+    DATA lv_days LIKE LINE OF lt_part.
+    FIELD-SYMBOLS <temp12> LIKE LINE OF lt_part.
+    DATA temp13 LIKE sy-tabix.
+    DATA lv_percent LIKE LINE OF lt_part.
+    FIELD-SYMBOLS <temp14> LIKE LINE OF lt_part.
+    DATA temp15 LIKE sy-tabix.
+      DATA lv_base LIKE LINE OF lt_part.
+      FIELD-SYMBOLS <temp16> LIKE LINE OF lt_part.
+      DATA temp17 LIKE sy-tabix.
+    SPLIT condense( line ) AT `#` INTO TABLE lt_part.
     " #A#B#C# splits into the empty text, A, B, C - the # at the end leaves no part
     IF lines( lt_part ) <> 4 AND lines( lt_part ) <> 5.
       RETURN.
     ENDIF.
-    IF lt_part[ 1 ] IS NOT INITIAL OR lt_part[ 2 ] <> `SKONTO`.
+    temp47 = sy-tabix.
+    READ TABLE lt_part INDEX 1 ASSIGNING <temp46>.
+    sy-tabix = temp47.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    IF NOT ( <temp46> IS NOT INITIAL ).
+      temp11 = sy-tabix.
+      READ TABLE lt_part INDEX 2 ASSIGNING <temp10>.
+      sy-tabix = temp11.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+    ENDIF.
+    IF <temp46> IS NOT INITIAL OR <temp10> <> `SKONTO`.
       RETURN.
     ENDIF.
     IF substring( val = line off = strlen( line ) - 1 ) <> `#`.
       RETURN.
     ENDIF.
-    DATA(lv_days) = lt_part[ 3 ].
+    temp13 = sy-tabix.
+    READ TABLE lt_part INDEX 3 ASSIGNING <temp12>.
+    sy-tabix = temp13.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    lv_days = <temp12>.
     IF strlen( lv_days ) < 6 OR lv_days(5) <> `TAGE=` OR substring( val = lv_days off = 5 ) NA `0123456789`
        OR substring( val = lv_days off = 5 ) CN `0123456789`.
       RETURN.
     ENDIF.
-    DATA(lv_percent) = lt_part[ 4 ].
+    temp15 = sy-tabix.
+    READ TABLE lt_part INDEX 4 ASSIGNING <temp14>.
+    sy-tabix = temp15.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    lv_percent = <temp14>.
     IF strlen( lv_percent ) < 9 OR lv_percent(8) <> `PROZENT=`
        OR is_amount( substring( val = lv_percent off = 8 ) ) = abap_false.
       RETURN.
     ENDIF.
     IF lines( lt_part ) = 5.
-      DATA(lv_base) = lt_part[ 5 ].
+      temp17 = sy-tabix.
+      READ TABLE lt_part INDEX 5 ASSIGNING <temp16>.
+      sy-tabix = temp17.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+      lv_base = <temp16>.
       IF strlen( lv_base ) < 13 OR lv_base(12) <> `BASISBETRAG=`
          OR is_amount( val = substring( val = lv_base off = 12 ) signed = abap_true ) = abap_false.
         RETURN.
@@ -307,20 +379,48 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD is_email.
+    TYPES temp8 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lt_part TYPE temp8.
+    FIELD-SYMBOLS <temp48> LIKE LINE OF lt_part.
+    DATA temp49 LIKE sy-tabix.
+    DATA lv_domain LIKE LINE OF lt_part.
+    FIELD-SYMBOLS <temp18> LIKE LINE OF lt_part.
+    DATA temp19 LIKE sy-tabix.
+    TYPES temp9 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lt_label TYPE temp9.
+    DATA temp50 LIKE sy-subrc.
 
     IF val CA ` ` OR val IS INITIAL.
       RETURN.
     ENDIF.
-    SPLIT val AT `@` INTO TABLE DATA(lt_part).
-    IF lines( lt_part ) <> 2 OR lt_part[ 1 ] IS INITIAL OR substring( val = val off = strlen( val ) - 1 ) = `@`.
+    SPLIT val AT `@` INTO TABLE lt_part.
+    IF NOT ( lines( lt_part ) <> 2 ).
+      temp49 = sy-tabix.
+      READ TABLE lt_part INDEX 1 ASSIGNING <temp48>.
+      sy-tabix = temp49.
+      IF sy-subrc <> 0.
+        ASSERT 1 = 0.
+      ENDIF.
+    ENDIF.
+    IF lines( lt_part ) <> 2 OR <temp48> IS INITIAL OR substring( val = val off = strlen( val ) - 1 ) = `@`.
       RETURN.
     ENDIF.
-    DATA(lv_domain) = lt_part[ 2 ].
+    temp19 = sy-tabix.
+    READ TABLE lt_part INDEX 2 ASSIGNING <temp18>.
+    sy-tabix = temp19.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    lv_domain = <temp18>.
     IF strlen( lv_domain ) < 3 OR lv_domain(1) = `.` OR substring( val = lv_domain off = strlen( lv_domain ) - 1 ) = `.`.
       RETURN.
     ENDIF.
-    SPLIT lv_domain AT `.` INTO TABLE DATA(lt_label).
-    IF lines( lt_label ) < 2 OR line_exists( lt_label[ table_line = `` ] ).
+    SPLIT lv_domain AT `.` INTO TABLE lt_label.
+    IF NOT ( lines( lt_label ) < 2 ).
+      READ TABLE lt_label WITH KEY table_line = `` TRANSPORTING NO FIELDS.
+      temp50 = sy-subrc.
+    ENDIF.
+    IF lines( lt_label ) < 2 OR temp50 = 0.
       RETURN.
     ENDIF.
     result = abap_true.
@@ -432,11 +532,35 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD br_de_16.
 
-    DATA(lt_category) = VALUE string_table( ( `S` ) ( `Z` ) ( `E` ) ( `AE` ) ( `K` ) ( `G` ) ( `L` ) ( `M` ) ).
-    DATA(lv_used) = abap_false.
-    LOOP AT lt_category INTO DATA(lv_category).
-      IF    line_exists( ms_invoice-t_line[ vat_category = lv_category ] )
-         OR line_exists( ms_invoice-t_allowance_charge[ vat_category = lv_category ] ).
+    DATA temp51 TYPE string_table.
+    DATA lt_category LIKE temp51.
+    DATA lv_used LIKE abap_false.
+    DATA lv_category LIKE LINE OF lt_category.
+      DATA temp53 LIKE sy-subrc.
+      DATA temp20 LIKE sy-subrc.
+      DATA temp21 LIKE sy-subrc.
+    CLEAR temp51.
+    INSERT `S` INTO TABLE temp51.
+    INSERT `Z` INTO TABLE temp51.
+    INSERT `E` INTO TABLE temp51.
+    INSERT `AE` INTO TABLE temp51.
+    INSERT `K` INTO TABLE temp51.
+    INSERT `G` INTO TABLE temp51.
+    INSERT `L` INTO TABLE temp51.
+    INSERT `M` INTO TABLE temp51.
+    lt_category = temp51.
+    lv_used = abap_false.
+    LOOP AT lt_category INTO lv_category.
+      READ TABLE ms_invoice-t_line WITH KEY vat_category = lv_category TRANSPORTING NO FIELDS.
+      temp53 = sy-subrc.
+      IF NOT ( temp53 = 0 ).
+        temp21 = sy-subrc.
+        READ TABLE ms_invoice-t_allowance_charge WITH KEY vat_category = lv_category TRANSPORTING NO FIELDS.
+        temp20 = sy-subrc.
+        sy-subrc = temp21.
+      ENDIF.
+      IF    temp53 = 0
+         OR temp20 = 0.
         lv_used = abap_true.
       ENDIF.
     ENDLOOP.
@@ -451,7 +575,8 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD br_de_17.
 
-    DATA(lv_code) = ms_invoice-type_code.
+    DATA lv_code LIKE ms_invoice-type_code.
+    lv_code = ms_invoice-type_code.
     IF     lv_code <> `326` AND lv_code <> `380` AND lv_code <> `384` AND lv_code <> `389`
        AND lv_code <> `381` AND lv_code <> `875` AND lv_code <> `876` AND lv_code <> `877`.
       add( rule = `BR-DE-17` term = `BT-3` path = `TYPE_CODE` warning = abap_true
@@ -462,10 +587,16 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD br_de_18.
 
-    DATA(lv_skonto) = abap_false.
-    SPLIT ms_invoice-payment-terms AT |\n| INTO TABLE DATA(lt_line).
-    LOOP AT lt_line INTO DATA(lv_line).
-      DATA(lv_text) = condense( replace( val = lv_line sub = |\r| with = `` occ = 0 ) ).
+    DATA lv_skonto LIKE abap_false.
+    TYPES temp10 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lt_line TYPE temp10.
+    DATA lv_line LIKE LINE OF lt_line.
+      DATA lv_text TYPE string.
+    DATA lv_terms LIKE ms_invoice-payment-terms.
+    lv_skonto = abap_false.
+    SPLIT ms_invoice-payment-terms AT |\n| INTO TABLE lt_line.
+    LOOP AT lt_line INTO lv_line.
+      lv_text = condense( replace( val = lv_line sub = |\r| with = `` occ = 0 ) ).
       IF lv_text IS INITIAL OR lv_text(1) <> `#`.
         CONTINUE.
       ENDIF.
@@ -475,7 +606,7 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
              text = |The discount line { lv_text } is not of the form XRechnung gives.| ).
       ENDIF.
     ENDLOOP.
-    DATA(lv_terms) = ms_invoice-payment-terms.
+    lv_terms = ms_invoice-payment-terms.
     IF lv_skonto = abap_true AND substring( val = lv_terms off = strlen( lv_terms ) - 1 ) <> |\n|.
       add( rule = `BR-DE-18` term = `BT-20` path = `PAYMENT-TERMS`
            text = `The payment terms with a discount line do not end with a line feed.` ).
@@ -484,11 +615,12 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD br_de_19.
+    DATA ls_account LIKE LINE OF ms_invoice-payment-t_account.
 
     IF ms_invoice-payment-means_code <> `58`.
       RETURN.
     ENDIF.
-    LOOP AT ms_invoice-payment-t_account INTO DATA(ls_account).
+    LOOP AT ms_invoice-payment-t_account INTO ls_account.
       IF zabapdoc_cl_adoc_einv_context=>check_is_iban( ls_account-id ) = abap_false.
         add( rule = `BR-DE-19` term = `BT-84` path = |PAYMENT-T_ACCOUNT[{ sy-tabix }]-ID| warning = abap_true
              text = |The account { ls_account-id } is not a correct IBAN.| ).
@@ -518,11 +650,14 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD br_de_22.
 
-    DATA lt_name TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
+    TYPES temp11 TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
+DATA lt_name TYPE temp11.
 
-    LOOP AT ms_invoice-t_attachment INTO DATA(ls_attachment) WHERE filename IS NOT INITIAL.
+    DATA ls_attachment LIKE LINE OF ms_invoice-t_attachment.
+      DATA lv_index LIKE sy-tabix.
+    LOOP AT ms_invoice-t_attachment INTO ls_attachment WHERE filename IS NOT INITIAL.
       " the row of the attachment - INSERT sets sy-tabix to a row of lt_name
-      DATA(lv_index) = sy-tabix.
+      lv_index = sy-tabix.
       INSERT ls_attachment-filename INTO TABLE lt_name.
       IF sy-subrc <> 0.
         add( rule = `BR-DE-22` term = `BT-125-2` path = |T_ATTACHMENT[{ lv_index }]-FILENAME|
@@ -555,7 +690,8 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD br_de_24_a.
 
-    DATA(lv_code) = ms_invoice-payment-means_code.
+    DATA lv_code LIKE ms_invoice-payment-means_code.
+    lv_code = ms_invoice-payment-means_code.
     IF ( lv_code = `48` OR lv_code = `54` OR lv_code = `55` ) AND ms_invoice-payment-card IS INITIAL.
       add( rule = `BR-DE-24-a` term = `BG-18` path = `PAYMENT-CARD`
            text = `A card payment is asked for, but no card is given.` ).
@@ -565,7 +701,8 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD br_de_24_b.
 
-    DATA(lv_code) = ms_invoice-payment-means_code.
+    DATA lv_code LIKE ms_invoice-payment-means_code.
+    lv_code = ms_invoice-payment-means_code.
     IF     ( lv_code = `48` OR lv_code = `54` OR lv_code = `55` )
        AND ( ms_invoice-payment-t_account IS NOT INITIAL OR ms_invoice-payment-mandate-id IS NOT INITIAL
              OR ms_invoice-payment-mandate-debited_account IS NOT INITIAL ).
@@ -606,8 +743,10 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD br_de_27.
 
-    DATA(lv_phone) = ms_invoice-seller-contact-phone.
-    DATA(lv_digits) = 0.
+    DATA lv_phone LIKE ms_invoice-seller-contact-phone.
+    DATA lv_digits TYPE i.
+    lv_phone = ms_invoice-seller-contact-phone.
+    lv_digits = 0.
     DO strlen( lv_phone ) TIMES.
       IF substring( val = lv_phone off = sy-index - 1 len = 1 ) CO `0123456789`.
         lv_digits = lv_digits + 1.
@@ -622,7 +761,8 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD br_de_28.
 
-    DATA(lv_email) = condense( ms_invoice-seller-contact-email ).
+    DATA lv_email TYPE string.
+    lv_email = condense( ms_invoice-seller-contact-email ).
     IF lv_email IS NOT INITIAL AND is_email( lv_email ) = abap_false.
       add( rule = `BR-DE-28` term = `BT-43` path = `SELLER-CONTACT-EMAIL` warning = abap_true
            text = |{ lv_email } is not an e-mail address.| ).
@@ -668,10 +808,19 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD br_tmp_2.
 
-    LOOP AT ms_invoice-t_attachment INTO DATA(ls_attachment) WHERE uri IS NOT INITIAL.
+    DATA ls_attachment LIKE LINE OF ms_invoice-t_attachment.
+      DATA lv_colon TYPE i.
+      DATA temp54 TYPE string.
+      DATA lv_scheme LIKE temp54.
+    LOOP AT ms_invoice-t_attachment INTO ls_attachment WHERE uri IS NOT INITIAL.
       " a scheme of a letter and at least one more letter, digit, +, . or -, then a colon
-      DATA(lv_colon) = find( val = ls_attachment-uri sub = `:` ).
-      DATA(lv_scheme) = COND string( WHEN lv_colon > 0 THEN substring( val = ls_attachment-uri len = lv_colon ) ).
+      lv_colon = find( val = ls_attachment-uri sub = `:` ).
+      IF lv_colon > 0.
+        temp54 = substring( val = ls_attachment-uri len = lv_colon ).
+      ELSE.
+        CLEAR temp54.
+      ENDIF.
+      lv_scheme = temp54.
       IF    strlen( lv_scheme ) < 2
          OR to_upper( lv_scheme(1) ) NA `ABCDEFGHIJKLMNOPQRSTUVWXYZ`
          OR to_upper( lv_scheme ) CN `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+.-`.
@@ -722,19 +871,27 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
     TYPES ty_exact TYPE p LENGTH 16 DECIMALS 10.
 
-    LOOP AT ms_invoice-t_allowance_charge INTO DATA(ls_charge) WHERE base_amount IS NOT INITIAL AND percent IS NOT INITIAL.
+    DATA ls_charge LIKE LINE OF ms_invoice-t_allowance_charge.
+      DATA temp55 TYPE ty_exact.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+      DATA lv_line LIKE sy-tabix.
+      DATA ls_line_charge LIKE LINE OF ls_line-t_allowance_charge.
+        DATA temp56 TYPE ty_exact.
+    LOOP AT ms_invoice-t_allowance_charge INTO ls_charge WHERE base_amount IS NOT INITIAL AND percent IS NOT INITIAL.
+      temp55 = ls_charge-base_amount * ls_charge-percent / 100.
       IF beyond_slack( val      = ls_charge-amount
-                       expected = CONV ty_exact( ls_charge-base_amount * ls_charge-percent / 100 ) ) = abap_true.
+                       expected = temp55 ) = abap_true.
         add( rule = `PEPPOL-EN16931-R040` term = `BT-92` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-AMOUNT|
              text = |The amount { ls_charge-amount } is not the base amount times the percentage.| ).
       ENDIF.
     ENDLOOP.
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_line) = sy-tabix.
-      LOOP AT ls_line-t_allowance_charge INTO DATA(ls_line_charge)
+    LOOP AT ms_invoice-t_line INTO ls_line.
+      lv_line = sy-tabix.
+      LOOP AT ls_line-t_allowance_charge INTO ls_line_charge
            WHERE base_amount IS NOT INITIAL AND percent IS NOT INITIAL.
+        temp56 = ls_line_charge-base_amount * ls_line_charge-percent / 100.
         IF beyond_slack( val      = ls_line_charge-amount
-                         expected = CONV ty_exact( ls_line_charge-base_amount * ls_line_charge-percent / 100 ) ) = abap_true.
+                         expected = temp56 ) = abap_true.
           add( rule = `PEPPOL-EN16931-R040` term = `BT-136`
                path = |T_LINE[{ lv_line }]-T_ALLOWANCE_CHARGE[{ sy-tabix }]-AMOUNT|
                text = |The amount { ls_line_charge-amount } is not the base amount times the percentage.| ).
@@ -745,13 +902,15 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD peppol_en16931_r041.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+      DATA lv_line LIKE sy-tabix.
 
     LOOP AT ms_invoice-t_allowance_charge TRANSPORTING NO FIELDS WHERE percent IS NOT INITIAL AND base_amount IS INITIAL.
       add( rule = `PEPPOL-EN16931-R041` term = `BT-93` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-BASE_AMOUNT|
            text = `An allowance or a charge has a percentage, but no base amount.` ).
     ENDLOOP.
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_line) = sy-tabix.
+    LOOP AT ms_invoice-t_line INTO ls_line.
+      lv_line = sy-tabix.
       LOOP AT ls_line-t_allowance_charge TRANSPORTING NO FIELDS WHERE percent IS NOT INITIAL AND base_amount IS INITIAL.
         add( rule = `PEPPOL-EN16931-R041` term = `BT-137`
              path = |T_LINE[{ lv_line }]-T_ALLOWANCE_CHARGE[{ sy-tabix }]-BASE_AMOUNT|
@@ -762,13 +921,15 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD peppol_en16931_r042.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+      DATA lv_line LIKE sy-tabix.
 
     LOOP AT ms_invoice-t_allowance_charge TRANSPORTING NO FIELDS WHERE base_amount IS NOT INITIAL AND percent IS INITIAL.
       add( rule = `PEPPOL-EN16931-R042` term = `BT-94` path = |T_ALLOWANCE_CHARGE[{ sy-tabix }]-PERCENT|
            text = `An allowance or a charge has a base amount, but no percentage.` ).
     ENDLOOP.
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_line) = sy-tabix.
+    LOOP AT ms_invoice-t_line INTO ls_line.
+      lv_line = sy-tabix.
       LOOP AT ls_line-t_allowance_charge TRANSPORTING NO FIELDS WHERE base_amount IS NOT INITIAL AND percent IS INITIAL.
         add( rule = `PEPPOL-EN16931-R042` term = `BT-138`
              path = |T_LINE[{ lv_line }]-T_ALLOWANCE_CHARGE[{ sy-tabix }]-PERCENT|
@@ -780,7 +941,8 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD peppol_en16931_r046.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE gross_price IS NOT INITIAL.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+    LOOP AT ms_invoice-t_line INTO ls_line WHERE gross_price IS NOT INITIAL.
       IF ls_line-gross_price - ls_line-price_discount <> ls_line-net_price.
         add( rule = `PEPPOL-EN16931-R046` term = `BT-146` path = |T_LINE[{ sy-tabix }]-NET_PRICE|
              text = |The net price of line { ls_line-id } is not the gross price less the discount.| ).
@@ -791,7 +953,8 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD peppol_en16931_r055.
 
-    DATA(ls_totals) = ms_invoice-totals.
+    DATA ls_totals LIKE ms_invoice-totals.
+    ls_totals = ms_invoice-totals.
     IF    ( ls_totals-vat_total > 0 AND ls_totals-vat_total_tax_currency < 0 )
        OR ( ls_totals-vat_total < 0 AND ls_totals-vat_total_tax_currency > 0 ).
       add( rule = `PEPPOL-EN16931-R055` term = `BT-111` path = `TOTALS-VAT_TOTAL_TAX_CURRENCY`
@@ -810,11 +973,12 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD peppol_en16931_r110.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
 
     IF ms_invoice-period_start IS INITIAL.
       RETURN.
     ENDIF.
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE period_start IS NOT INITIAL.
+    LOOP AT ms_invoice-t_line INTO ls_line WHERE period_start IS NOT INITIAL.
       IF ls_line-period_start < ms_invoice-period_start.
         add( rule = `PEPPOL-EN16931-R110` term = `BT-134` path = |T_LINE[{ sy-tabix }]-PERIOD_START|
              text = |The period of line { ls_line-id } starts before the invoicing period.| ).
@@ -824,11 +988,12 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD peppol_en16931_r111.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
 
     IF ms_invoice-period_end IS INITIAL.
       RETURN.
     ENDIF.
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE period_end IS NOT INITIAL.
+    LOOP AT ms_invoice-t_line INTO ls_line WHERE period_end IS NOT INITIAL.
       IF ls_line-period_end > ms_invoice-period_end.
         add( rule = `PEPPOL-EN16931-R111` term = `BT-135` path = |T_LINE[{ sy-tabix }]-PERIOD_END|
              text = |The period of line { ls_line-id } ends after the invoicing period.| ).
@@ -841,13 +1006,29 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
     TYPES ty_exact TYPE p LENGTH 16 DECIMALS 10.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line).
-      DATA(lv_base) = COND zabapdoc_cl_adoc_einv=>ty_quantity( WHEN ls_line-price_base_quantity IS INITIAL THEN 1
-                                                               ELSE ls_line-price_base_quantity ).
-      DATA(lv_expected) = CONV ty_exact( ls_line-quantity * ls_line-net_price / lv_base ).
-      LOOP AT ls_line-t_allowance_charge INTO DATA(ls_charge).
-        lv_expected = COND #( WHEN ls_charge-charge = abap_true THEN lv_expected + ls_charge-amount
-                              ELSE lv_expected - ls_charge-amount ).
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+      DATA temp57 TYPE zabapdoc_cl_adoc_einv=>ty_quantity.
+      DATA lv_base LIKE temp57.
+      DATA temp58 TYPE ty_exact.
+      DATA lv_expected LIKE temp58.
+      DATA ls_charge LIKE LINE OF ls_line-t_allowance_charge.
+        DATA temp59 TYPE ty_exact.
+    LOOP AT ms_invoice-t_line INTO ls_line.
+      IF ls_line-price_base_quantity IS INITIAL.
+        temp57 = 1.
+      ELSE.
+        temp57 = ls_line-price_base_quantity.
+      ENDIF.
+      lv_base = temp57.
+      temp58 = ls_line-quantity * ls_line-net_price / lv_base.
+      lv_expected = temp58.
+      LOOP AT ls_line-t_allowance_charge INTO ls_charge.
+        IF ls_charge-charge = abap_true.
+          temp59 = lv_expected + ls_charge-amount.
+        ELSE.
+          temp59 = lv_expected - ls_charge-amount.
+        ENDIF.
+        lv_expected = temp59.
       ENDLOOP.
       IF beyond_slack( val = ls_line-net_amount expected = lv_expected ) = abap_true.
         add( rule = `PEPPOL-EN16931-R120` term = `BT-131` path = |T_LINE[{ sy-tabix }]-NET_AMOUNT| warning = abap_true
@@ -859,7 +1040,8 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD peppol_en16931_r121.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE price_base_quantity < 0.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+    LOOP AT ms_invoice-t_line INTO ls_line WHERE price_base_quantity < 0.
       add( rule = `PEPPOL-EN16931-R121` term = `BT-149` path = |T_LINE[{ sy-tabix }]-PRICE_BASE_QUANTITY|
            text = |The price base quantity of line { ls_line-id } is not greater than zero.| ).
     ENDLOOP.
@@ -868,7 +1050,8 @@ CLASS zabapdoc_cl_adoc_einv_rule_de IMPLEMENTATION.
 
   METHOD peppol_en16931_r130.
 
-    LOOP AT ms_invoice-t_line INTO DATA(ls_line) WHERE price_base_unit IS NOT INITIAL.
+    DATA ls_line LIKE LINE OF ms_invoice-t_line.
+    LOOP AT ms_invoice-t_line INTO ls_line WHERE price_base_unit IS NOT INITIAL.
       IF ls_line-price_base_unit <> ls_line-unit.
         add( rule = `PEPPOL-EN16931-R130` term = `BT-150` path = |T_LINE[{ sy-tabix }]-PRICE_BASE_UNIT|
              text = |The unit of the price base quantity of line { ls_line-id } is not that of its quantity.| ).
