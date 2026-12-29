@@ -152,13 +152,15 @@ for both syntaxes:
   the rules of each VAT category and the decimals of amounts (BR-DEC-), written in this repository
   from the standard.
 - **The XML itself** (`validate( )` only): a number that is missing (BR-12 to BR-48), a UBL root that
-  does not fit the document type (BR-CL-01), a date that is none (`CII-DT-097` in CII) and, as
-  `XML-SCHEMA`, a text the XML schema does not take as a number or, in UBL, as a date. The schema
-  is not checked beyond that.
+  does not fit the document type (BR-CL-01), a VAT category of another tax scheme (BR-32, BR-37, BR-47,
+  BR-CO-04), an empty period (BR-CO-19, BR-CO-20), the currency of a UBL amount (BR-CL-03), a date that
+  is none (`CII-DT-097` in CII) and, as `XML-SCHEMA`, a text the XML schema does not take as a number
+  or, in UBL, as a date. The schema is not checked beyond that, nor are the syntax rules of the two
+  bindings (UBL-SR, CII-SR), such as an element that may occur once and is there twice.
 - **XRechnung 3.0**: the German rules (BR-DE-) and the rules of Peppol the validator of XRechnung
   takes over, graded as that validator grades them.
 - **ZUGFeRD MINIMUM, BASIC WL, BASIC**: a warning `NOT-IN-PROFILE` for each filled field the
-  profile has no place for.
+  profile has no place for; a rounding amount in BASIC WL and BASIC is an error (BR-CO-16).
 
 The workflow `einvoice_validate` validates the public test instances of XRechnung and of ZUGFeRD
 with these classes and with the KoSIT validator: 95 of 95 get the same verdict.

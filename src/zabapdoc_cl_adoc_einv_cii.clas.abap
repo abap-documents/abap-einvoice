@@ -282,6 +282,8 @@ CLASS zabapdoc_cl_adoc_einv_cii DEFINITION
     DATA mv_text       TYPE string.
     "! The same text with the white space before and behind it
     DATA mv_raw        TYPE string.
+    "! The tax scheme of the VAT category just read; empty: it names none
+    DATA mv_vat_scheme  TYPE string.
     "! The paths of the numbers read, until the group they are missed in closes
     DATA mt_number     TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
     "! The path of that element below the root
@@ -371,6 +373,22 @@ CLASS zabapdoc_cl_adoc_einv_cii DEFINITION
 
     "! An element has closed: the numbers EN 16931 asks for in it
     METHODS missing_numbers.
+
+    "! Notes what the rules of EN 16931 ask of the XML and the model cannot show:
+    "! the tax scheme VAT of a VAT category, a period with a date
+    METHODS broken_groups.
+
+    "! Notes a second payment means with another code
+    METHODS other_means
+      IMPORTING
+        code TYPE string.
+
+    "! Notes a VAT category whose tax scheme is not VAT: for the rules it is none
+    METHODS need_vat
+      IMPORTING
+        category TYPE csequence
+        rule     TYPE string
+        term     TYPE string.
 
     "! The text as a quantity, a price or a rate; a text that is no number is skipped
     METHODS to_decimal
@@ -1061,8 +1079,11 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
     IF mv_skip > 0.
       RETURN.
     ENDIF.
-    mv_xml = |{ mv_xml }{ repeat( val = `  `
-                                  occ = mv_depth ) }<{ name }{ attributes }>\n|.
+    " the piece first: only `text = text && piece` is appended in place, a call in the
+    " expression makes the kernel copy the whole XML for each element
+    DATA(lv_piece) = |{ repeat( val = `  `
+                                occ = mv_depth ) }<{ name }{ attributes }>\n|.
+    mv_xml = mv_xml && lv_piece.
     mv_depth = mv_depth + 1.
     mv_opened = strlen( mv_xml ).
 
@@ -1084,8 +1105,9 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
       mv_xml = |{ substring( val = mv_xml len = mv_opened - 2 ) }/>\n|.
       RETURN.
     ENDIF.
-    mv_xml = |{ mv_xml }{ repeat( val = `  `
-                                  occ = mv_depth ) }</{ name }>\n|.
+    DATA(lv_piece) = |{ repeat( val = `  `
+                                occ = mv_depth ) }</{ name }>\n|.
+    mv_xml = mv_xml && lv_piece.
 
   ENDMETHOD.
 
@@ -1102,9 +1124,10 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
     IF allowed( name = substring_after( val = name sub = `:` ) note = lv_note ) = abap_false.
       RETURN.
     ENDIF.
-    mv_xml = |{ mv_xml }{ repeat( val = `  `
-                                  occ = mv_depth ) }<{ name }{ attributes }>|
-          && |{ zabapdoc_cl_adoc_einv_context=>c_escape_xml( val ) }</{ name }>\n|.
+    DATA(lv_piece) = |{ repeat( val = `  `
+                                occ = mv_depth ) }<{ name }{ attributes }>|
+                  && |{ zabapdoc_cl_adoc_einv_context=>c_escape_xml( val ) }</{ name }>\n|.
+    mv_xml = mv_xml && lv_piece.
 
   ENDMETHOD.
 
@@ -1891,6 +1914,7 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
                                 text = mv_text ).
                 element( path = lv_path closing = abap_true ).
                 missing_numbers( ).
+                broken_groups( ).
               ENDIF.
             WHEN lv_depth.
               lv_skip = 0.
@@ -2017,6 +2041,72 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
              name = name
              text = text ).
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD broken_groups.
+
+    CASE mv_path.
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/TypeCode`
+        OR `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/TypeCode`
+        OR `SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/ApplicableTradeTax/TypeCode`.
+        mv_vat_scheme = to_upper( condense( mv_text ) ).
+      WHEN `SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/ApplicableTradeTax`.
+        need_vat( category = mr_line->vat_category
+                  rule     = `BR-CO-04`
+                  term     = `BT-151` ).
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax`.
+        need_vat( category = mr_charge->vat_category
+                  rule     = COND #( WHEN mr_charge->charge = abap_true THEN `BR-37` ELSE `BR-32` )
+                  term     = COND #( WHEN mr_charge->charge = abap_true THEN `BT-102` ELSE `BT-95` ) ).
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax`.
+        need_vat( category = mr_vat->category
+                  rule     = `BR-47`
+                  term     = `BT-118` ).
+      WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/BillingSpecifiedPeriod`.
+        IF ms_invoice-period_start IS INITIAL AND ms_invoice-period_end IS INITIAL.
+          found( rule = `BR-CO-19`
+                 term = `BG-14`
+                 text = `The invoicing period has neither a start nor an end date.` ).
+        ENDIF.
+      WHEN `SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/BillingSpecifiedPeriod`.
+        IF mr_line->period_start IS INITIAL AND mr_line->period_end IS INITIAL.
+          found( rule = `BR-CO-20`
+                 term = `BG-26`
+                 text = |The period of line { mr_line->id } has neither a start nor an end date.| ).
+        ENDIF.
+      WHEN `ExchangedDocument/IssueDateTime/DateTimeString`.
+        " the rule takes a date of the format 102 (YYYYMMDD) only
+        IF ms_invoice-issue_date IS NOT INITIAL AND attr( `format` ) <> `102`.
+          found( rule = `BR-03`
+                 term = `BT-2`
+                 text = |The issue date has the format "{ attr( `format` ) }", not 102.| ).
+        ENDIF.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD other_means.
+
+    INSERT |/CrossIndustryInvoice/{ mv_path } { code }| INTO TABLE gt_skipped.
+    IF zabapdoc_cl_adoc_einv_code=>exists( list = zabapdoc_cl_adoc_einv_code=>list-payment_means
+                                           code = code ) = abap_false.
+      found( rule = `BR-CL-16`
+             term = `BT-81`
+             text = |The payment means code { code } is no code of UNTDID 4461.| ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD need_vat.
+
+    " without a category its own rule is broken already
+    IF category IS NOT INITIAL AND mv_vat_scheme <> `VAT`.
+      found( rule = rule
+             term = term
+             text = |The tax scheme of the VAT category { category } is "{ mv_vat_scheme }", not VAT.| ).
+    ENDIF.
+    CLEAR mv_vat_scheme.
 
   ENDMETHOD.
 
@@ -2354,6 +2444,9 @@ CLASS zabapdoc_cl_adoc_einv_cii IMPLEMENTATION.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/TypeCode`.
         IF closing = abap_true AND ms_invoice-payment-means_code IS INITIAL.
           ms_invoice-payment-means_code = lv_value.
+        ELSEIF closing = abap_true AND ms_invoice-payment-means_code <> lv_value.
+          " the model has one payment means: another one is not taken over
+          other_means( lv_value ).
         ENDIF.
       WHEN `SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeSettlementPaymentMeans/Information`.
         IF closing = abap_true AND ms_invoice-payment-means_text IS INITIAL.
