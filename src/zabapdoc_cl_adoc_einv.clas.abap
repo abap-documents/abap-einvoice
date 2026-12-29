@@ -826,6 +826,22 @@ CLASS zabapdoc_cl_adoc_einv IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    " BASIC and BASIC WL have no rounding amount (BT-114): the amount due (BT-115) does not follow
+    " from the amounts in the file, and the validators reject it
+    DATA(lv_due) = CONV ty_amount( invoice-totals-gross_total - invoice-totals-paid ).
+    IF     ( profile = profiles-basic OR profile = profiles-basic_wl )
+       AND invoice-totals-due <> lv_due
+       AND NOT line_exists( result[ rule = `BR-CO-16` ] ).
+      INSERT VALUE #( rule     = `BR-CO-16`
+                      severity = severity-error
+                      term     = `BT-115`
+                      path     = `TOTALS-DUE`
+                      text     = |The amount due { invoice-totals-due } is not the total with VAT less the paid amount, |
+                              && |{ lv_due }; the profile { profile } has no |
+                              && |place for a rounding amount (BT-114)| )
+             INTO TABLE result.
+    ENDIF.
+
     " a document type write( ) does not write: BR-CL-01 or the type code say it already
     TRY.
         DATA(lt_left_out) = zabapdoc_cl_adoc_einv_cii=>left_out( invoice = invoice

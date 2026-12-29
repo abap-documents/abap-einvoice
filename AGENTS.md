@@ -44,7 +44,7 @@ method in the rules class:
   An XML can lack one, and it would be read as 0 - so the readers report it, see "What only
   the readers see".
 - A period with neither start nor end is no period in the model: BR-CO-19 (BG-14), BR-CO-20
-  (BG-26).
+  (BG-26). The readers report the one of an XML.
 
 **The decimals (BR-DEC).** An amount of the model has exactly 2 decimals, so the rules
 BR-DEC-01 to -28 cannot be broken by data. An XML can break them, and reading would
@@ -68,7 +68,10 @@ read all the same.
   rejects it, a warning when it is only not in the calendar (30 February) or not covered by the
   rule. A date that is none is left out, so an issue date also breaks BR-03;
 - BR-CL-01 for a code that belongs to the other root of UBL: an `Invoice` with 381, a
-  `CreditNote` with 380. 81 is allowed in both. A code of neither list is found by the rules.
+  `CreditNote` with 380. 81 is allowed in both. A code of neither list is found by the rules;
+- what the model takes for granted or holds once (`broken_groups( )`): the tax scheme VAT of a
+  VAT category (BR-32, BR-37, BR-47, BR-CO-04), an empty period (BR-CO-19, -20), the format 102
+  of the issue date in CII (BR-03), the code of a second payment means (BR-CL-16).
 
 **Where the two syntaxes differ.** The rules run on the data, so one of two readings is taken:
 BR-55 (a preceding invoice without number) is an error in both, though the rule of UBL accepts
@@ -79,7 +82,8 @@ for UBL, `validate_invoice( )` stays strict. BR-CL-22 compares in upper case.
 **The code lists (BR-CL).** Checked with `zabapdoc_cl_adoc_einv_code=>exists( )`; an
 empty code is no finding (whether a code must be there is a rule of its own). BR-CL-03
 (the currency of an amount) has no method: an amount of the model is in BT-5 or, for
-BT-111, in BT-6 - BR-CL-04 and -05 check both. BT-8 is checked with the codes of CII the
+BT-111, in BT-6 - BR-CL-04 and -05 check both; the UBL reader checks the `currencyID` of
+each amount. BT-8 is checked with the codes of CII the
 model holds (5, 29, 72). For the lists the BR-CL rules need beyond the nine of task 1.3
 the code lists class got `tax_point_code`, `object_scheme`, `note_subject`,
 `identifier_scheme`, `classification`, `exemption_reason` and `mime_code`.

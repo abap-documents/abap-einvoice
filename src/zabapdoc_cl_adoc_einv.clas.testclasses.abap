@@ -41,6 +41,13 @@ CLASS ltcl_einv DEFINITION FINAL
     METHODS validate_card_number FOR TESTING.
     METHODS validate_invoice_profiles  FOR TESTING.
     METHODS validate_zugferd_subsets   FOR TESTING.
+    METHODS validate_rounding_in_basic FOR TESTING.
+    METHODS validate_no_vat_scheme     FOR TESTING.
+    METHODS validate_amount_currency   FOR TESTING.
+    METHODS validate_empty_period      FOR TESTING.
+    METHODS validate_date_format       FOR TESTING.
+    METHODS validate_second_means      FOR TESTING.
+    METHODS validate_credit_due_date   FOR TESTING.
     METHODS validate_extended          FOR TESTING.
     METHODS readme_example             FOR TESTING.
 
@@ -58,6 +65,7 @@ CLASS ltcl_einv DEFINITION FINAL
         profile       TYPE string DEFAULT `EN 16931`
         sub           TYPE string
         with          TYPE string
+        occ           TYPE i DEFAULT 1
       RETURNING
         VALUE(result) TYPE string.
 
@@ -740,7 +748,8 @@ CLASS ltcl_einv IMPLEMENTATION.
                                       msg = |{ syntax }: { sub }| ).
     lv_xml = replace( val  = lv_xml
                       sub  = sub
-                      with = with ).
+                      with = with
+                      occ  = occ ).
     LOOP AT zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) )
          INTO DATA(ls_finding).
       result = |{ result }{ COND string( WHEN result IS NOT INITIAL THEN ` ` ) }{ ls_finding-rule }:{ ls_finding-severity }|.
@@ -1077,6 +1086,201 @@ CLASS ltcl_einv IMPLEMENTATION.
     lt_finding = zabapdoc_cl_adoc_einv=>validate_invoice( invoice = ls_invoice
                                                           profile = zabapdoc_cl_adoc_einv=>profiles-basic ).
     cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-05` ] ) ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_rounding_in_basic.
+
+    " BASIC and BASIC WL have no BT-114: the validators reject the amount due (BR-CO-16)
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    ls_invoice-totals-rounding = `0.01`.
+    ls_invoice = zabapdoc_cl_adoc_einv=>calculate( ls_invoice ).
+
+    DATA(lt_profile) = VALUE string_table( ( `BASIC` ) ( `BASIC WL` ) ).
+    LOOP AT lt_profile INTO DATA(lv_profile).
+      DATA(lt_finding) = zabapdoc_cl_adoc_einv=>validate_invoice( invoice = ls_invoice
+                                                                  profile = lv_profile ).
+      DELETE lt_finding WHERE rule <> `BR-CO-16`.
+      cl_abap_unit_assert=>assert_equals( exp = 1
+                                          act = lines( lt_finding )
+                                          msg = lv_profile ).
+      cl_abap_unit_assert=>assert_equals( exp = zabapdoc_cl_adoc_einv=>severity-error
+                                          act = lt_finding[ 1 ]-severity ).
+      " the file, which lacks the rounding amount
+      lt_finding = zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
+                                                                                  profile = lv_profile ) ).
+      DELETE lt_finding WHERE rule <> `BR-CO-16`.
+      cl_abap_unit_assert=>assert_equals( exp = 1
+                                          act = lines( lt_finding )
+                                          msg = |the file, { lv_profile }| ).
+    ENDLOOP.
+
+    " EN 16931 has a place for it, and MINIMUM shows no paid amount at all
+    lt_finding = zabapdoc_cl_adoc_einv=>validate_invoice( invoice = ls_invoice
+                                                          profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ).
+    cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_finding[ rule = `BR-CO-16` ] ) ) ).
+    lt_finding = zabapdoc_cl_adoc_einv=>validate_invoice( invoice = ls_invoice
+                                                          profile = zabapdoc_cl_adoc_einv=>profiles-minimum ).
+    cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_finding[ rule = `BR-CO-16` ] ) ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_no_vat_scheme.
+
+    " for the rules a VAT category of another tax scheme is none
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    ls_invoice-t_allowance_charge = VALUE #( ( amount = `10.00` vat_category = `S` vat_rate = 19 reason = `Discount` )
+                                             ( charge = abap_true amount = `10.00` vat_category = `S` vat_rate = 19 reason = `Freight` ) ).
+    DATA(lv_ubl) = rules_after( invoice = ls_invoice
+                                syntax  = `UBL`
+                                sub     = `<cbc:ID>VAT</cbc:ID>`
+                                with    = `<cbc:ID>GST</cbc:ID>`
+                                occ     = 0 ).
+    DATA(lv_cii) = rules_after( invoice = ls_invoice
+                                syntax  = `CII`
+                                sub     = `<ram:TypeCode>VAT<`
+                                with    = `<ram:TypeCode>GST<`
+                                occ     = 0 ).
+    DATA(lt_rule) = VALUE string_table( ( `BR-32` ) ( `BR-37` ) ( `BR-47` ) ( `BR-CO-04` ) ).
+    LOOP AT lt_rule INTO DATA(lv_rule).
+      cl_abap_unit_assert=>assert_true( act = xsdbool( lv_ubl CS |{ lv_rule }:ERROR| )
+                                        msg = |UBL { lv_rule }: { lv_ubl }| ).
+      cl_abap_unit_assert=>assert_true( act = xsdbool( lv_cii CS |{ lv_rule }:ERROR| )
+                                        msg = |CII { lv_rule }: { lv_cii }| ).
+    ENDLOOP.
+    " the case of the letters does not matter
+    cl_abap_unit_assert=>assert_initial( rules_after( invoice = xrechnung_invoice( )
+                                                      syntax  = `UBL`
+                                                      sub     = `<cbc:ID>VAT</cbc:ID>`
+                                                      with    = `<cbc:ID> vat </cbc:ID>`
+                                                      occ     = 0 ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_amount_currency.
+
+    cl_abap_unit_assert=>assert_equals( exp = `BR-CL-03:ERROR`
+                                        act = rules_after( invoice = xrechnung_invoice( )
+                                                           syntax  = `UBL`
+                                                           sub     = `<cbc:PayableAmount currencyID="EUR">`
+                                                           with    = `<cbc:PayableAmount currencyID="EURO">` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `BR-CL-03:ERROR`
+                                        act = rules_after( invoice = xrechnung_invoice( )
+                                                           syntax  = `UBL`
+                                                           sub     = `<cbc:PriceAmount currencyID="EUR">`
+                                                           with    = `<cbc:PriceAmount>` ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_empty_period.
+
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    ls_invoice-period_start = `20270101`.
+    cl_abap_unit_assert=>assert_equals( exp = `BR-CO-19:ERROR`
+                                        act = rules_after( invoice = ls_invoice
+                                                           syntax  = `UBL`
+                                                           sub     = `<cbc:StartDate>2027-01-01</cbc:StartDate>`
+                                                           with    = `` ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `BR-CO-19:ERROR`
+        act = rules_after( invoice = ls_invoice
+                           syntax  = `CII`
+                           sub     = `<udt:DateTimeString format="102">20270101</udt:DateTimeString>`
+                           with    = `` ) ).
+    CLEAR ls_invoice-period_start.
+    ls_invoice-t_line[ 1 ]-period_end = `20270131`.
+    cl_abap_unit_assert=>assert_equals( exp = `BR-CO-20:ERROR`
+                                        act = rules_after( invoice = ls_invoice
+                                                           syntax  = `UBL`
+                                                           sub     = `<cbc:EndDate>2027-01-31</cbc:EndDate>`
+                                                           with    = `` ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `BR-CO-20:ERROR`
+        act = rules_after( invoice = ls_invoice
+                           syntax  = `CII`
+                           sub     = `<udt:DateTimeString format="102">20270131</udt:DateTimeString>`
+                           with    = `` ) ).
+
+    " a period with the code of the tax point date only is one
+    CLEAR ls_invoice-t_line[ 1 ]-period_end.
+    ls_invoice-tax_point_code = `72`.
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv=>write(
+                                             invoice = ls_invoice
+                                             syntax  = zabapdoc_cl_adoc_einv=>syntaxes-ubl
+                                             profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_date_format.
+
+    " BR-03 of CII takes a date of the format 102 only
+    cl_abap_unit_assert=>assert_equals( exp = `BR-03:ERROR`
+                                        act = rules_after( invoice = xrechnung_invoice( )
+                                                           syntax  = `CII`
+                                                           sub     = `format="102">20270115<`
+                                                           with    = `format="610">20270115<` ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_second_means.
+
+    " the model has one payment means: another code is not lost without a word
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    ls_invoice-payment-means_code = `58`.
+    ls_invoice-payment-t_account = VALUE #( ( id = `DE91100000000123456789` ) ( id = `DE02120300000000202051` ) ).
+    DATA(lv_xml) = zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring( zabapdoc_cl_adoc_einv=>write(
+                       invoice = ls_invoice
+                       syntax  = zabapdoc_cl_adoc_einv=>syntaxes-ubl
+                       profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
+    lv_xml = replace( val  = lv_xml
+                      sub  = `<cbc:PaymentMeansCode>58<`
+                      with = `<cbc:PaymentMeansCode>30<`
+                      occ  = 2 ).
+    DATA(ls_read) = zabapdoc_cl_adoc_einv=>read( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `58`
+                                        act = ls_read-payment-means_code ).
+    cl_abap_unit_assert=>assert_equals( exp = VALUE string_table( ( `/Invoice/PaymentMeans/PaymentMeansCode 30` ) )
+                                        act = zabapdoc_cl_adoc_einv_ubl=>skipped( ) ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv_ubl=>findings( ) ).
+
+    lv_xml = zabapdoc_cl_adoc_einv_context=>conv_get_string_by_xstring( zabapdoc_cl_adoc_einv=>write(
+                 invoice = ls_invoice
+                 syntax  = zabapdoc_cl_adoc_einv=>syntaxes-cii
+                 profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) ).
+    lv_xml = replace( val  = lv_xml
+                      sub  = `<ram:TypeCode>58<`
+                      with = `<ram:TypeCode>XY<`
+                      occ  = 2 ).
+    DATA(lt_finding) = zabapdoc_cl_adoc_einv=>validate( zabapdoc_cl_adoc_einv_context=>conv_get_xstring_by_string( lv_xml ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_finding[ rule = `BR-CL-16` ] ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( zabapdoc_cl_adoc_einv_cii=>skipped( ) ) ).
+
+  ENDMETHOD.
+
+  METHOD validate_credit_due_date.
+
+    " UBL has the due date of a credit note in the payment means only
+    DATA(ls_invoice) = xrechnung_invoice( ).
+    ls_invoice-type_code = zabapdoc_cl_adoc_einv=>type_codes-credit_note.
+    CLEAR ls_invoice-payment.
+    DATA(lv_xml) = zabapdoc_cl_adoc_einv=>write( invoice = ls_invoice
+                                                 syntax  = zabapdoc_cl_adoc_einv=>syntaxes-ubl
+                                                 profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ).
+    DATA(ls_read) = zabapdoc_cl_adoc_einv=>read( lv_xml ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_invoice-due_date
+                                        act = ls_read-due_date ).
+    " 1: instrument not defined (UNTDID 4461)
+    cl_abap_unit_assert=>assert_equals( exp = `1`
+                                        act = ls_read-payment-means_code ).
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv=>validate( lv_xml ) ).
+
+    " no due date: no payment means
+    CLEAR ls_invoice-due_date.
+    cl_abap_unit_assert=>assert_initial( zabapdoc_cl_adoc_einv=>read( zabapdoc_cl_adoc_einv=>write(
+                                             invoice = ls_invoice
+                                             syntax  = zabapdoc_cl_adoc_einv=>syntaxes-ubl
+                                             profile = zabapdoc_cl_adoc_einv=>profiles-en16931 ) )-payment ).
 
   ENDMETHOD.
 

@@ -244,6 +244,8 @@ CLASS zabapdoc_cl_adoc_einv_ubl DEFINITION
     DATA mv_text        TYPE string.
     "! The same text with the white space before and behind it
     DATA mv_raw         TYPE string.
+    "! The tax scheme of the VAT category just read; empty: it names none
+    DATA mv_vat_scheme  TYPE string.
     "! The paths of the numbers read, until the group they are missed in closes
     DATA mt_number      TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
     DATA mv_path        TYPE string.
@@ -341,6 +343,27 @@ CLASS zabapdoc_cl_adoc_einv_ubl DEFINITION
     "! An element has closed: the numbers EN 16931 asks for in it
     METHODS missing_numbers.
 
+    "! Notes what the rules of EN 16931 ask of the XML and the model cannot show:
+    "! the tax scheme VAT of a VAT category, a period with a date
+    METHODS broken_groups.
+
+    "! Takes over the code of the first payment means; notes another code behind it
+    METHODS means_read
+      IMPORTING
+        code TYPE string.
+
+    "! Takes over the first remittance information; notes another one behind it
+    METHODS remittance_read
+      IMPORTING
+        text TYPE string.
+
+    "! Notes a VAT category whose tax scheme is not VAT: for the rules it is none
+    METHODS need_vat
+      IMPORTING
+        category TYPE csequence
+        rule     TYPE string
+        term     TYPE string.
+
     "! The text as a quantity, a price or a rate
     METHODS to_decimal
       RETURNING
@@ -437,8 +460,11 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
 
   METHOD open.
 
-    mv_xml = |{ mv_xml }{ repeat( val = `  `
-                                  occ = mv_depth ) }<{ name }{ attributes }>\n|.
+    " the piece first: only `text = text && piece` is appended in place, a call in the
+    " expression makes the kernel copy the whole XML for each element
+    DATA(lv_piece) = |{ repeat( val = `  `
+                                occ = mv_depth ) }<{ name }{ attributes }>\n|.
+    mv_xml = mv_xml && lv_piece.
     mv_depth = mv_depth + 1.
 
   ENDMETHOD.
@@ -446,8 +472,9 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
   METHOD close.
 
     mv_depth = mv_depth - 1.
-    mv_xml = |{ mv_xml }{ repeat( val = `  `
-                                  occ = mv_depth ) }</{ name }>\n|.
+    DATA(lv_piece) = |{ repeat( val = `  `
+                                occ = mv_depth ) }</{ name }>\n|.
+    mv_xml = mv_xml && lv_piece.
 
   ENDMETHOD.
 
@@ -456,9 +483,10 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
     IF val IS INITIAL.
       RETURN.
     ENDIF.
-    mv_xml = |{ mv_xml }{ repeat( val = `  `
-                                  occ = mv_depth ) }<{ name }{ attributes }>|
-          && |{ zabapdoc_cl_adoc_einv_context=>c_escape_xml( val ) }</{ name }>\n|.
+    DATA(lv_piece) = |{ repeat( val = `  `
+                                occ = mv_depth ) }<{ name }{ attributes }>|
+                  && |{ zabapdoc_cl_adoc_einv_context=>c_escape_xml( val ) }</{ name }>\n|.
+    mv_xml = mv_xml && lv_piece.
 
   ENDMETHOD.
 
@@ -939,6 +967,11 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
     IF lt_account IS INITIAL.
       INSERT INITIAL LINE INTO TABLE lt_account.
     ENDIF.
+    " a credit note has the due date in the payment means only: without a code of its own it
+    " gets 1 - instrument not defined (UNTDID 4461)
+    IF ls_payment-means_code IS INITIAL AND mv_credit = abap_true AND invoice-due_date IS NOT INITIAL.
+      ls_payment-means_code = `1`.
+    ENDIF.
     IF ls_payment-means_code IS NOT INITIAL.
       DATA(lv_first) = abap_true.
       LOOP AT lt_account INTO DATA(ls_account).
@@ -1301,6 +1334,7 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
                                 text = mv_text ).
                 element( path = mv_path closing = abap_true ).
                 missing_numbers( ).
+                broken_groups( ).
               ENDIF.
             WHEN lv_depth.
               lv_skip = 0.
@@ -1412,6 +1446,12 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
       found( rule = `XML-SCHEMA`
              text = |The text "{ mv_text }" is no number.| ).
     ENDIF.
+    " an amount names its currency: a code of ISO 4217, whichever the invoice has
+    IF mv_path CP `*Amount` AND zabapdoc_cl_adoc_einv_code=>exists( list = zabapdoc_cl_adoc_einv_code=>list-currency
+                                                                    code = attr( `currencyID` ) ) = abap_false.
+      found( rule = `BR-CL-03`
+             text = |The currency "{ attr( `currencyID` ) }" of an amount is no code of ISO 4217.| ).
+    ENDIF.
 
   ENDMETHOD.
 
@@ -1425,6 +1465,86 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
              name = name
              text = text ).
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD broken_groups.
+
+    CASE mv_path.
+      WHEN `TaxTotal/TaxSubtotal/TaxCategory/TaxScheme/ID`
+        OR `AllowanceCharge/TaxCategory/TaxScheme/ID`
+        OR `InvoiceLine/Item/ClassifiedTaxCategory/TaxScheme/ID`
+        OR `CreditNoteLine/Item/ClassifiedTaxCategory/TaxScheme/ID`.
+        mv_vat_scheme = to_upper( condense( mv_text ) ).
+      WHEN `InvoiceLine/Item/ClassifiedTaxCategory` OR `CreditNoteLine/Item/ClassifiedTaxCategory`.
+        need_vat( category = mr_line->vat_category
+                  rule     = `BR-CO-04`
+                  term     = `BT-151` ).
+      WHEN `AllowanceCharge/TaxCategory`.
+        need_vat( category = mr_charge->vat_category
+                  rule     = COND #( WHEN mr_charge->charge = abap_true THEN `BR-37` ELSE `BR-32` )
+                  term     = COND #( WHEN mr_charge->charge = abap_true THEN `BT-102` ELSE `BT-95` ) ).
+      WHEN `TaxTotal/TaxSubtotal/TaxCategory`.
+        need_vat( category = mr_vat->category
+                  rule     = `BR-47`
+                  term     = `BT-118` ).
+      WHEN `InvoicePeriod`.
+        " the period may carry the code of the tax point date (BT-8) instead
+        IF     ms_invoice-period_start IS INITIAL AND ms_invoice-period_end IS INITIAL
+           AND ms_invoice-tax_point_code IS INITIAL.
+          found( rule = `BR-CO-19`
+                 term = `BG-14`
+                 text = `The invoicing period has neither a start nor an end date.` ).
+        ENDIF.
+      WHEN `InvoiceLine/InvoicePeriod` OR `CreditNoteLine/InvoicePeriod`.
+        IF mr_line->period_start IS INITIAL AND mr_line->period_end IS INITIAL.
+          found( rule = `BR-CO-20`
+                 term = `BG-26`
+                 text = |The period of line { mr_line->id } has neither a start nor an end date.| ).
+        ENDIF.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD remittance_read.
+
+    IF ms_invoice-payment-remittance IS INITIAL.
+      ms_invoice-payment-remittance = text.
+    ELSEIF text IS NOT INITIAL AND ms_invoice-payment-remittance <> text.
+      INSERT |/{ mv_root }/{ mv_path } { text }| INTO TABLE gt_skipped.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD means_read.
+
+    " the model has one payment means: one with another code is not taken over
+    IF ms_invoice-payment-means_code IS INITIAL.
+      ms_invoice-payment-means_code = code.
+      ms_invoice-payment-means_text = attr( `name` ).
+    ENDIF.
+    IF ms_invoice-payment-means_code = code.
+      RETURN.
+    ENDIF.
+    INSERT |/{ mv_root }/{ mv_path } { code }| INTO TABLE gt_skipped.
+    IF zabapdoc_cl_adoc_einv_code=>exists( list = zabapdoc_cl_adoc_einv_code=>list-payment_means
+                                           code = code ) = abap_false.
+      found( rule = `BR-CL-16`
+             term = `BT-81`
+             text = |The payment means code { code } is no code of UNTDID 4461.| ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD need_vat.
+
+    " without a category its own rule is broken already
+    IF category IS NOT INITIAL AND mv_vat_scheme <> `VAT`.
+      found( rule = rule
+             term = term
+             text = |The tax scheme of the VAT category { category } is "{ mv_vat_scheme }", not VAT.| ).
+    ENDIF.
+    CLEAR mv_vat_scheme.
 
   ENDMETHOD.
 
@@ -1791,13 +1911,12 @@ CLASS zabapdoc_cl_adoc_einv_ubl IMPLEMENTATION.
         ms_invoice-delivery-party_name = lv_value.
 
       WHEN `PaymentMeans/PaymentMeansCode`.
-        IF closing = abap_true AND ms_invoice-payment-means_code IS INITIAL.
-          ms_invoice-payment-means_code = lv_value.
-          ms_invoice-payment-means_text = attr( `name` ).
+        IF closing = abap_true.
+          means_read( lv_value ).
         ENDIF.
       WHEN `PaymentMeans/PaymentID`.
-        IF closing = abap_true AND ms_invoice-payment-remittance IS INITIAL.
-          ms_invoice-payment-remittance = lv_value.
+        IF closing = abap_true.
+          remittance_read( lv_value ).
         ENDIF.
       WHEN `PaymentMeans/CardAccount/PrimaryAccountNumberID`.
         ms_invoice-payment-card-number = COND #( WHEN closing = abap_true THEN lv_value

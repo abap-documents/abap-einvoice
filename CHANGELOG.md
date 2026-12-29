@@ -6,6 +6,16 @@ Fix several preceding invoices (BG-3) in CII. Only the first row of `t_preceding
 
 Fix a trading name (BT-28, BT-45) without a registration number in the profile MINIMUM. The writer left an empty `ram:SpecifiedLegalOrganization` in the file, and the rules of Factur-X reject it.
 
+Fix a rounding amount (BT-114) in the profiles BASIC and BASIC WL. They have no place for it, so the amount due does not follow from the amounts in the file and the validators reject it (BR-CO-16). `validate_invoice( )` and `validate( )` report that as an error now; there was only the warning `NOT-IN-PROFILE`. Use EN 16931 for an invoice with a rounding amount.
+
+Fix the due date of a credit note without a payment means in UBL. A `CreditNote` has the due date (BT-9) in the payment means only, so it was lost without a word. The writer now adds a payment means with the code 1 (instrument not defined) for it.
+
+Fix reading an XML with several payment means of different codes, or in UBL with different remittance information. The model holds one; the others were dropped silently and are listed in `skipped( )` now.
+
+`validate( )` finds more of what the reference validators reject and the data cannot show: a VAT category whose tax scheme is missing or not VAT (BR-32, BR-37, BR-47, BR-CO-04), a period without a start and an end date (BR-CO-19, BR-CO-20), a UBL amount without a currency or with one that is no code of ISO 4217 (BR-CL-03), an issue date in CII whose format is not 102 (BR-03), and an unknown code of a second payment means (BR-CL-16). Migration: an XML with such an error had no finding about it and has one now.
+
+Writing an invoice with many lines no longer copies the whole XML for each element on an SAP system.
+
 ## 0.7.0
 
 `compare` returns its findings in English only: the parameter `language` and the German texts are removed. Migration: drop `language = ...` from a call of `compare`; read the `rule` of a finding to show a text of your own.
